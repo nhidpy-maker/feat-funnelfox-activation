@@ -10,13 +10,13 @@ import SwiftUI
 struct AppButton: View {
     let action: () -> Void
     let title: String
-    var backgroundColor: Color = .blue
-    var foregroundColor: Color = .white
-    
+    var backgroundColor: Color = AppColor.Brand.primary
+    var foregroundColor: Color = AppColor.background
+
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.headline)
+                .font(AppFont.headline)
                 .foregroundColor(foregroundColor)
                 .padding()
                 .background(backgroundColor)

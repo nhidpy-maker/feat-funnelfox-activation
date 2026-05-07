@@ -12,12 +12,6 @@ struct PersonalizingBannerView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            LinearGradient(
-                colors: [AppColor.Brand.primary50.opacity(0), AppColor.Brand.primary50],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .frame(height: 80)
 
             HStack(alignment: .center, spacing: 12) {
                 Image(systemName: "graduationcap.fill")

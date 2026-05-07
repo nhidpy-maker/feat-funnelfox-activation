@@ -11,25 +11,39 @@ struct HomeView: View {
     @State private var viewModel = HomeViewModel()
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            AppColor.Brand.primary50.ignoresSafeArea()
 
-            ScrollView(.vertical, showsIndicators: false) {
-                VStack(spacing: 16) {
-                    HomeHeaderView(streak: viewModel.streak, isPro: viewModel.isPro)
-
-                    PersonalTargetCardView(target: viewModel.personalTarget)
-
-                    LearningPathView(items: viewModel.learningPath)
-
-                    PersonalizingBannerView()
-                }
-                .padding(.bottom, 120)
+        ScrollView(
+            .vertical,
+            showsIndicators: false
+        ) {
+            VStack(spacing: 16) {
+                LearningPathView(
+                    items: viewModel.learningPath
+                )
+                PersonalizingBannerView()
             }
-
-//            HomeTabBarView(selectedTab: $viewModel.selectedTab)
         }
-        .ignoresSafeArea(edges: .bottom)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            VStack(spacing: 16) {
+                HomeHeaderView(
+                    streak: viewModel.streak,
+                    isPro: viewModel.isPro
+                )
+                PersonalTargetCardView(
+                    target: viewModel.personalTarget
+                )
+            }
+            .padding(.bottom, 8)
+            .background(.ultraThinMaterial)
+        }
+        .background(
+            Image(
+                "home_bg"
+            )
+                .resizable()
+                .scaledToFill()
+                .ignoresSafeArea()
+        )
     }
 }
 

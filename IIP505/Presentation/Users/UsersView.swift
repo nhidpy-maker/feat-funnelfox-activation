@@ -8,14 +8,12 @@ struct UsersView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            UsersContentView(
-                state: viewModel.state,
-                onLoad: { await viewModel.loadUsers() },
-                onRetry: { await viewModel.retry() }
-            )
-            .navigationTitle("Users")
-        }
+        UsersContentView(
+            state: viewModel.state,
+            onLoad: { await viewModel.loadUsers() },
+            onRetry: { await viewModel.retry() }
+        )
+        .navigationTitle("Users")
     }
 }
 

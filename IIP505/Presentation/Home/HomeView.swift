@@ -39,7 +39,8 @@ struct HomeView: View {
             VStack(spacing: 16) {
                 HomeHeaderView(
                     streak: viewModel.streak,
-                    isPro: viewModel.isPro
+                    isPro: viewModel.isPro,
+                    title: "Home"
                 )
                 PersonalTargetCardView(
                     target: viewModel.personalTarget
@@ -67,7 +68,6 @@ struct HomeView: View {
                 .presentationDragIndicator(.hidden)
                 .presentationBackground(Color(red: 0.93, green: 0.95, blue: 0.97))
         }
-        .ignoresSafeArea(edges: .bottom)
     }
 }
 

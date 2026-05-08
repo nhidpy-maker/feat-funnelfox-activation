@@ -10,10 +10,11 @@ import SwiftUI
 struct HomeHeaderView: View {
     let streak: Int
     let isPro: Bool
+    let title: String
 
     var body: some View {
         HStack(alignment: .center) {
-            Text("Home")
+            Text(title)
                 .font(AppFont.title1)
                 .foregroundStyle(AppColor.textPrimary)
 
@@ -84,6 +85,6 @@ private struct ProBadgeView: View {
 }
 
 #Preview {
-    HomeHeaderView(streak: 2, isPro: true)
+    HomeHeaderView(streak: 2, isPro: true, title: "Home")
         .background(AppColor.Brand.primary50)
 }

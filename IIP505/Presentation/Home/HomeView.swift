@@ -9,6 +9,9 @@ import SwiftUI
 
 struct HomeView: View {
     @State private var viewModel = HomeViewModel()
+    @State private var showWelcomeBack = false
+    @State private var showAdaptivePath = false
+    @State private var sheetHeight: CGFloat = 0
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -23,6 +26,16 @@ struct HomeView: View {
                     LearningPathView(items: viewModel.learningPath)
 
                     PersonalizingBannerView()
+
+                    MainButton(title: "Welcome Back") {
+                        showWelcomeBack = true
+                    }
+                    .padding(.horizontal, 16)
+
+                    OutlinedButton(title: "Adaptive Learning Path") {
+                        showAdaptivePath = true
+                    }
+                    .padding(.horizontal, 16)
                 }
                 .padding(.bottom, 120)
             }
@@ -30,6 +43,16 @@ struct HomeView: View {
 //            HomeTabBarView(selectedTab: $viewModel.selectedTab)
         }
         .ignoresSafeArea(edges: .bottom)
+        .dynamicHeightSheet(isPresented: $showWelcomeBack) {
+            WelcomeBackSheetContent()
+                .presentationDragIndicator(.hidden)
+                .presentationBackground(.white)
+        }
+        .dynamicHeightSheet(isPresented: $showAdaptivePath) {
+            AdaptiveLearningPathSheetContent()
+                .presentationDragIndicator(.hidden)
+                .presentationBackground(Color(red: 0.93, green: 0.95, blue: 0.97))
+        }
     }
 }
 

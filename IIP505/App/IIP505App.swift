@@ -13,9 +13,7 @@ struct IIP505App: App {
 
     var body: some Scene {
         WindowGroup {
-            appDIContainer
-                .makeProductSceneDIContainer()
-                .makeProductView()
+            appDIContainer.makeAppCoordinatorView()
         }
     }
 }

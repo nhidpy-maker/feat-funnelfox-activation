@@ -14,34 +14,49 @@ struct HomeView: View {
     @State private var sheetHeight: CGFloat = 0
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            AppColor.Brand.primary50.ignoresSafeArea()
-
-            ScrollView(.vertical, showsIndicators: false) {
-                VStack(spacing: 16) {
-                    HomeHeaderView(streak: viewModel.streak, isPro: viewModel.isPro)
-
-                    PersonalTargetCardView(target: viewModel.personalTarget)
-
-                    LearningPathView(items: viewModel.learningPath)
-
-                    PersonalizingBannerView()
-
-                    MainButton(title: "Welcome Back") {
-                        showWelcomeBack = true
-                    }
-                    .padding(.horizontal, 16)
-
-                    OutlinedButton(title: "Adaptive Learning Path") {
-                        showAdaptivePath = true
-                    }
-                    .padding(.horizontal, 16)
-                }
-                .padding(.bottom, 120)
+        ScrollView(
+            .vertical,
+            showsIndicators: false
+        ) {
+            VStack(spacing: 16) {
+                LearningPathView(
+                    items: viewModel.learningPath
+                )
+                PersonalizingBannerView()
             }
+            
+            MainButton(title: "Welcome Back") {
+                showWelcomeBack = true
+            }
+            .padding(.horizontal, 16)
 
-//            HomeTabBarView(selectedTab: $viewModel.selectedTab)
+            OutlinedButton(title: "Adaptive Learning Path") {
+                showAdaptivePath = true
+            }
+            .padding(.horizontal, 16)
         }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            VStack(spacing: 16) {
+                HomeHeaderView(
+                    streak: viewModel.streak,
+                    isPro: viewModel.isPro
+                )
+                PersonalTargetCardView(
+                    target: viewModel.personalTarget
+                )
+            }
+            .padding(.bottom, 8)
+            .background(.ultraThinMaterial)
+        }
+        .background(
+            Image(
+                "home_bg"
+            )
+                .resizable()
+                .scaledToFill()
+                .ignoresSafeArea()
+        )
+//            HomeTabBarView(selectedTab: $viewModel.selectedTab)
         .ignoresSafeArea(edges: .bottom)
         .dynamicHeightSheet(isPresented: $showWelcomeBack) {
             WelcomeBackSheetContent()

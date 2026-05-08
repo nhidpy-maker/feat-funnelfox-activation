@@ -20,43 +20,41 @@ struct ProductView: View {
     ]
 
     var body: some View {
-        NavigationStack {
-            Group {
-                switch viewModel.state {
-                case .idle:
-                    EmptyView()
-                case .loading:
-                    ProgressView()
-                case .loaded(let products):
-                    ScrollView {
-                        LazyVGrid(columns: columns, spacing: 16) {
-                            ForEach(products) { product in
-                                ProductViewContentView(
-                                    imageUrl: product.thumbnail,
-                                    title: product.title,
-                                    price: String(format: "$%.2f", product.price)
-                                )
-                                .onAppear {
-                                    if product == products.last {
-                                        viewModel.loadMore()
-                                    }
+        ZStack {
+            switch viewModel.state {
+            case .idle:
+                EmptyView()
+            case .loading:
+                ProgressView()
+            case .loaded(let products):
+                ScrollView {
+                    LazyVGrid(columns: columns, spacing: 16) {
+                        ForEach(products) { product in
+                            ProductViewContentView(
+                                imageUrl: product.thumbnail,
+                                title: product.title,
+                                price: String(format: "$%.2f", product.price)
+                            )
+                            .onAppear {
+                                if product == products.last {
+                                    viewModel.loadMore()
                                 }
                             }
                         }
-                        .padding()
-
-                        if viewModel.isLoadingMore {
-                            ProgressView()
-                                .padding(.vertical, 16)
-                        }
                     }
-                case .error(let message):
-                    Text(message)
-                        .foregroundColor(.red)
+                    .padding()
+
+                    if viewModel.isLoadingMore {
+                        ProgressView()
+                            .padding(.vertical, 16)
+                    }
                 }
+            case .error(let message):
+                Text(message)
+                    .foregroundColor(.red)
             }
-            .navigationTitle("Product list")
         }
+        .navigationTitle("Product list")
         .task {
             viewModel.fetchProducts()
         }

@@ -11,20 +11,19 @@ final class AppDIContainer {
         HomeSceneDIContainer(apiClient: apiClient)
     }
 
-    func makeUsersSceneDIContainer() -> UsersSceneDIContainer {
-        UsersSceneDIContainer(apiClient: apiClient)
-    }
-
     func makeProductSceneDIContainer() -> ProductSceneDIContainer {
         ProductSceneDIContainer(apiClient: apiClient)
+    }
+
+    func makeExporeSceneDIContainer() -> ExporeSceneDIContainer {
+        ExporeSceneDIContainer(apiClient: apiClient)
     }
 
     @MainActor
     func makeAppCoordinatorView() -> AppCoordinatorView {
         let mainTab = MainTabView(
             homeView: makeHomeSceneDIContainer().makeHomeView(),
-            productView: makeProductSceneDIContainer().makeProductView(),
-            usersView: makeUsersSceneDIContainer().makeUsersView()
+            exploreView: makeExporeSceneDIContainer().makeExporeView()
         )
         return AppCoordinatorView(mainTabView: mainTab)
     }

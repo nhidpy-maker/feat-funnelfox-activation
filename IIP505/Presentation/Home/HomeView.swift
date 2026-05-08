@@ -9,9 +9,11 @@ import SwiftUI
 
 struct HomeView: View {
     @State private var viewModel = HomeViewModel()
+    @State private var showWelcomeBack = false
+    @State private var showAdaptivePath = false
+    @State private var sheetHeight: CGFloat = 0
 
     var body: some View {
-
         ScrollView(
             .vertical,
             showsIndicators: false
@@ -22,6 +24,16 @@ struct HomeView: View {
                 )
                 PersonalizingBannerView()
             }
+            
+            MainButton(title: "Welcome Back") {
+                showWelcomeBack = true
+            }
+            .padding(.horizontal, 16)
+
+            OutlinedButton(title: "Adaptive Learning Path") {
+                showAdaptivePath = true
+            }
+            .padding(.horizontal, 16)
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             VStack(spacing: 16) {
@@ -44,6 +56,18 @@ struct HomeView: View {
                 .scaledToFill()
                 .ignoresSafeArea()
         )
+        
+        .dynamicHeightSheet(isPresented: $showWelcomeBack) {
+            WelcomeBackSheetContent()
+                .presentationDragIndicator(.hidden)
+                .presentationBackground(.white)
+        }
+        .dynamicHeightSheet(isPresented: $showAdaptivePath) {
+            AdaptiveLearningPathSheetContent()
+                .presentationDragIndicator(.hidden)
+                .presentationBackground(Color(red: 0.93, green: 0.95, blue: 0.97))
+        }
+        .ignoresSafeArea(edges: .bottom)
     }
 }
 

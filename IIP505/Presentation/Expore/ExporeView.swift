@@ -9,6 +9,7 @@ import SwiftUI
 
 struct ExporeView: View {
     @State private var viewModel: ExporeViewModel
+    @Environment(AppRouter.self) private var router
 
     init(viewModel: ExporeViewModel) {
         _viewModel = State(initialValue: viewModel)
@@ -65,7 +66,7 @@ struct ExporeView: View {
                 title: "Anime",
                 subTitle: "Discover more topics",
                 topics: topics,
-                onTabSeeAll: {}
+                onTabSeeAll: { pushDetail(category: "Anime", displayName: "Anime") }
             ) { topic in
                 ItemCardView(
                     imageUrl: topic.imageUrl,
@@ -78,7 +79,7 @@ struct ExporeView: View {
                 title: "Gaming",
                 subTitle: "Game on with these topics",
                 topics: topics,
-                onTabSeeAll: {}
+                onTabSeeAll: { pushDetail(category: "Gaming", displayName: "Gaming") }
             ) { topic in
                 TopicItem(
                     imageUrl: topic.imageUrl,
@@ -86,12 +87,12 @@ struct ExporeView: View {
                     status: topic.status.toBadge
                 )
             }
-            
+
             TopicSectionView(
                 title: "Anime",
                 subTitle: "Discover more topics",
                 topics: topics,
-                onTabSeeAll: {}
+                onTabSeeAll: { pushDetail(category: "Anime", displayName: "Anime") }
             ) { topic in
                 ItemCardView(
                     imageUrl: topic.imageUrl,
@@ -100,6 +101,10 @@ struct ExporeView: View {
                 )
             }
         }
+    }
+
+    private func pushDetail(category: String, displayName: String) {
+        router.push(.detailTopic(category: category, displayName: displayName))
     }
 }
 
@@ -114,7 +119,7 @@ private struct TopicSectionView<Card: View>: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            TopicHeader(title: title, subTitle: subTitle, onTabSeeAll: onTabSeeAll)
+            TopicHeader(categoryName: title, categorySubtitle: subTitle, onTabSeeAll: onTabSeeAll)
                 .padding(.horizontal, 16)
 
             ScrollView(.horizontal, showsIndicators: false) {

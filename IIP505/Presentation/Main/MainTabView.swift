@@ -6,10 +6,16 @@ struct MainTabView: View {
 
     private let homeView: HomeView
     private let exploreView: ExporeView
+    private let exploreDestination: (AppRoute) -> AnyView
 
-    init(homeView: HomeView, exploreView: ExporeView) {
+    init(
+        homeView: HomeView,
+        exploreView: ExporeView,
+        exploreDestination: @escaping (AppRoute) -> AnyView
+    ) {
         self.homeView = homeView
         self.exploreView = exploreView
+        self.exploreDestination = exploreDestination
     }
 
     var body: some View {
@@ -24,13 +30,22 @@ struct MainTabView: View {
 
     private var tabContent: some View {
         ZStack {
-            AppRouterView(bottomInset: tabBarHeight) { homeView }
+            AppRouterView(
+                bottomInset: tabBarHeight,
+                destination: { _ in AnyView(EmptyView()) }
+            ) { homeView }
                 .opacity(selectedTab == .home ? 1 : 0)
 
-            AppRouterView(bottomInset: tabBarHeight) { exploreView }
+            AppRouterView(
+                bottomInset: tabBarHeight,
+                destination: exploreDestination
+            ) { exploreView }
                 .opacity(selectedTab == .explore ? 1 : 0)
 
-            AppRouterView(bottomInset: tabBarHeight) {
+            AppRouterView(
+                bottomInset: tabBarHeight,
+                destination: { _ in AnyView(EmptyView()) }
+            ) {
                 Text("Report")
                     .font(.title)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

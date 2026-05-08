@@ -15,7 +15,7 @@ struct MainTabView: View {
     var body: some View {
         tabContent
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                HomeTabBarView(selectedTab: $selectedTab)
+//                HomeTabBarView(selectedTab: $selectedTab)
             }
     }
 

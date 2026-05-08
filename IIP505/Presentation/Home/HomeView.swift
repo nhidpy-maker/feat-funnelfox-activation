@@ -56,8 +56,7 @@ struct HomeView: View {
                 .scaledToFill()
                 .ignoresSafeArea()
         )
-//            HomeTabBarView(selectedTab: $viewModel.selectedTab)
-        .ignoresSafeArea(edges: .bottom)
+        
         .dynamicHeightSheet(isPresented: $showWelcomeBack) {
             WelcomeBackSheetContent()
                 .presentationDragIndicator(.hidden)
@@ -68,6 +67,7 @@ struct HomeView: View {
                 .presentationDragIndicator(.hidden)
                 .presentationBackground(Color(red: 0.93, green: 0.95, blue: 0.97))
         }
+        .ignoresSafeArea(edges: .bottom)
     }
 }
 

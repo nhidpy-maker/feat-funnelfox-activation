@@ -24,7 +24,7 @@ final class ProductSceneDIContainer {
         ProductViewModel(getProductUseCase: makeGetProductUseCase())
     }
 
-    func makeProductView() -> HomeView {
-        HomeView()
+    func makeProductView() -> ProductView {
+        ProductView(viewModel: makeProductViewModel())
     }
 }

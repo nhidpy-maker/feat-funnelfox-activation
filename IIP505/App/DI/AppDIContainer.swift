@@ -21,9 +21,13 @@ final class AppDIContainer {
 
     @MainActor
     func makeAppCoordinatorView() -> AppCoordinatorView {
+        let exploreContainer = makeExporeSceneDIContainer()
         let mainTab = MainTabView(
             homeView: makeHomeSceneDIContainer().makeHomeView(),
-            exploreView: makeExporeSceneDIContainer().makeExporeView()
+            exploreView: exploreContainer.makeExporeView(),
+            exploreDestination: { route in
+                exploreContainer.destination(for: route)
+            }
         )
         return AppCoordinatorView(mainTabView: mainTab)
     }

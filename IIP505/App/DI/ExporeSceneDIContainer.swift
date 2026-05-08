@@ -35,4 +35,28 @@ final class ExporeSceneDIContainer {
     func makeExporeView() -> ExporeView {
         ExporeView(viewModel: makeExporeViewModel())
     }
+
+    @MainActor
+    private func makeDetailTopicViewModel(category: String, topicName: String) -> DetailTopicViewModel {
+        DetailTopicViewModel(
+            category: category,
+            topicName: topicName,
+            getTopicsUseCase: makeGetTopicsUseCase()
+        )
+    }
+
+    @MainActor
+    func makeDetailTopicView(category: String, displayName: String) -> DetailTopicView {
+        DetailTopicView(
+            viewModel: makeDetailTopicViewModel(category: category, topicName: displayName)
+        )
+    }
+
+    @MainActor
+    func destination(for route: AppRoute) -> AnyView {
+        switch route {
+        case let .detailTopic(category, displayName):
+            return AnyView(makeDetailTopicView(category: category, displayName: displayName))
+        }
+    }
 }

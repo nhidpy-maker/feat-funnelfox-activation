@@ -8,21 +8,21 @@
 import SwiftUI
 
 struct TopicHeader: View {
-    let title: String
-    var subTitle: String? = nil
+    let categoryName: String
+    var categorySubtitle: String? = nil
     let onTabSeeAll: () -> Void
 
     var body: some View {
         HStack {
-            
+
             VStack(alignment: .leading, spacing: 4) {
-                Text(title)
+                Text(categoryName)
                     .font(.title2)
                     .fontWeight(.bold)
                     .foregroundColor(.primary)
-                
-               if let subTitle {
-                    Text(subTitle)
+
+               if let categorySubtitle {
+                    Text(categorySubtitle)
                         .font(.subheadline)
                         .foregroundColor(.primary)
                 }
@@ -70,5 +70,5 @@ extension View {
 }
 
 #Preview {
-    TopicHeader(title: "Anime Wibiu", onTabSeeAll: {})
+    TopicHeader(categoryName: "Anime Wibiu", onTabSeeAll: {})
 }

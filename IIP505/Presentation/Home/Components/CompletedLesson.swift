@@ -2,8 +2,9 @@ import SwiftUI
 
 struct CompletedLessonButton: View {
     let action: () -> Void
-    let baseColor = Color(hex: "EFAA28")
+    let baseColor = Color(hex: "1D94E7")
     let iconColor = Color.white
+    let auraColor = Color(hex: "9CD4FB").opacity(0.5)
 
     var body: some View {
         Button {
@@ -14,7 +15,7 @@ struct CompletedLessonButton: View {
                 .foregroundColor(iconColor)
                 .rotationEffect(.degrees(-25))
                 .frame(width: 80, height: 80)
-                .chatBubbleGlowStyle()
+                .chatBubbleGlowStyle(tintColor: baseColor, auraColor: auraColor)
         }
         .buttonStyle(BouncyButtonStyle())
     }
@@ -58,26 +59,50 @@ extension View {
 }
 
 extension View {
-    func chatBubbleGlowStyle() -> some View {
+    func chatBubbleGlowStyle(tintColor: Color, auraColor: Color) -> some View {
         self
+            // Lớp 1: Hình tròn màu chính
             .background(
                 Circle()
-                    .fill(Color(hex: "1D94E7"))
-                    .shadow(color: Color("F4FEFF"),radius: 2, x: 0, y: 2)
-                
+                    .fill(
+                            RadialGradient(
+                                colors: [
+                                    tintColor,
+                                    Color(hex: "FFFFFF").opacity(0.5),
+                                ],
+                                center: .center,
+                                startRadius: 20,
+                                endRadius: 80
+                            )
+                        
+                    )
+                    // Nếu muốn nút nổi lên, hãy dùng bóng đổ màu đen/xám mờ, ĐỪNG dùng màu trắng
+                    .shadow(color: Color.black.opacity(0.15), radius: 4, x: 0, y: 2)
             )
-            // Viền màu trắng sắc nét bọc quanh hình tròn trong
+            // Lớp 2: Vệt sáng bên trong (Inner Highlight)
             .overlay(
                 Circle()
-                    .strokeBorder(Color.white, lineWidth: 2)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [
+                                .white.opacity(0.8),// Sáng rực ở góc trên-trái
+                                .white.opacity(0.6),
+                                .white.opacity(0.8)// TRONG SUỐT ở góc dưới-phải (Quan trọng!)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 3 // Để 1.5 sẽ cho cảm giác tinh tế hơn
+                    )
             )
-            // Quầng sáng mờ (Halo) bên ngoài có kích thước đúng 104x104 theo Figma
+            // Lớp 3: Quầng sáng mờ (Halo) bọc ngoài cùng (104x104)
+            // Mẹo: Dùng chính tintColor nhưng giảm opacity để Halo luôn đồng màu với nút
             .background(
                 Circle()
-                    .fill(Color(hex: "9CD4FB").opacity(0.5))
+                    .fill(auraColor)
                     .frame(width: 104, height: 104)
             )
-            // Ép frame ngoài cùng là 104x104 để SwiftUI tính toán layout chuẩn xác
+            // Ép frame cho toàn bộ cục này
             .frame(width: 104, height: 104)
     }
 }

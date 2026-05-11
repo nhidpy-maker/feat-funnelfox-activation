@@ -46,9 +46,7 @@ struct MainTabView: View {
                 bottomInset: tabBarHeight,
                 destination: { _ in AnyView(EmptyView()) }
             ) {
-                Text("Report")
-                    .font(.title)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                ScenarioDetailView(viewModel: ScenarioDetailViewModel())
             }
             .opacity(selectedTab == .report ? 1 : 0)
         }

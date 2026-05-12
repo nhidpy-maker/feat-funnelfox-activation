@@ -2,6 +2,7 @@ import SwiftUI
 
 struct WordChipView: View {
     let word: PracticeWord
+    let speakerClick: () -> Void
 
     private var levelColor: Color {
         switch word.level {
@@ -21,10 +22,10 @@ struct WordChipView: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            RoundedRectangle(cornerRadius: 4)
-                .fill(levelColor)
-                .frame(width: 4, height: 28)
-
+            SpeakerButton(
+                action: speakerClick
+            )
+            
             VStack(alignment: .leading, spacing: 2) {
                 Text(word.word)
                     .font(AppFont.custom(size: 13, weight: .semibold, relativeTo: .footnote))
@@ -37,7 +38,14 @@ struct WordChipView: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
-        .background(levelBackground.opacity(0.5))
+        .background(Color(hex: "FFFFFF").opacity(0.5))
         .clipShape(RoundedRectangle(cornerRadius: 10))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(
+                    .red,
+                    lineWidth: 1
+                )
+        )
     }
 }

@@ -9,28 +9,13 @@ struct ScenarioDetailView: View {
     }
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            // Gradient background
-            LinearGradient(
-                colors: [
-                    Color(hex: "#E8F4FD"),
-                    Color(hex: "#F0F6FB"),
-                    Color(hex: "#F8FAFE")
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
-
-            ScrollView(.vertical, showsIndicators: false) {
-                VStack(spacing: 0) {
-                    headerSection
-                    contentSections
-                }
-                .padding(.bottom, 100)
+        ScrollView(.vertical, showsIndicators: false) {
+            VStack(spacing: 0) {
+                headerSection
+                contentSections
+                bottomButton
             }
-
-            bottomButton
+            .padding(.bottom, 100)
         }
         .navigationBarHidden(true)
         .onAppear {
@@ -39,30 +24,51 @@ struct ScenarioDetailView: View {
         .onDisappear {
             viewModel.cancelAutoStart()
         }
+        .background(
+            Image("home_bg")
+                .resizable()
+                .scaledToFill()
+                .ignoresSafeArea()
+        )
+        .ignoresSafeArea(edges: .bottom)
+        .dynamicHeightSheet(
+            isPresented: Binding(
+                get: { viewModel.showSheet },
+                set: { newValue in
+                    if !newValue { viewModel.dismissSheet() }
+                }
+            )
+        ) {
+            Group {
+                switch viewModel.activeSheet {
+                case .wordDetail(let word):
+                    WordDetailSheetView(word: word, onSpeakerTap: {})
+                case .phraseDetail(let phrase):
+                    PhraseDetailSheetView(phrase: phrase, onSpeakerTap: {})
+                case .none:
+                    EmptyView()
+                }
+            }
+            .presentationDragIndicator(.hidden)
+            .presentationBackground(.white)
+        }
     }
 
     // MARK: - Header
-
     private var headerSection: some View {
         ZStack(alignment: .top) {
-            // Header image placeholder
-            // TODO: Replace with actual scenario header image asset
-            ZStack {
-                LinearGradient(
-                    colors: [
-                        Color(hex: "#4A90D9"),
-                        Color(hex: "#7AB8E8")
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
+            Image("airport-scenario-detail")
+                .resizable()
+                .scaledToFill()
+                .frame(height: 220)
+                .clipShape(
+                    UnevenRoundedRectangle(
+                        topLeadingRadius: 0,
+                        bottomLeadingRadius: 16,
+                        bottomTrailingRadius: 16,
+                        topTrailingRadius: 0,
+                    )
                 )
-
-                Image(systemName: "person.and.background.dotted")
-                    .font(.system(size: 60))
-                    .foregroundStyle(.white.opacity(0.6))
-            }
-            .frame(height: 220)
-            .clipped()
 
             // Top controls overlay
             HStack {
@@ -85,8 +91,15 @@ struct ScenarioDetailView: View {
 
             // Auto-start banner
             if viewModel.isAutoStartEnabled {
-                AutoStartBannerView(countdown: viewModel.autoStartCountdown)
-                    .padding(.top, 56)
+                VStack {
+                    Spacer()
+
+                    AutoStartButton(
+                        timeRemaining: viewModel.autoStartCountdown,
+                        totalTime: 5
+                    )
+                    .padding()
+                }
             }
         }
     }
@@ -97,7 +110,9 @@ struct ScenarioDetailView: View {
         VStack(spacing: 0) {
             // Title
             Text(viewModel.scenario.title)
-                .font(AppFont.custom(size: 22, weight: .bold, relativeTo: .title2))
+                .font(
+                    AppFont.custom(size: 22, weight: .bold, relativeTo: .title2)
+                )
                 .foregroundStyle(AppColor.textPrimary)
                 .multilineTextAlignment(.center)
                 .padding(.top, 20)
@@ -105,10 +120,39 @@ struct ScenarioDetailView: View {
                 .padding(.horizontal, 16)
 
             VStack(spacing: 12) {
-                SituationSectionView(text: viewModel.scenario.situation)
-                MissionSectionView(missions: viewModel.scenario.missions)
-                WordsToPracticeSectionView(words: viewModel.scenario.wordsToPractice)
-                PhrasesSectionView(phrases: viewModel.scenario.phrases)
+                Group {
+                    SituationSectionView(text: viewModel.scenario.situation)
+                    MissionSectionView(missions: viewModel.scenario.missions)
+                    WordsToPracticeSectionView(
+                        words: viewModel.scenario.wordsToPractice,
+                        onWordTap: { word in
+                            viewModel.showWordDetail(word)
+                        }
+                    )
+                    PhrasesSectionView(
+                        phrases: viewModel.scenario.phrases,
+                        onPhraseTap: { phrase in
+                            viewModel.showPhraseDetail(phrase)
+                        }
+                    )
+                }
+                .background(.white.opacity(0.5))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16)
+                        .stroke(
+                            LinearGradient(
+                                colors: [
+                                    .white,
+                                    .white.opacity(0),
+                                    .white.opacity(0.5),
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .topTrailing
+                            ),
+                            lineWidth: 1
+                        )
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 16))
             }
             .padding(.horizontal, 16)
         }
@@ -117,24 +161,10 @@ struct ScenarioDetailView: View {
     // MARK: - Bottom Button
 
     private var bottomButton: some View {
-        VStack(spacing: 0) {
-            LinearGradient(
-                colors: [
-                    Color(hex: "#F8FAFE").opacity(0),
-                    Color(hex: "#F8FAFE")
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .frame(height: 20)
-
-            MainButton(title: "Start Conversation") {
-                viewModel.startConversation()
-            }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 16)
-            .background(Color(hex: "#F0F6FB"))
+        MainButton(title: "Start Conversation") {
+            viewModel.startConversation()
         }
+        .padding(16)
     }
 }
 

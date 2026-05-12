@@ -13,10 +13,29 @@ struct ScenarioDetail {
     let phrases: [PracticePhrase]
 }
 
+struct WordSynonym: Identifiable {
+    let id = UUID()
+    let english: String
+    let vietnamese: String
+}
+
+struct WordExample: Identifiable {
+    let id = UUID()
+    let english: String
+    let highlightedWord: String
+    let vietnamese: String
+    let highlightedVietnamese: String
+}
+
 struct PracticeWord: Identifiable {
     let id = UUID()
     let word: String
     let level: WordLevel
+    let pronunciation: String
+    let partOfSpeech: String
+    let definition: String
+    let synonyms: [WordSynonym]
+    let examples: [WordExample]
 }
 
 enum WordLevel: String {
@@ -25,11 +44,25 @@ enum WordLevel: String {
     case advanced = "nâng cao"
 }
 
+struct PhraseExample: Identifiable {
+    let id = UUID()
+    let english: String
+    let highlightedWord: String
+    let vietnamese: String
+    let highlightedVietnamese: String
+}
+
 struct PracticePhrase: Identifiable {
     let id = UUID()
     let english: String
     let highlightedParts: [String]
     let vietnamese: String
+    let examples: [PhraseExample]
+}
+
+enum ScenarioDetailSheet {
+    case wordDetail(PracticeWord)
+    case phraseDetail(PracticePhrase)
 }
 
 // MARK: - ViewModel
@@ -41,6 +74,9 @@ final class ScenarioDetailViewModel: BaseViewModel {
     private(set) var scenario: ScenarioDetail
     private(set) var autoStartCountdown: Int = 5
     private(set) var isAutoStartEnabled: Bool = true
+
+    private(set) var activeSheet: ScenarioDetailSheet?
+    private(set) var showSheet: Bool = false
 
     private var countdownTimer: Timer?
 
@@ -55,28 +91,97 @@ final class ScenarioDetailViewModel: BaseViewModel {
                 "Ask Jamie at least one question back"
             ],
             wordsToPractice: [
-                PracticeWord(word: "catch up", level: .beginner),
-                PracticeWord(word: "catch up", level: .beginner),
-                PracticeWord(word: "catch up", level: .beginner),
-                PracticeWord(word: "catch up", level: .beginner),
-                PracticeWord(word: "catch up", level: .beginner),
-                PracticeWord(word: "catch up", level: .beginner)
+                PracticeWord(
+                    word: "share", level: .beginner,
+                    pronunciation: "/ʃer/", partOfSpeech: "verb",
+                    definition: "to have or use something at the same time as someone else",
+                    synonyms: [
+                        WordSynonym(english: "distribute", vietnamese: "phân phối"),
+                        WordSynonym(english: "distribute", vietnamese: "phân phối"),
+                        WordSynonym(english: "distribute", vietnamese: "phân phối")
+                    ],
+                    examples: [
+                        WordExample(english: "She's very possessive about her toys and finds it hard to share", highlightedWord: "share", vietnamese: "Cô ấy rất keo kiệt về đồ chơi của mình và khó", highlightedVietnamese: "chia sẻ"),
+                        WordExample(english: "She's very possessive about her toys and finds it hard to share", highlightedWord: "share", vietnamese: "Cô ấy rất keo kiệt về đồ chơi của mình và khó", highlightedVietnamese: "chia sẻ")
+                    ]
+                ),
+                PracticeWord(
+                    word: "catch up", level: .beginner,
+                    pronunciation: "/kætʃ ʌp/", partOfSpeech: "phrasal verb",
+                    definition: "to reach the same level or standard as someone or something",
+                    synonyms: [
+                        WordSynonym(english: "keep up", vietnamese: "theo kịp"),
+                        WordSynonym(english: "reach", vietnamese: "đạt tới")
+                    ],
+                    examples: [
+                        WordExample(english: "Let's catch up over coffee sometime", highlightedWord: "catch up", vietnamese: "Hãy", highlightedVietnamese: "gặp nhau"),
+                        WordExample(english: "I need to catch up on my reading", highlightedWord: "catch up", vietnamese: "Tôi cần", highlightedVietnamese: "bắt kịp")
+                    ]
+                ),
+                PracticeWord(
+                    word: "catch up", level: .beginner,
+                    pronunciation: "/kætʃ ʌp/", partOfSpeech: "phrasal verb",
+                    definition: "to reach the same level or standard as someone or something",
+                    synonyms: [WordSynonym(english: "keep up", vietnamese: "theo kịp")],
+                    examples: [
+                        WordExample(english: "Let's catch up over coffee", highlightedWord: "catch up", vietnamese: "Hãy", highlightedVietnamese: "gặp nhau")
+                    ]
+                ),
+                PracticeWord(
+                    word: "catch up", level: .beginner,
+                    pronunciation: "/kætʃ ʌp/", partOfSpeech: "phrasal verb",
+                    definition: "to reach the same level or standard as someone or something",
+                    synonyms: [WordSynonym(english: "keep up", vietnamese: "theo kịp")],
+                    examples: [
+                        WordExample(english: "Let's catch up over coffee", highlightedWord: "catch up", vietnamese: "Hãy", highlightedVietnamese: "gặp nhau")
+                    ]
+                ),
+                PracticeWord(
+                    word: "catch up", level: .beginner,
+                    pronunciation: "/kætʃ ʌp/", partOfSpeech: "phrasal verb",
+                    definition: "to reach the same level or standard as someone or something",
+                    synonyms: [WordSynonym(english: "keep up", vietnamese: "theo kịp")],
+                    examples: [
+                        WordExample(english: "Let's catch up over coffee", highlightedWord: "catch up", vietnamese: "Hãy", highlightedVietnamese: "gặp nhau")
+                    ]
+                ),
+                PracticeWord(
+                    word: "catch up", level: .beginner,
+                    pronunciation: "/kætʃ ʌp/", partOfSpeech: "phrasal verb",
+                    definition: "to reach the same level or standard as someone or something",
+                    synonyms: [WordSynonym(english: "keep up", vietnamese: "theo kịp")],
+                    examples: [
+                        WordExample(english: "Let's catch up over coffee", highlightedWord: "catch up", vietnamese: "Hãy", highlightedVietnamese: "gặp nhau")
+                    ]
+                )
             ],
             phrases: [
                 PracticePhrase(
                     english: "Hi, I'm [name] — nice to meet you!",
                     highlightedParts: ["[name]"],
-                    vietnamese: "Chào bạn, mình là [tên] — rất vui được gặp bạn!"
+                    vietnamese: "Chào bạn, mình là [tên] — rất vui được gặp bạn!",
+                    examples: [
+                        PhraseExample(english: "Hi, I'm Minh — nice to meet you!", highlightedWord: "Minh", vietnamese: "Chào bạn, mình là", highlightedVietnamese: "Minh"),
+                        PhraseExample(english: "Hi, I'm Minh — nice to meet you!", highlightedWord: "Minh", vietnamese: "Chào bạn, mình là", highlightedVietnamese: "Minh")
+                    ]
                 ),
                 PracticePhrase(
                     english: "Hi, I'm [name] — nice to meet you!",
-                    highlightedParts: ["[tên]"],
-                    vietnamese: "Chào bạn, mình là [tên] — rất vui được gặp bạn!"
+                    highlightedParts: ["[name]"],
+                    vietnamese: "Chào bạn, mình là [tên] — rất vui được gặp bạn!",
+                    examples: [
+                        PhraseExample(english: "Hi, I'm Minh — nice to meet you!", highlightedWord: "Minh", vietnamese: "Chào bạn, mình là", highlightedVietnamese: "Minh"),
+                        PhraseExample(english: "Hi, I'm Minh — nice to meet you!", highlightedWord: "Minh", vietnamese: "Chào bạn, mình là", highlightedVietnamese: "Minh")
+                    ]
                 ),
                 PracticePhrase(
                     english: "Hi, I'm [name] — nice to meet you!",
-                    highlightedParts: ["[tên]"],
-                    vietnamese: "Chào bạn, mình là [tên] — rất vui được gặp bạn!"
+                    highlightedParts: ["[name]"],
+                    vietnamese: "Chào bạn, mình là [tên] — rất vui được gặp bạn!",
+                    examples: [
+                        PhraseExample(english: "Hi, I'm Minh — nice to meet you!", highlightedWord: "Minh", vietnamese: "Chào bạn, mình là", highlightedVietnamese: "Minh"),
+                        PhraseExample(english: "Hi, I'm Minh — nice to meet you!", highlightedWord: "Minh", vietnamese: "Chào bạn, mình là", highlightedVietnamese: "Minh")
+                    ]
                 )
             ]
         )
@@ -113,6 +218,21 @@ final class ScenarioDetailViewModel: BaseViewModel {
         countdownTimer = nil
         // TODO: Navigate to conversation screen
         AppLogger.ui.info("Start conversation tapped for: \(self.scenario.title)")
+    }
+
+    func showWordDetail(_ word: PracticeWord) {
+        activeSheet = .wordDetail(word)
+        showSheet = true
+    }
+
+    func showPhraseDetail(_ phrase: PracticePhrase) {
+        activeSheet = .phraseDetail(phrase)
+        showSheet = true
+    }
+
+    func dismissSheet() {
+        showSheet = false
+        activeSheet = nil
     }
 
     func dismiss() {

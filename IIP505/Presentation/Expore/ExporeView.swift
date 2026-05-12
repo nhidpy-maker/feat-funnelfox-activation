@@ -39,6 +39,7 @@ struct ExporeView: View {
                 .scaledToFill()
                 .ignoresSafeArea()
         )
+        .ignoresSafeArea(edges: .bottom)
         .task {
             guard case .idle = viewModel.state else { return }
             viewModel.fetchTopics()

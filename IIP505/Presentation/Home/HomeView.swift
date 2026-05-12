@@ -57,7 +57,7 @@ struct HomeView: View {
                 .scaledToFill()
                 .ignoresSafeArea()
         )
-        
+        .ignoresSafeArea(edges: .bottom)
         .dynamicHeightSheet(isPresented: $showWelcomeBack) {
             WelcomeBackSheetContent()
                 .presentationDragIndicator(.hidden)

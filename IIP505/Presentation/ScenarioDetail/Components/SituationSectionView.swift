@@ -6,9 +6,7 @@ struct SituationSectionView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionHeaderView(
-                icon: "location.fill",
-                iconColor: Color(hex: "#E85D3A"),
-                iconBackground: Color(hex: "#FFEBE5"),
+                icon: "ic_location",
                 title: "Situation"
             )
 
@@ -19,7 +17,5 @@ struct SituationSectionView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.white)
-        .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 }

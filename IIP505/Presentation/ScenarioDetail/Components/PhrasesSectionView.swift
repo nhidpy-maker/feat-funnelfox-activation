@@ -5,10 +5,7 @@ struct PhraseItemView: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "message.fill")
-                .font(.system(size: 12))
-                .foregroundStyle(AppColor.Brand.primary300)
-                .padding(.top, 2)
+            SpeakerButton(action: {})
 
             VStack(alignment: .leading, spacing: 4) {
                 buildHighlightedText(phrase.english, highlights: phrase.highlightedParts)
@@ -49,25 +46,25 @@ struct PhraseItemView: View {
 
 struct PhrasesSectionView: View {
     let phrases: [PracticePhrase]
+    var onPhraseTap: ((PracticePhrase) -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionHeaderView(
-                icon: "quote.bubble.fill",
-                iconColor: AppColor.Brand.primary,
-                iconBackground: AppColor.Brand.primary50,
+                icon: "ic_speech_message",
                 title: "Phrases"
             )
 
             VStack(alignment: .leading, spacing: 14) {
                 ForEach(phrases) { phrase in
                     PhraseItemView(phrase: phrase)
+                        .onTapGesture {
+                            onPhraseTap?(phrase)
+                        }
                 }
             }
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.white)
-        .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 }

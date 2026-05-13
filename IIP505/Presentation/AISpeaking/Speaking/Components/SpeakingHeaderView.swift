@@ -68,7 +68,7 @@ private struct Counter: View {
     }
 }
 
-#Preview {
+#Preview() {
     SpeakingHeaderView(
         onBack: {},
         missionContent: .constant(

@@ -9,27 +9,38 @@ import SwiftUI
 
 struct LiquidGlassContainer<Content: View>: View {
     let content: Content
-    @Binding var process: Float
+    let primaryColor: Color
+    let secondaryColor: Color
 
     init(
-        @ViewBuilder content: () -> Content
+        primaryColor: Color = Color(hex: "A8A8A8"),
+        secondaryColor: Color = .white,
+        @ViewBuilder content: () -> Content,
     ) {
         self.content = content()
-        _process = .constant(0)
+        self.primaryColor = primaryColor
+        self.secondaryColor = secondaryColor
     }
 
-    private var backgroundColor = Color(hex: "A8A8A8").opacity(0.5)
+    private var backgroundColor: Color {
+        primaryColor.opacity(0.5)
+    }
+
+    private var borderColor: [Color] {
+        [
+            secondaryColor,
+            .clear,
+            secondaryColor.opacity(0.5),
+        ]
+    }
+
     private var shape: some InsettableShape {
         Capsule(style: .continuous)
     }
 
     private var borderGradient: LinearGradient {
         LinearGradient(
-            colors: [
-                Color.white,
-                .clear,
-                Color.white.opacity(0.5),
-            ],
+            colors: borderColor,
             startPoint: .topLeading,
             endPoint: .bottomTrailing,
         )
@@ -40,7 +51,7 @@ struct LiquidGlassContainer<Content: View>: View {
         if #available(iOS 26.0, *) {
             shape
                 .fill(backgroundColor)
-//                .glassEffect(.regular.interactive())
+                .glassEffect(.regular.interactive())
         } else {
             shape
                 .fill(backgroundColor)
@@ -55,16 +66,24 @@ struct LiquidGlassContainer<Content: View>: View {
             .overlay(
                 shape.stroke(borderGradient, lineWidth: 1)
             )
-//            .overlay(
-//                shape.background(Color.pink)
-//            )
     }
 }
 
-//private struct Pro
+private struct ProgressView: View {
+    @Binding var process: Float
+
+    var body: some View {
+        Text("\(Int(process * 100))%")
+            .font(.system(size: 10, weight: .bold, design: .rounded))
+            .foregroundColor(.white)
+    }
+}
 
 #Preview("Button") {
-    LiquidGlassContainer {
+    LiquidGlassContainer(
+        primaryColor: Color(hex: "A8A8A8"),
+        secondaryColor: Color.white,
+    ) {
         Image(systemName: "xmark")
             .font(.title)
             .foregroundStyle(.white)
@@ -80,7 +99,10 @@ struct LiquidGlassContainer<Content: View>: View {
 }
 
 #Preview("Icon + Text") {
-    LiquidGlassContainer {
+    LiquidGlassContainer(
+        primaryColor: Color(hex: "A8A8A8"),
+        secondaryColor: Color.white,
+    ) {
         HStack {
             Image(systemName: "xmark")
                 .font(.title)

@@ -32,6 +32,8 @@ final class QuizViewModel: BaseViewModel {
     private var advanceTask: Task<Void, Never>?
     private var introTask: Task<Void, Never>?
 
+    private(set) var isHoldingMic: Bool = false
+
     private let autoAdvanceDelaySeconds: UInt64 = 3
 
     init(questions: [Quiz], introAudio: AudioSource?, audioPlayer: any AudioPlayer) {
@@ -56,6 +58,16 @@ final class QuizViewModel: BaseViewModel {
     var timeProgress: Double {
         guard let question = currentQuestion, question.timeLimitSeconds > 0 else { return 1.0 }
         return Double(remainingSeconds) / Double(question.timeLimitSeconds)
+    }
+    
+    func micPressDown() {
+        guard !isHoldingMic else { return }
+        isHoldingMic = true
+    }
+
+    func micPressUp() {
+        guard isHoldingMic else { return }
+        isHoldingMic = false
     }
 
     func start() {

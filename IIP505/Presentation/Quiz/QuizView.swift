@@ -36,7 +36,7 @@ struct QuizView: View {
                 Spacer()
 
                 if viewModel.isShowDot, let question = viewModel.currentQuestion {
-                    optionsGrid(for: question)
+                    answerArea(for: question)
                         .padding(.horizontal, 20)
                         .padding(.bottom, 57)
                 }
@@ -169,6 +169,37 @@ struct QuizView: View {
 
     private func correctText(of question: Quiz) -> String {
         question.options.first(where: { $0.id == question.correctOptionId })?.text ?? ""
+    }
+
+    @ViewBuilder
+    private func answerArea(for question: Quiz) -> some View {
+        switch question.type {
+        case .listenPickMeaning:
+            optionsGrid(for: question)
+        case .speakTheTarget, .makeSentences:
+            micButton
+        }
+    }
+    
+    
+    private var micButton: some View {
+        let bg: Color = viewModel.isHoldingMic
+            ? Color(hex: "3EEF5C")
+            : Color(hex: "3EA5EF")
+
+        return ShadowedButton(
+            background: bg,
+            cornerRadius: 40,
+            onPressingChanged: { isPressing in
+                if isPressing {
+                    viewModel.micPressDown()
+                } else {
+                    viewModel.micPressUp()
+                }
+            }
+        ) {
+            Image("ic_micro")
+        }
     }
 
     @ViewBuilder

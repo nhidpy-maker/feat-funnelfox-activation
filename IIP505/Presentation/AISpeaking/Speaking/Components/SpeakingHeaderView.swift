@@ -18,7 +18,7 @@ struct SpeakingHeaderView: View {
                 LiquidGlassContainer {
                     Button(action: onBack) {
                         Image(systemName: "xmark")
-                            .font(.system(size: 25, weight: .light))
+                            .font(.system(size: 20, weight: .light))
                             .foregroundStyle(Color(hex: "E9E9E9"))
                     }
                 }

@@ -22,6 +22,7 @@ struct TipView: View {
             HStack {
                 Image("ic_hint")
                 Text(content)
+                    .font(.system(size: 15, weight: .regular))
                     .foregroundStyle(.white)
                     .multilineTextAlignment(.center)
                     .lineLimit(3)

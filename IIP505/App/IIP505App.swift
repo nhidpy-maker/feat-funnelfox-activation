@@ -14,6 +14,8 @@ struct IIP505App: App {
     var body: some Scene {
         WindowGroup {
             appDIContainer.makeAppCoordinatorView()
+                .environment(appDIContainer.toastManager)
+                .appToast(appDIContainer.toastManager)
         }
     }
 }

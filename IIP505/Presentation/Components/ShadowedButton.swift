@@ -36,31 +36,29 @@ private struct ShadowedButtonStyle: ButtonStyle {
             .background(
                 shape
                     .fill(
-                        background
-                            .shadow(
-                                .inner(
+                        background.setInnerShadow(
+                            [
+                                ShadowConfig(
                                     color: .white.opacity(0.5),
                                     radius: 3.5,
                                     x: -2.37,
-                                    y: -2.37,
-                                )
-                            )
-                            .shadow(
-                                .inner(
+                                    y: -2.37
+                                ),
+                                ShadowConfig(
                                     color: .white.opacity(0.6),
                                     radius: 5.92,
                                     x: 3.55,
-                                    y: 7.11,
-                                )
-                            )
-                            .shadow(
-                                .inner(
+                                    y: 7.11
+                                ),
+                                ShadowConfig(
                                     color: .white.opacity(0.5),
                                     radius: 14.21,
                                     x: -14.21,
-                                    y: -9.47,
-                                )
-                            )
+                                    y: -9.47
+                                ),
+                            ]
+                        )
+
                     )
                     .shadow(
                         color: background.opacity(0.5),

@@ -2,6 +2,8 @@ import Foundation
 
 final class AppDIContainer {
     let apiClient: any APIClientProtocol
+    
+    let toastManager = ToastManager()
 
     init(baseURL: URL = URL(string: "https://dummyjson.com")!) {
         self.apiClient = APIClient(baseURL: baseURL)

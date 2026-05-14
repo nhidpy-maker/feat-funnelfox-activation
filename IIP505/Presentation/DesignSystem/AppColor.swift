@@ -39,4 +39,19 @@ enum AppColor {
         static let upcoming  = Color(hex: "#D49115")
         static let locked    = Color(hex: "#7C8592")
     }
+
+    enum Quiz {
+        static let defaultFill       = Color(hex: "#767676")
+        static let correctAccent     = Color(hex: "#26CF6C")
+        static let incorrectAccent   = Color(hex: "#EA4B4B")
+        static let incorrectLabel    = Color(hex: "#F13D3D")
+        static let correctFallback   = Color(hex: "#0D843E")
+        static let incorrectFallback = Color(hex: "#AD0808")
+        static let progressActive    = Color(hex: "#3EA5EF")
+        static let progressInactive  = Color(hex: "#939FBA")
+        static let timerBackground   = Color(hex: "#A8A8A8")
+        static let backgroundTop     = Color(hex: "#061226")
+        static let backgroundMid     = Color(hex: "#12386E")
+        static let backgroundBottom  = Color(hex: "#081832")
+    }
 }

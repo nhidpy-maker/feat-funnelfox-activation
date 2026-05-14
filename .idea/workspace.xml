@@ -4,7 +4,7 @@
     <option name="autoReloadType" value="NONE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="003d46dd-a088-4fbe-827a-b3cc2c00d5af" name="Changes" comment="resolve conflict" />
+    <list default="true" id="003d46dd-a088-4fbe-827a-b3cc2c00d5af" name="Changes" comment="implementing reusable components" />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -28,12 +28,12 @@
     &quot;assignee&quot;: &quot;quangdv1-a11y&quot;
   }
 }</component>
-  <component name="GithubPullRequestsUISettings">{
-  &quot;selectedUrlAndAccountId&quot;: {
-    &quot;url&quot;: &quot;git@github.com:/AperoVN/IIP505-English.git&quot;,
-    &quot;accountId&quot;: &quot;b9e03ce6-54ab-445d-ae9c-1b3d7d217d50&quot;
+  <component name="GithubPullRequestsUISettings"><![CDATA[{
+  "selectedUrlAndAccountId": {
+    "url": "git@github.com:AperoVN/IIP505-English.git",
+    "accountId": "b9e03ce6-54ab-445d-ae9c-1b3d7d217d50"
   }
-}</component>
+}]]></component>
   <component name="ProjectApplicationVersion">
     <option name="ide" value="Studio" />
     <option name="majorVersion" value="2025" />
@@ -62,7 +62,7 @@
     "cidr.known.project.marker": "true",
     "git-widget-placeholder": "#9 on feature/lesson/speaking",
     "kotlin-language-version-configured": "true",
-    "last_opened_file_path": "/Users/macmini0054/Documents/projects/IIp505_LanguageSpeaking",
+    "last_opened_file_path": "/Users/macmini0054/Documents/projects/IIp505_NovaLang/IIP505-English",
     "settings.editor.selected.configurable": "preferences.pluginManager"
   }
 }]]></component>
@@ -82,6 +82,15 @@
       <option name="presentableId" value="Default" />
       <updated>1778206546914</updated>
     </task>
+    <task id="LOCAL-00001" summary="implementing reusable components">
+      <option name="closed" value="true" />
+      <created>1778671620315</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1778671620315</updated>
+    </task>
+    <option name="localTasksCounter" value="2" />
     <servers />
   </component>
   <component name="Vcs.Log.Tabs.Properties">
@@ -90,6 +99,11 @@
         <entry key="Branch">
           <value>
             <list>
+              <RecentGroup>
+                <option name="FILTER_VALUES">
+                  <option value="origin/feature/lesson/speaking" />
+                </option>
+              </RecentGroup>
               <RecentGroup>
                 <option name="FILTER_VALUES">
                   <option value="origin/develop" />
@@ -110,7 +124,7 @@
                   <entry key="branch">
                     <value>
                       <list>
-                        <option value="origin/develop" />
+                        <option value="origin/feature/lesson/speaking" />
                       </list>
                     </value>
                   </entry>
@@ -122,10 +136,14 @@
       </map>
     </option>
   </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="implementing reusable components" />
+    <option name="LAST_COMMIT_MESSAGE" value="implementing reusable components" />
+  </component>
   <component name="XcodeBuildConfigurationMetadata">
     <buildConfigurationMetadataMap>
       <entry key="Xcode Application.IIP505">
-        <BuildConfigurationMetadata buildDestinationId="iphonesimulator_CFC934C5-4561-41DB-BB3C-859E60D282E7" />
+        <BuildConfigurationMetadata buildDestinationId="iphoneos_" />
       </entry>
     </buildConfigurationMetadataMap>
   </component>

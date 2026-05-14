@@ -2,7 +2,8 @@ import SwiftUI
 
 struct LessonReportCardView: View {
     let title: String
-    let subtitle: String
+    let category: String
+    let subCategory: String
     let overallScore: Int
     let skills: [SkillProgress]
     let summaryItems: [String]
@@ -10,14 +11,19 @@ struct LessonReportCardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             // Header: Title + Score Circle
-            HStack(spacing: 20) {
+            HStack(alignment: .center,spacing: 20) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(.system(size: 18, weight: .bold))
                         .foregroundStyle(Color(red: 0.14, green: 0.14, blue: 0.14))
                         .tracking(-0.4)
+                    
+                    Text(subCategory)
+                        .font(.system(size: 14))
+                        .foregroundStyle(Color(red: 0.45, green: 0.45, blue: 0.45))
+                        .tracking(-0.4)
 
-                    Text(subtitle)
+                    Text(category)
                         .font(.system(size: 14))
                         .foregroundStyle(Color(red: 0.45, green: 0.45, blue: 0.45))
                         .tracking(-0.4)
@@ -30,7 +36,7 @@ struct LessonReportCardView: View {
             }
 
             // Skill Progress Bars
-            VStack(spacing: 2) {
+            VStack(spacing: 0) {
                 ForEach(skills) { skill in
                     SkillProgressRow(skill: skill)
                 }
@@ -169,13 +175,16 @@ private struct SummaryCard: View {
 
         LessonReportCardView(
             title: "First Day at the Office",
-            subtitle: "Introduction",
+            category: "Introduction",
+            subCategory: "HR phone Screen",
             overallScore: 80,
             skills: [
-                SkillProgress(name: "Pronounciation", value: 20, color: Color(red: 0.57, green: 0.45, blue: 0.95)),
-                SkillProgress(name: "Fluency", value: 50, color: Color(red: 0.96, green: 0.41, blue: 0.02)),
-                SkillProgress(name: "Grammar &\nVocabulary", value: 100, color: Color(red: 0.09, green: 0.81, blue: 0.84)),
-                SkillProgress(name: "Communicative", value: 70, color: Color(red: 0.96, green: 0.42, blue: 0.65)),
+                SkillProgress(name: "Pronounciation", value: 20, color: Color(hex: "9272F2")),
+                SkillProgress(name: "Fluency", value: 50, color: Color(hex: "F46906")),
+                SkillProgress(name: "Grammar", value: 100, color: Color(hex: "18CFD6")),
+                SkillProgress(name: "Vocabulary", value: 70, color: Color(hex: "F66BA7")),
+                SkillProgress(name: "Task Compeletion", value: 70, color: Color(hex: "42CE0F")),
+                SkillProgress(name: "Register", value: 70, color: Color(hex: "F66BF4"))
             ],
             summaryItems: [
                 "✓ Used \"however\" naturally — that's a B2 connector",

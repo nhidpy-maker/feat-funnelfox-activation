@@ -20,16 +20,13 @@ final class AppRouter {
 
 struct AppRouterView<Root: View>: View {
     @State private var router = AppRouter()
-    let bottomInset: CGFloat
     let destination: (AppRoute) -> AnyView
     @ViewBuilder let root: () -> Root
 
     init(
-        bottomInset: CGFloat = 0,
         destination: @escaping (AppRoute) -> AnyView,
         @ViewBuilder root: @escaping () -> Root
     ) {
-        self.bottomInset = bottomInset
         self.destination = destination
         self.root = root
     }
@@ -39,7 +36,6 @@ struct AppRouterView<Root: View>: View {
         NavigationStack(path: $bindableRouter.path) {
             root()
                 .environment(router)
-                .safeAreaPadding(.bottom, bottomInset)
                 .navigationDestination(for: AppRoute.self) { destination($0) }
         }
     }

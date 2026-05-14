@@ -60,10 +60,6 @@ enum LearningPathItemState {
     }
 }
 
-enum HomeTab {
-    case home, explore, report
-}
-
 // MARK: - ViewModel
 
 @MainActor
@@ -72,8 +68,6 @@ class HomeViewModel: BaseViewModel {
     var streak: Int = 2
     var isPro: Bool = true
     var personalTarget: String = "I can join online discussions (Reddit, Discord, etc.) and express opinions clearly"
-    var selectedTab: HomeTab = .home
-
     var learningPath: [LearningPathItem] = [
         LearningPathItem(id: UUID(), title: "First Day at the Office", category: "Career",  state: .completed),
         LearningPathItem(id: UUID(), title: "First Day at the Office", category: "Career",  state: .upcoming),

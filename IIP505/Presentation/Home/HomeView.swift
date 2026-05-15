@@ -64,13 +64,17 @@ struct HomeView: View {
             WelcomeBackSheetContent()
                 .presentationDragIndicator(.hidden)
                 .presentationBackground(.white)
-                .ios26BottomSheet(fraction: 0.38)
+                .presentationCornerRadius(33.5)
         }
-        .sheet(isPresented: $showAdaptivePath) {
+        .dynamicHeightSheet(
+            isPresented: $showAdaptivePath,
+            title: "Adaptive Learning Path",
+            subtitle: "Your lessons aren't fixed. They change based on how you actually speak"
+        ) {
             AdaptiveLearningPathSheetContent()
                 .presentationDragIndicator(.hidden)
                 .presentationBackground(Color(red: 0.93, green: 0.95, blue: 0.97))
-                .ios26BottomSheet(fraction: 0.7)
+                .presentationCornerRadius(33.5)
         }
     }
 }

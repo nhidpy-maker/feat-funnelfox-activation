@@ -37,7 +37,8 @@ struct ScenarioDetailView: View {
                 set: { newValue in
                     if !newValue { viewModel.dismissSheet() }
                 }
-            )
+            ),
+            showsDragHandle: false
         ) {
             Group {
                 switch viewModel.activeSheet {

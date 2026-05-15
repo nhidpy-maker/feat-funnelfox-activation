@@ -3,32 +3,6 @@ import SwiftUI
 struct AdaptiveLearningPathSheetContent: View {
     var body: some View {
         VStack(spacing: 12) {
-            // Drag Handle
-            Capsule()
-                .fill(Color(red: 0.84, green: 0.84, blue: 0.84))
-                .frame(width: 84, height: 4)
-                .padding(.top, 10)
-
-            // Header
-            VStack(spacing: 8) {
-                Text("Adaptive Learning Path")
-                    .font(.title3)
-                    .fontWeight(.bold)
-                    .foregroundStyle(Color(red: 0.04, green: 0.04, blue: 0.04))
-
-                Text(
-                    "Your lessons aren't fixed. They change based on how you actually speak"
-                )
-                .font(.subheadline)
-                .fontWeight(.medium)
-                .foregroundStyle(Color(red: 0.29, green: 0.33, blue: 0.40))
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 16)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-
-            // Feature Cards
             VStack(spacing: 12) {
                 FeatureCard(
                     icon: "ic_clipboard",
@@ -53,7 +27,6 @@ struct AdaptiveLearningPathSheetContent: View {
             }
             .padding(.horizontal, 20)
 
-            // CTA Button
             MainButton(action: { print("Tapped") }) {
                 HStack(spacing: 8) {
                     Text("Got it — let's go")

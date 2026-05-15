@@ -63,8 +63,8 @@ struct SpeakingView: View {
                             toast.show("Saved successfully", type: .success)
                             scheduleQuizNavigation()
                         },
-                        onLongPress: { print("Recording started...") },
-                        onLongPressRelease: { print("Recording stopped") }
+//                        onLongPress: { print("Recording started...") },
+//                        onLongPressRelease: { print("Recording stopped") }
                     ) {
                         Image("ic_micro")
                     }.frame(width: 100, height: 100)

@@ -1,13 +1,16 @@
 import SwiftUI
 
 struct WelcomeBackSheetContent: View {
+    let onResume: () -> Void
+    let onStartOver: () -> Void
+
     var body: some View {
         VStack(spacing: 12) {
             Capsule()
                  .fill(Color(red: 0.84, green: 0.84, blue: 0.84))
                  .frame(width: 84, height: 4)  // fully customizable
                  .padding(.top, 10)
-            
+
             // Header
             VStack(spacing: 8) {
                 Text("Welcome back 👋")
@@ -29,18 +32,14 @@ struct WelcomeBackSheetContent: View {
 
             // Buttons
             VStack(spacing: 10) {
-                MainButton(
-                    action: {}
-                ) {
+                MainButton(action: onResume) {
                     Text("Resume my conversation")
                         .foregroundStyle(.white)
                         .font(AppFont.custom(size: 16, weight: .semibold, relativeTo: .title2))
                         .frame(maxWidth: .infinity)
                 }
 
-                OutlinedButton(title: "Start over") {
-                    print("Starting over...")
-                }
+                OutlinedButton(title: "Start over", action: onStartOver)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
@@ -53,7 +52,10 @@ struct WelcomeBackSheetContent: View {
         Color.white.ignoresSafeArea()
         VStack {
             Spacer()
-            WelcomeBackSheetContent()
+            WelcomeBackSheetContent(
+                onResume: { print("resume") },
+                onStartOver: { print("start over") }
+            )
         }
     }
 }

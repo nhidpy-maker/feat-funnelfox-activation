@@ -3,9 +3,14 @@ import SwiftUI
 struct ScenarioDetailView: View {
     @State private var viewModel: ScenarioDetailViewModel
     @Environment(\.dismiss) private var dismiss
+    private let onStartConversation: () -> Void
 
-    init(viewModel: ScenarioDetailViewModel) {
+    init(
+        viewModel: ScenarioDetailViewModel,
+        onStartConversation: @escaping () -> Void = {}
+    ) {
         _viewModel = State(initialValue: viewModel)
+        self.onStartConversation = onStartConversation
     }
 
     var body: some View {
@@ -163,6 +168,7 @@ struct ScenarioDetailView: View {
     private var bottomButton: some View {
         MainButton(title: "Start Conversation") {
             viewModel.startConversation()
+            onStartConversation()
         }
         .padding(16)
     }

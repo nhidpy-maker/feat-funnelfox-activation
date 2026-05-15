@@ -173,15 +173,7 @@ private struct BouncyContent: View {
             configuration.label
                 .glassEffect(.regular.interactive())
         } else {
-            let active = isHolding || configuration.isPressed
             configuration.label
-                .scaleEffect(active ? 1.15 : 1.0)
-                .animation(.spring(response: 0.3, dampingFraction: 0.6), value: active)
-                .simultaneousGesture(
-                      DragGesture(minimumDistance: 0)
-                      .onChanged { _ in isHolding = true }
-                      .onEnded   { _ in isHolding = false }
-                 )
         }
         // `onLongPressGesture(minimumDuration: 0, onPressingChanged:)` tracks finger
         // down/up without claiming the touch as a drag, so the Button's native

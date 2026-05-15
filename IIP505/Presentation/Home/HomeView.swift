@@ -12,6 +12,7 @@ struct HomeView: View {
     @State private var showWelcomeBack = false
     @State private var showAdaptivePath = false
     @State private var sheetHeight: CGFloat = 0
+    @Environment(Router<HomeRoute>.self) private var router
 
     var body: some View {
         ScrollView(
@@ -30,6 +31,11 @@ struct HomeView: View {
                         return
                     }
                 }
+
+            Button("Start lesson") {
+                router.push(.learning(.toScenario))
+            }
+            .padding(.top, 12)
             
             PersonalizingBannerView(
                 onLearnMore: { showAdaptivePath.toggle() }
@@ -61,10 +67,19 @@ struct HomeView: View {
         )
         .ignoresSafeArea(edges: .bottom)
         .sheet(isPresented: $showWelcomeBack) {
-            WelcomeBackSheetContent()
-                .presentationDragIndicator(.hidden)
-                .presentationBackground(.white)
-                .ios26BottomSheet(fraction: 0.38)
+            WelcomeBackSheetContent(
+                onResume: {
+                    showWelcomeBack = false
+                    router.push(.learning(.toSpeaking))
+                },
+                onStartOver: {
+                    showWelcomeBack = false
+                    router.push(.learning(.toScenario))
+                }
+            )
+            .presentationDragIndicator(.hidden)
+            .presentationBackground(.white)
+            .ios26BottomSheet(fraction: 0.38)
         }
         .sheet(isPresented: $showAdaptivePath) {
             AdaptiveLearningPathSheetContent()
@@ -76,5 +91,7 @@ struct HomeView: View {
 }
 
 #Preview {
+    let router = Router<HomeRoute>()
     HomeView()
+        .environment(router)
 }

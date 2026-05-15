@@ -9,41 +9,45 @@ import SwiftUI
 
 struct ExporeView: View {
     @State private var viewModel: ExporeViewModel
-    @Environment(AppRouter.self) private var router
+    @Environment(Router<ExploreRoute>.self) private var router
 
     init(viewModel: ExporeViewModel) {
         _viewModel = State(initialValue: viewModel)
     }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                content
-            }
-        }.safeAreaInset(edge: .top, spacing: 0) {
-            VStack(spacing: 16) {
-                HomeHeaderView(
-                    streak: 12,
-                    isPro: true,
-                    title: "Expore"
-                )
-            }
-            .padding(.bottom, 8)
-            .background(.ultraThinMaterial)
-        }
-        .background(
-            Image(
-                "home_bg"
-            )
-                .resizable()
-                .scaledToFill()
-                .ignoresSafeArea()
-        )
-        .ignoresSafeArea(edges: .bottom)
-        .task {
-            guard case .idle = viewModel.state else { return }
-            viewModel.fetchTopics()
-        }
+//        ScrollView {
+//            VStack(spacing: 16) {
+//                content
+//            }
+//        }.safeAreaInset(edge: .top, spacing: 0) {
+//            VStack(spacing: 16) {
+//                HomeHeaderView(
+//                    streak: 12,
+//                    isPro: true,
+//                    title: "Expore"
+//                )
+//            }
+//            .padding(.bottom, 8)
+//            .background(.ultraThinMaterial)
+//        }
+//        .background(
+//            Image(
+//                "home_bg"
+//            )
+//                .resizable()
+//                .scaledToFill()
+//                .ignoresSafeArea()
+//        )
+//        .ignoresSafeArea(edges: .bottom)
+//        .task {
+//            guard case .idle = viewModel.state else { return }
+//            viewModel.fetchTopics()
+//        }
+        ZStack {
+            Text("Explore View")
+        }.frame(maxWidth: .infinity, maxHeight: .infinity)
+        
     }
 
     @ViewBuilder

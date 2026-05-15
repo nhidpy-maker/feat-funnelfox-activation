@@ -8,8 +8,21 @@
 import SwiftUI
 
 struct SpeakingView: View {
-    //    @State private var viewModel = SpeakingViewModel()
+    @State private var viewModel: SpeakingViewModel
+    @State private var navigationTask: Task<Void, Never>?
     @Environment(ToastManager.self) private var toast
+    private let onBack: () -> Void
+    private let onNavigateToQuiz: () -> Void
+
+    init(
+        viewModel: SpeakingViewModel,
+        onBack: @escaping () -> Void = {},
+        onNavigateToQuiz: @escaping () -> Void = {}
+    ) {
+        _viewModel = State(initialValue: viewModel)
+        self.onBack = onBack
+        self.onNavigateToQuiz = onNavigateToQuiz
+    }
 
     var body: some View {
         ZStack {
@@ -19,7 +32,7 @@ struct SpeakingView: View {
 
             VStack {
                 SpeakingHeaderView(
-                    onBack: {},
+                    onBack: onBack,
                     missionContent: .constant(
                         "Say one thing about where you're from or your background"
                     )
@@ -48,6 +61,7 @@ struct SpeakingView: View {
                         cornerRadius: 40,
                         onClick: {
                             toast.show("Saved successfully", type: .success)
+                            scheduleQuizNavigation()
                         },
                         onLongPress: { print("Recording started...") },
                         onLongPressRelease: { print("Recording stopped") }
@@ -62,12 +76,25 @@ struct SpeakingView: View {
             .frame(maxWidth: windowWidth(), maxHeight: windowHeight())
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onDisappear { navigationTask?.cancel() }
+    }
+
+    //todo: Code mock để demo UI
+    private func scheduleQuizNavigation() {
+        navigationTask?.cancel()
+        navigationTask = Task {
+            let toastDuration: TimeInterval = 3
+            let postToastDelay: TimeInterval = 5
+            try? await Task.sleep(for: .seconds(toastDuration + postToastDelay))
+            guard !Task.isCancelled else { return }
+            onNavigateToQuiz()
+        }
     }
 }
 
 #Preview {
     let toast = ToastManager()
-    SpeakingView()
+    SpeakingView(viewModel: SpeakingViewModel())
         .environment(toast)
         .appToast(toast)
         .preferredColorScheme(.dark)

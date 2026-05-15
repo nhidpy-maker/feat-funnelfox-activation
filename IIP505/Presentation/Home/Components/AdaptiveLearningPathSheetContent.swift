@@ -57,11 +57,14 @@ struct AdaptiveLearningPathSheetContent: View {
             MainButton(action: { print("Tapped") }) {
                 HStack(spacing: 8) {
                     Text("Got it — let's go")
+                        .font(AppFont.custom(size: 16, weight: .semibold, relativeTo: .title2))
+                        .foregroundStyle(.white)
                     Image("ic_rocket")
                         .resizable()
                         .scaledToFit()
                         .frame(width: 20, height: 20)
                 }
+                .frame(maxWidth: .infinity)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)

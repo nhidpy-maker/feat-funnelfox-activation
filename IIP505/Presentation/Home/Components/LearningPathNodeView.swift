@@ -10,68 +10,59 @@ import SwiftUI
 struct LearningPathNodeView: View {
     let item: LearningPathItem
     let isLeftAligned: Bool
+    var onTap: (() -> Void)?
 
     var body: some View {
-        HStack(spacing: 16) {
+        HStack(spacing: 20) {
             if isLeftAligned {
-                nodeCircle
+                nodeButton
                 nodeText(alignment: .leading)
-                Spacer()
             } else {
-                Spacer()
                 nodeText(alignment: .trailing)
-                nodeCircle
+                nodeButton
             }
         }
-        .padding(.horizontal, 32)
     }
 
-    private var nodeCircle: some View {
-        ZStack {
-            Circle()
-                .fill(item.state.circleColor)
-                .frame(width: item.state.circleSize, height: item.state.circleSize)
-                .shadow(
-                    color: item.state.circleColor.opacity(item.state.shadowRadius > 0 ? 0.5 : 0),
-                    radius: item.state.shadowRadius,
-                    x: 0,
-                    y: 6
-                )
-
-            if item.state == .current {
-                Circle()
-                    .stroke(Color.white.opacity(0.8), lineWidth: 2)
-                    .frame(width: item.state.circleSize, height: item.state.circleSize)
-            }
-
-            Image(nodeIcon)
-                .scaledToFit()
-                .frame(width: item.state.circleSize * 0.44, height: item.state.circleSize * 0.44)
-                .foregroundStyle(.white)
+    @ViewBuilder
+    private var nodeButton: some View {
+        switch item.state {
+        case .completed(let assessment):
+            CompletedLessonButton(
+                icon: item.state.icon,
+                assessment: assessment,
+                action: { onTap?() }
+            )
+        case .current:
+            OngoingLessonButton(
+                icon: item.state.icon,
+                action: { onTap?() }
+            )
+        case .locked:
+            LockedLessonButton(
+                icon: item.state.icon,
+                action: { onTap?() }
+            )
         }
     }
 
     private func nodeText(alignment: HorizontalAlignment) -> some View {
-        VStack(alignment: alignment, spacing: 6) {
+        VStack(alignment: alignment, spacing: 4) {
             Text(item.title)
                 .font(AppFont.custom(size: 16, weight: .bold, relativeTo: .callout))
                 .foregroundStyle(item.state.titleColor)
                 .multilineTextAlignment(alignment == .leading ? .leading : .trailing)
-                .frame(width: 100, alignment: alignment == .leading ? .leading : .trailing)
+                .frame(width: .infinity, alignment: alignment == .leading ? .leading : .trailing)
 
             Text(item.category.uppercased())
                 .font(AppFont.custom(size: 12, weight: .medium, relativeTo: .caption))
-                .foregroundStyle(AppColor.textSecondary)
+                .foregroundStyle(Color(hex: "656565"))
                 .tracking(0.5)
-        }
-    }
 
-    private var nodeIcon: String {
-        switch item.state {
-        case .completed: "loudspeaker_green"
-        case .upcoming:  "loudspeaker_yeallow"
-        case .current:   "message"
-        case .locked:    "loudspeaker_white"
+            Text(item.subcategory)
+                .font(AppFont.custom(size: 12, weight: .medium, relativeTo: .caption))
+                .foregroundStyle(Color(hex: "838383"))
+                .lineLimit(1)
         }
     }
 }
@@ -79,16 +70,19 @@ struct LearningPathNodeView: View {
 #Preview {
     VStack(spacing: 32) {
         LearningPathNodeView(
-            item: LearningPathItem(id: UUID(), title: "First Day at the Office", category: "Career", state: .completed),
-            isLeftAligned: true
+            item: LearningPathItem(id: UUID(), title: "First Day at the Office", category: "JOB HUNTING", subcategory: "HR Phone Screen", state: .completed(.good)),
+            isLeftAligned: true,
+            onTap: { print("Tapped completed") }
         )
         LearningPathNodeView(
-            item: LearningPathItem(id: UUID(), title: "First Day at the Office", category: "Travel", state: .current),
-            isLeftAligned: false
+            item: LearningPathItem(id: UUID(), title: "First Day at the Office", category: "JOB HUNTING", subcategory: "HR Phone Screen", state: .current),
+            isLeftAligned: false,
+            onTap: { print("Tapped current") }
         )
         LearningPathNodeView(
-            item: LearningPathItem(id: UUID(), title: "First Day at the Office", category: "Travel", state: .locked),
-            isLeftAligned: true
+            item: LearningPathItem(id: UUID(), title: "First Day at the Office", category: "JOB HUNTING", subcategory: "HR Phone Screen", state: .locked),
+            isLeftAligned: true,
+            onTap: { print("Tapped locked") }
         )
     }
     .background(AppColor.Brand.primary50)

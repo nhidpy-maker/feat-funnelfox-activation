@@ -5,9 +5,9 @@ enum TabViewEnum: Hashable {
 
     var icon: String {
         switch self {
-        case .home: return "house.fill"
-        case .explore: return "safari"
-        case .report: return "chart.bar.fill"
+        case .home: return "ic_home"
+        case .explore: return "ic_explore"
+        case .report: return "ic_report"
         }
     }
 
@@ -71,8 +71,12 @@ struct MainTabView: View {
     private var modernTabView: some View {
         TabView(selection: $selectedTab) {
             Tab("Home", systemImage: "house.fill", value: .home) { homeTab }
-            Tab("Explore", systemImage: "safari", value: .explore) { exploreTab }
-            Tab("Report", systemImage: "chart.bar.fill", value: .report) { reportTab }
+            Tab("Explore", systemImage: "safari", value: .explore) {
+                exploreTab
+            }
+            Tab("Report", systemImage: "chart.bar.fill", value: .report) {
+                reportTab
+            }
         }
         .tint(Color(hex: "3EA5EF"))
         .contentMargins(0)
@@ -102,13 +106,17 @@ struct MainTabView: View {
     }
 
     private var exploreTab: some View {
-        RouterView(destination: exploreDestination, onCreate: exploreRouterBound) {
+        RouterView(
+            destination: exploreDestination,
+            onCreate: exploreRouterBound
+        ) {
             exploreView.modifier(LegacyTabBarHost(selectedTab: $selectedTab))
         }
     }
 
     private var reportTab: some View {
-        RouterView(destination: reportDestination, onCreate: reportRouterBound) {
+        RouterView(destination: reportDestination, onCreate: reportRouterBound)
+        {
             reportView.modifier(LegacyTabBarHost(selectedTab: $selectedTab))
         }
     }
@@ -164,11 +172,11 @@ private struct PillTabBar: View {
             selectedTab = tab
         } label: {
             VStack(spacing: 6) {
-                Image(systemName: tab.icon)
+                Image(tab.icon)
                     .font(.system(size: 20))
                     .foregroundStyle(
                         isActive
-                            ? AppColor.Brand.primary : AppColor.textTertiary
+                            ? Color(hex: "3EA5EF") : Color(hex: "9DB2CE")
                     )
 
                 Text(tab.label)
@@ -187,7 +195,7 @@ private struct PillTabBar: View {
                     )
                     .foregroundStyle(
                         isActive
-                            ? AppColor.Brand.primary : AppColor.textTertiary
+                            ? Color(hex: "3EA5EF") : Color(hex: "9DB2CE")
                     )
             }
             .frame(maxWidth: .infinity)

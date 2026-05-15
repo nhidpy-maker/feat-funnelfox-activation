@@ -14,7 +14,7 @@ struct CompletedLessonButton: View {
                 .frame(width: 80, height: 80)
                 .completedLessonStyle(tint: assessment.color)
         }
-        .buttonStyle(BouncyButtonStyle())
+        .buttonStyle(.plain)
     }
 }
 

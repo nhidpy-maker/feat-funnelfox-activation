@@ -9,12 +9,6 @@ import Foundation
 import Observation
 import OSLog
 
-public enum QuizAnswerState: Sendable, Equatable {
-    case none
-    case correct
-    case incorrect
-}
-
 @MainActor
 @Observable
 final class QuizViewModel: BaseViewModel {
@@ -23,7 +17,9 @@ final class QuizViewModel: BaseViewModel {
     private(set) var selectedOptionId: Int?
     private(set) var answerState: QuizAnswerState = .none
     private(set) var remainingSeconds: Int
-    private(set) var isShowDot: Bool
+    private(set) var hasStarted: Bool
+    private(set) var hasFinishedQuestionAudio: Bool = false
+    private(set) var isFinished: Bool = false
 
     private let introAudio: AudioSource?
     private let audioPlayer: any AudioPlayer
@@ -31,6 +27,7 @@ final class QuizViewModel: BaseViewModel {
     private var timerTask: Task<Void, Never>?
     private var advanceTask: Task<Void, Never>?
     private var introTask: Task<Void, Never>?
+    private var questionAudioTask: Task<Void, Never>?
 
     private(set) var isHoldingMic: Bool = false
 
@@ -39,7 +36,7 @@ final class QuizViewModel: BaseViewModel {
     init(questions: [Quiz], introAudio: AudioSource?, audioPlayer: any AudioPlayer) {
         self.questions = questions
         self.remainingSeconds = questions.first?.timeLimitSeconds ?? 0
-        self.isShowDot = false
+        self.hasStarted = false
         self.introAudio = introAudio
         self.audioPlayer = audioPlayer
     }
@@ -59,7 +56,12 @@ final class QuizViewModel: BaseViewModel {
         guard let question = currentQuestion, question.timeLimitSeconds > 0 else { return 1.0 }
         return Double(remainingSeconds) / Double(question.timeLimitSeconds)
     }
-    
+
+    var correctAnswerText: String? {
+        guard let question = currentQuestion else { return nil }
+        return question.options.first(where: { $0.id == question.correctOptionId })?.text
+    }
+
     func micPressDown() {
         guard !isHoldingMic else { return }
         isHoldingMic = true
@@ -68,6 +70,7 @@ final class QuizViewModel: BaseViewModel {
     func micPressUp() {
         guard isHoldingMic else { return }
         isHoldingMic = false
+        goToNext()
     }
 
     func start() {
@@ -82,32 +85,46 @@ final class QuizViewModel: BaseViewModel {
                 }
             }
             guard !Task.isCancelled else { return }
-            self.isShowDot = true
+            self.hasStarted = true
             self.startTimer()
+            self.playCurrentQuestionAudio()
         }
     }
 
     func stop() {
         introTask?.cancel()
         introTask = nil
+        questionAudioTask?.cancel()
+        questionAudioTask = nil
         audioPlayer.stop()
         stopTimer()
     }
 
-    func startTimer() {
+    private func startTimer() {
         timerTask?.cancel()
         timerTask = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
                 guard let self else { return }
-                if self.remainingSeconds > 0 && self.answerState == .none {
-                    self.remainingSeconds -= 1
+                guard self.answerState == .none, self.remainingSeconds > 0 else { continue }
+                self.remainingSeconds -= 1
+                if self.remainingSeconds == 0 {
+                    self.handleTimeout()
                 }
             }
         }
     }
 
-    func stopTimer() {
+    private func handleTimeout() {
+        guard answerState == .none else { return }
+        questionAudioTask?.cancel()
+        questionAudioTask = nil
+        audioPlayer.stop()
+        answerState = .incorrect
+        scheduleAutoAdvance()
+    }
+
+    private func stopTimer() {
         timerTask?.cancel()
         timerTask = nil
         advanceTask?.cancel()
@@ -124,11 +141,44 @@ final class QuizViewModel: BaseViewModel {
     func goToNext() {
         advanceTask?.cancel()
         advanceTask = nil
-        guard currentIndex + 1 < questions.count else { return }
+        guard currentIndex + 1 < questions.count else {
+            isFinished = true
+            return
+        }
         currentIndex += 1
         selectedOptionId = nil
         answerState = .none
         remainingSeconds = currentQuestion?.timeLimitSeconds ?? 0
+        playCurrentQuestionAudio()
+        startTimer()
+    }
+
+    func replayQuestionAudio() {
+        playCurrentQuestionAudio()
+    }
+
+    private func playCurrentQuestionAudio() {
+        questionAudioTask?.cancel()
+        questionAudioTask = nil
+        hasFinishedQuestionAudio = false
+
+        guard let question = currentQuestion,
+              question.type == .listenPickMeaning,
+              let audioUrlString = question.audioUrl,
+              let source = AudioSource.from(string: audioUrlString)
+        else { return }
+
+        questionAudioTask = Task { [weak self] in
+            guard let self else { return }
+            do {
+                try await self.audioPlayer.play(source)
+            } catch {
+                AppLogger.ui.error("Question audio failed: \(String(describing: error))")
+                return
+            }
+            guard !Task.isCancelled else { return }
+            self.hasFinishedQuestionAudio = true
+        }
     }
 
     private func scheduleAutoAdvance() {

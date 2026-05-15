@@ -30,7 +30,7 @@ public extension Quiz {
             type: .makeSentences,
             word: "Diligent",
             audioUrl: "",
-            prompt: "Listen and pick the meaning",
+            prompt: "Read the word and make a sentence",
             options: [
                 QuizOption(id: 1, text: "lazy and careless"),
                 QuizOption(id: 2, text: "hardworking and careful"),
@@ -62,7 +62,7 @@ public extension Quiz {
             type: .speakTheTarget,
             word: "Resilient",
             audioUrl: nil,
-            prompt: "Listen and pick the meaning",
+            prompt: "Speak and pick the meaning",
             options: [
                 QuizOption(id: 1, text: "easily broken"),
                 QuizOption(id: 2, text: "able to recover quickly"),
@@ -78,7 +78,7 @@ public extension Quiz {
             type: .speakTheTarget,
             word: "Innovative",
             audioUrl: nil,
-            prompt: "Listen and pick the meaning",
+            prompt: "Speak and pick the meaning",
             options: [
                 QuizOption(id: 1, text: "old-fashioned"),
                 QuizOption(id: 2, text: "boring and dull"),

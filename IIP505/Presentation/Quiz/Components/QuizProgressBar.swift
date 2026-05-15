@@ -50,6 +50,7 @@ struct QuizProgressBar: View {
     private var timerView: some View {
         Text(timeText)
             .font(AppFont.custom(size: 14, weight: .medium, relativeTo: .footnote))
+            .monospacedDigit()
             .foregroundStyle(.white)
             .shadow(color: .black.opacity(0.35), radius: 10.5, x: 0, y: 2)
             .padding(.horizontal, 12)

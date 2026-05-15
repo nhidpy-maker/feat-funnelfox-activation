@@ -60,9 +60,23 @@ struct PracticePhrase: Identifiable {
     let examples: [PhraseExample]
 }
 
-enum ScenarioDetailSheet {
+enum ScenarioDetailSheet: Identifiable {
     case wordDetail(PracticeWord)
     case phraseDetail(PracticePhrase)
+
+    var id: UUID {
+        switch self {
+        case .wordDetail(let word): return word.id
+        case .phraseDetail(let phrase): return phrase.id
+        }
+    }
+}
+
+enum ScenarioStep {
+    case situation
+    case mission
+    case quickLook
+    case summary
 }
 
 // MARK: - ViewModel
@@ -75,6 +89,7 @@ final class ScenarioDetailViewModel: BaseViewModel {
     private(set) var scenario: ScenarioDetail
     private(set) var autoStartCountdown: Int = 5
     private(set) var isAutoStartEnabled: Bool = true
+    private(set) var step: ScenarioStep = .situation
 
     private(set) var activeSheet: ScenarioDetailSheet?
     private(set) var showSheet: Bool = false
@@ -220,6 +235,19 @@ final class ScenarioDetailViewModel: BaseViewModel {
         countdownTimer = nil
         // TODO: Navigate to conversation screen
         AppLogger.ui.info("Start conversation tapped for: \(self.scenario.title)")
+    }
+
+    func continueButtonTapped() {
+        switch step {
+        case .situation:
+            step = .mission
+        case .mission:
+            step = .quickLook
+        case .quickLook:
+            step = .summary
+        case .summary:
+            startConversation()
+        }
     }
 
     func showWordDetail(_ word: PracticeWord) {

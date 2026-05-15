@@ -21,31 +21,76 @@ struct WordChipView: View {
     }
 
     var body: some View {
-        HStack(spacing: 8) {
-            SpeakerButton(
-                action: speakerClick
-            )
-            
-            VStack(alignment: .leading, spacing: 2) {
-                Text(word.word)
-                    .font(AppFont.custom(size: 13, weight: .semibold, relativeTo: .footnote))
-                    .foregroundStyle(AppColor.textPrimary)
+        GlassContainer(
+            padding: EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12),
+            cornerRadius: 12,
+            color: Color(hex: "303030").opacity(0.4)
+        ) {
+            HStack(alignment: .center, spacing: 12) {
+                SpeakerButton(
+                    action: speakerClick
+                )
+                
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(word.word)
+                        .font(AppFont.custom(size: 14, weight: .semibold, relativeTo: .footnote))
+                        .foregroundStyle(Color(hex: "F6F6F6"))
 
-                Text(word.level.rawValue)
-                    .font(AppFont.custom(size: 10, weight: .regular, relativeTo: .caption2))
-                    .foregroundStyle(levelColor)
+                    Text(word.level.rawValue)
+                        .font(AppFont.custom(size: 12, weight: .regular, relativeTo: .caption2))
+                        .foregroundStyle(Color(hex: "D0D0D0"))
+                }
+                
+                Spacer()
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .background(Color(hex: "FFFFFF").opacity(0.5))
-        .clipShape(RoundedRectangle(cornerRadius: 10))
-        .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .stroke(
-                    .red,
-                    lineWidth: 1
-                )
-        )
+
+    }
+}
+
+#Preview {
+    let sample = PracticeWord(
+        word: "catch up",
+        level: .beginner,
+        pronunciation: "/kætʃ ʌp/",
+        partOfSpeech: "phrasal verb",
+        definition: "to reach the same level as someone or something",
+        synonyms: [],
+        examples: []
+    )
+
+    return ZStack {
+        Color(hex: "1B2A3A").ignoresSafeArea()
+
+        VStack(spacing: 12) {
+            WordChipView(word: sample, speakerClick: {})
+
+            WordChipView(
+                word: PracticeWord(
+                    word: "intermediate",
+                    level: .intermediate,
+                    pronunciation: "",
+                    partOfSpeech: "adj",
+                    definition: "",
+                    synonyms: [],
+                    examples: []
+                ),
+                speakerClick: {}
+            )
+
+            WordChipView(
+                word: PracticeWord(
+                    word: "advanced",
+                    level: .advanced,
+                    pronunciation: "",
+                    partOfSpeech: "adj",
+                    definition: "",
+                    synonyms: [],
+                    examples: []
+                ),
+                speakerClick: {}
+            )
+        }
+        .padding()
     }
 }

@@ -11,6 +11,7 @@ struct GlassContainer<Content: View>: View {
     let height: CGFloat?
     let cornerRadius: CGFloat
     let padding: EdgeInsets
+    let color: Color
     @ViewBuilder let content: Content
 
     init(
@@ -18,6 +19,7 @@ struct GlassContainer<Content: View>: View {
         height: CGFloat? = nil,
         padding: EdgeInsets? = nil,
         cornerRadius: CGFloat? = nil,
+        color: Color? = nil,
         @ViewBuilder content: () -> Content
     ) {
         self.width = width
@@ -25,6 +27,7 @@ struct GlassContainer<Content: View>: View {
         self.cornerRadius = cornerRadius ?? 12
         self.padding = padding ??
             .init(top: 16, leading: 16, bottom: 16, trailing: 16)
+        self.color = color ?? Color(hex: "545454").opacity(0.5)
         self.content = content()
     }
 
@@ -34,7 +37,7 @@ struct GlassContainer<Content: View>: View {
             //.frame(width: width, height: height)
             .background(
                 RoundedRectangle(cornerRadius: cornerRadius)
-                    .fill(Color(hex: "545454").opacity(0.5))
+                    .fill(color)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: cornerRadius)

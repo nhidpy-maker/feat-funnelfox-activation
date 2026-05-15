@@ -18,22 +18,24 @@ struct HomeView: View {
             .vertical,
             showsIndicators: false
         ) {
-            VStack(spacing: 16) {
-                LearningPathView(
+            LearningPathView(
                     items: viewModel.learningPath
-                )
-                PersonalizingBannerView()
-            }
+                ) { item in
+                    switch item.state {
+                    case .current:
+                        showWelcomeBack.toggle()
+                    case .completed:
+                        return
+                    case .locked:
+                        return
+                    }
+                }
             
-            MainButton(title: "Welcome Back") {
-                showWelcomeBack = true
-            }
-            .padding(.horizontal, 16)
-
-            OutlinedButton(title: "Adaptive Learning Path") {
-                showAdaptivePath = true
-            }
-            .padding(.horizontal, 16)
+            PersonalizingBannerView(
+                onLearnMore: { showAdaptivePath.toggle() }
+            )
+            .padding(.top, 20)
+            .padding(.bottom, 100)
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             VStack(spacing: 16) {
@@ -58,15 +60,17 @@ struct HomeView: View {
                 .ignoresSafeArea()
         )
         .ignoresSafeArea(edges: .bottom)
-        .dynamicHeightSheet(isPresented: $showWelcomeBack) {
+        .sheet(isPresented: $showWelcomeBack) {
             WelcomeBackSheetContent()
                 .presentationDragIndicator(.hidden)
                 .presentationBackground(.white)
+                .ios26BottomSheet(fraction: 0.38)
         }
-        .dynamicHeightSheet(isPresented: $showAdaptivePath) {
+        .sheet(isPresented: $showAdaptivePath) {
             AdaptiveLearningPathSheetContent()
                 .presentationDragIndicator(.hidden)
                 .presentationBackground(Color(red: 0.93, green: 0.95, blue: 0.97))
+                .ios26BottomSheet(fraction: 0.7)
         }
     }
 }

@@ -29,8 +29,13 @@ struct WelcomeBackSheetContent: View {
 
             // Buttons
             VStack(spacing: 10) {
-                MainButton(title: "Resume my conversation") {
-                    print("Resuming...")
+                MainButton(
+                    action: {}
+                ) {
+                    Text("Resume my conversation")
+                        .foregroundStyle(.white)
+                        .font(AppFont.custom(size: 16, weight: .semibold, relativeTo: .title2))
+                        .frame(maxWidth: .infinity)
                 }
 
                 OutlinedButton(title: "Start over") {

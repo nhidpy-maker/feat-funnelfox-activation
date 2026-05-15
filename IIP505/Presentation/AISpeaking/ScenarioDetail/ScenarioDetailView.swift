@@ -3,174 +3,78 @@ import SwiftUI
 struct ScenarioDetailView: View {
     @State private var viewModel: ScenarioDetailViewModel
     @Environment(\.dismiss) private var dismiss
-    private let onStartConversation: () -> Void
 
-    init(
-        viewModel: ScenarioDetailViewModel,
-        onStartConversation: @escaping () -> Void = {}
-    ) {
+    init(viewModel: ScenarioDetailViewModel) {
         _viewModel = State(initialValue: viewModel)
-        self.onStartConversation = onStartConversation
     }
 
     var body: some View {
-        ScrollView(.vertical, showsIndicators: false) {
-            VStack(spacing: 0) {
-                headerSection
-                contentSections
-                bottomButton
-            }
-            .padding(.bottom, 100)
-        }
-        .navigationBarHidden(true)
-        .onAppear {
-            viewModel.startCountdown()
-        }
-        .onDisappear {
-            viewModel.cancelAutoStart()
-        }
-        .background(
-            Image("home_bg")
+        ZStack {
+            Image("bg_quiz")
                 .resizable()
                 .scaledToFill()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .ignoresSafeArea()
-        )
-        .ignoresSafeArea(edges: .bottom)
-        .dynamicHeightSheet(
-            isPresented: Binding(
-                get: { viewModel.showSheet },
-                set: { newValue in
-                    if !newValue { viewModel.dismissSheet() }
-                }
-            )
-        ) {
-            Group {
-                switch viewModel.activeSheet {
-                case .wordDetail(let word):
-                    WordDetailSheetView(word: word, onSpeakerTap: {})
-                case .phraseDetail(let phrase):
-                    PhraseDetailSheetView(phrase: phrase, onSpeakerTap: {})
-                case .none:
-                    EmptyView()
-                }
-            }
-            .presentationDragIndicator(.hidden)
-            .presentationBackground(.white)
-        }
-    }
 
-    // MARK: - Header
-    private var headerSection: some View {
-        ZStack(alignment: .top) {
-            Image("airport-scenario-detail")
-                .resizable()
-                .scaledToFill()
-                .frame(height: 220)
-                .clipShape(
-                    UnevenRoundedRectangle(
-                        topLeadingRadius: 0,
-                        bottomLeadingRadius: 16,
-                        bottomTrailingRadius: 16,
-                        topTrailingRadius: 0,
-                    )
-                )
-
-            // Top controls overlay
-            HStack {
+            VStack(alignment: .leading, spacing: 24) {
                 Button {
-                    viewModel.dismiss()
                     dismiss()
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.system(size: 20, weight: .semibold))
                         .foregroundStyle(.white)
-                        .frame(width: 32, height: 32)
-                        .background(.black.opacity(0.4))
-                        .clipShape(Circle())
                 }
+                .ios26Button()
 
-                Spacer()
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
+                Text("First Day at the Office")
+                    .font(AppFont.custom(size: 28, weight: .bold, relativeTo: .largeTitle))
+                    .foregroundStyle(.white)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity, alignment: .center)
 
-            // Auto-start banner
-            if viewModel.isAutoStartEnabled {
-                VStack {
-                    Spacer()
+                SituationSectionView(text: "You're starting a new job at a tech company in Singapore. It's 9am, Monday. You're standing by the coffee machine when your colleague — Jamie, a product manager — walks over and introduces themselves. You've never met before.")
 
-                    AutoStartButton(
-                        timeRemaining: viewModel.autoStartCountdown,
-                        totalTime: 5
-                    )
-                    .padding()
+                Spacer(minLength: 0)
+
+                MainButton(
+                    action: { print("Continue") }
+                ) {
+                    HStack(spacing: 8) {
+                        Text("Continue")
+                            .font(AppFont.custom(size: 16, weight: .bold, relativeTo: .headline))
+                            .foregroundStyle(Color.white)
+
+                        Image(systemName: "arrow.forward")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(.white)
+                    }
+                    .frame(maxWidth: .infinity)
                 }
             }
+            .padding(.horizontal, 20)
+            .padding(.top, 24)
+            .padding(.bottom, 40)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
     }
+}
 
-    // MARK: - Content
-
-    private var contentSections: some View {
-        VStack(spacing: 0) {
-            // Title
-            Text(viewModel.scenario.title)
-                .font(
-                    AppFont.custom(size: 22, weight: .bold, relativeTo: .title2)
-                )
-                .foregroundStyle(AppColor.textPrimary)
-                .multilineTextAlignment(.center)
-                .padding(.top, 20)
-                .padding(.bottom, 16)
-                .padding(.horizontal, 16)
-
-            VStack(spacing: 12) {
-                Group {
-                    SituationSectionView(text: viewModel.scenario.situation)
-                    MissionSectionView(missions: viewModel.scenario.missions)
-                    WordsToPracticeSectionView(
-                        words: viewModel.scenario.wordsToPractice,
-                        onWordTap: { word in
-                            viewModel.showWordDetail(word)
-                        }
-                    )
-                    PhrasesSectionView(
-                        phrases: viewModel.scenario.phrases,
-                        onPhraseTap: { phrase in
-                            viewModel.showPhraseDetail(phrase)
-                        }
-                    )
-                }
-                .background(.white.opacity(0.5))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16)
-                        .stroke(
-                            LinearGradient(
-                                colors: [
-                                    .white,
-                                    .white.opacity(0),
-                                    .white.opacity(0.5),
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .topTrailing
-                            ),
-                            lineWidth: 1
-                        )
-                )
-                .clipShape(RoundedRectangle(cornerRadius: 16))
-            }
-            .padding(.horizontal, 16)
+struct Ios26Button: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content
+                .padding(12)
+                .glassEffect(.clear.interactive())
+        } else {
+            content
         }
+
     }
+}
 
-    // MARK: - Bottom Button
-
-    private var bottomButton: some View {
-        MainButton(title: "Start Conversation") {
-            viewModel.startConversation()
-            onStartConversation()
-        }
-        .padding(16)
+extension View {
+    func ios26Button() -> some View {
+        self.modifier(Ios26Button())
     }
 }
 

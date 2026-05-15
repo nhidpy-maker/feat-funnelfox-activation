@@ -68,29 +68,46 @@ struct ShadowedButton<Content: View>: View {
     let background: Color
     let cornerRadius: CGFloat
     let onClick: () -> Void
+    let onPressingChanged: ((Bool) -> Void)?
 
-    @State private var isHolding: Bool = false
+    @State private var isPressing: Bool = false
 
     init(
         background: Color,
         cornerRadius: CGFloat = 10,
-        onClick: @escaping () -> Void,
+        onClick: @escaping () -> Void = {},
+        onPressingChanged: ((Bool) -> Void)? = nil,
         @ViewBuilder content: () -> Content
     ) {
         self.background = background
         self.cornerRadius = cornerRadius
         self.onClick = onClick
+        self.onPressingChanged = onPressingChanged
         self.content = content()
     }
 
     var body: some View {
         Button(action: onClick) {
             content
-        }.buttonStyle(
+        }
+        .buttonStyle(
             ShadowedButtonStyle(
                 background: background,
                 cornerRadius: cornerRadius
             )
+        )
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { _ in
+                    guard !isPressing else { return }
+                    isPressing = true
+                    onPressingChanged?(true)
+                }
+                .onEnded { _ in
+                    guard isPressing else { return }
+                    isPressing = false
+                    onPressingChanged?(false)
+                }
         )
     }
 }

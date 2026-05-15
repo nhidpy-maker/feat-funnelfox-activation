@@ -47,3 +47,6 @@ fastlane/test_output
 
 # Pencil design files
 *.pen
+
+# Claude Code
+.claude/

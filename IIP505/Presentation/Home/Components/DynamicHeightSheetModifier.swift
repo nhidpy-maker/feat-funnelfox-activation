@@ -2,14 +2,23 @@ import SwiftUI
 
 struct DynamicHeightSheetModifier<SheetContent: View>: ViewModifier {
     @Binding var isPresented: Bool
+    let title: String?
+    let subtitle: String?
+    let showsDragHandle: Bool
     let sheetContent: SheetContent
     @State private var sheetContentHeight: CGFloat = 0
 
     init(
         isPresented: Binding<Bool>,
+        title: String?,
+        subtitle: String?,
+        showsDragHandle: Bool,
         sheetContent: @escaping () -> SheetContent
     ) {
         _isPresented = isPresented
+        self.title = title
+        self.subtitle = subtitle
+        self.showsDragHandle = showsDragHandle
         self.sheetContent = sheetContent()
     }
 
@@ -17,27 +26,65 @@ struct DynamicHeightSheetModifier<SheetContent: View>: ViewModifier {
         content
             .sheet(isPresented: $isPresented) {
                 ScrollView {
-                    sheetContent
-                        .frame(maxWidth: .infinity)
-                        .background(
-                            GeometryReader { proxy in
-                                Color.clear
-                                    .onAppear {
-                                        var transaction = Transaction()
-                                        transaction.disablesAnimations = true
-                                        withTransaction(transaction) {
-                                            sheetContentHeight = proxy.size.height
-                                        }
+                    VStack(spacing: 12) {
+                        if showsDragHandle {
+                            dragHandle
+                        }
+
+                        if title != nil || subtitle != nil {
+                            header
+                        }
+
+                        sheetContent
+                    }
+                    .frame(maxWidth: .infinity)
+                    .background(
+                        GeometryReader { proxy in
+                            Color.clear
+                                .onAppear {
+                                    var transaction = Transaction()
+                                    transaction.disablesAnimations = true
+                                    withTransaction(transaction) {
+                                        sheetContentHeight = proxy.size.height
                                     }
-                                    .onChange(of: proxy.size.height) { _, newHeight in
-                                        updateSheetHeight(newHeight)
-                                    }
-                            }
-                        )
+                                }
+                                .onChange(of: proxy.size.height) { _, newHeight in
+                                    updateSheetHeight(newHeight)
+                                }
+                        }
+                    )
                 }
                 .scrollDisabled(true)
                 .presentationDetents([.height(sheetContentHeight)])
             }
+    }
+
+    private var dragHandle: some View {
+        Capsule()
+            .fill(Color(red: 0.84, green: 0.84, blue: 0.84))
+            .frame(width: 84, height: 4)
+            .padding(.top, 10)
+    }
+
+    private var header: some View {
+        VStack(spacing: 8) {
+            if let title {
+                Text(title)
+                    .font(.title3)
+                    .fontWeight(.bold)
+                    .foregroundStyle(Color(red: 0.04, green: 0.04, blue: 0.04))
+            }
+            if let subtitle {
+                Text(subtitle)
+                    .font(.subheadline)
+                    .fontWeight(.medium)
+                    .foregroundStyle(Color(red: 0.29, green: 0.33, blue: 0.40))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 16)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
     }
 
     private func updateSheetHeight(_ newHeight: CGFloat) {
@@ -50,15 +97,19 @@ struct DynamicHeightSheetModifier<SheetContent: View>: ViewModifier {
 extension View {
     public func dynamicHeightSheet<SheetContent: View>(
         isPresented: Binding<Bool>,
+        title: String? = nil,
+        subtitle: String? = nil,
+        showsDragHandle: Bool = true,
         @ViewBuilder content: @escaping () -> SheetContent
     ) -> some View {
         modifier(
             DynamicHeightSheetModifier(
                 isPresented: isPresented,
+                title: title,
+                subtitle: subtitle,
+                showsDragHandle: showsDragHandle,
                 sheetContent: content
             )
         )
     }
 }
-
-

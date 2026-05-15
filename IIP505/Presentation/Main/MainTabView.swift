@@ -5,9 +5,9 @@ enum TabViewEnum: Hashable {
 
     var icon: String {
         switch self {
-        case .home: return "house.fill"
-        case .explore: return "safari"
-        case .report: return "chart.bar.fill"
+        case .home: return "ic_home"
+        case .explore: return "ic_explore"
+        case .report: return "ic_report"
         }
     }
 
@@ -24,20 +24,37 @@ struct MainTabView: View {
     @State private var selectedTab: TabViewEnum = .home
 
     private let homeView: HomeView
+    private let homeDestination: (HomeRoute) -> AnyView
+    private let homeRouterBound: (Router<HomeRoute>) -> Void
+
     private let exploreView: ExporeView
-    private let exploreDestination: (AppRoute) -> AnyView
-    private let quizView: QuizView
+    private let exploreDestination: (ExploreRoute) -> AnyView
+    private let exploreRouterBound: (Router<ExploreRoute>) -> Void
+
+    private let reportView: ReportView
+    private let reportDestination: (ReportRoute) -> AnyView
+    private let reportRouterBound: (Router<ReportRoute>) -> Void
 
     init(
         homeView: HomeView,
+        homeDestination: @escaping (HomeRoute) -> AnyView,
+        homeRouterBound: @escaping (Router<HomeRoute>) -> Void,
         exploreView: ExporeView,
-        exploreDestination: @escaping (AppRoute) -> AnyView,
-        quizView: QuizView
+        exploreDestination: @escaping (ExploreRoute) -> AnyView,
+        exploreRouterBound: @escaping (Router<ExploreRoute>) -> Void,
+        reportView: ReportView,
+        reportDestination: @escaping (ReportRoute) -> AnyView,
+        reportRouterBound: @escaping (Router<ReportRoute>) -> Void
     ) {
         self.homeView = homeView
+        self.homeDestination = homeDestination
+        self.homeRouterBound = homeRouterBound
         self.exploreView = exploreView
         self.exploreDestination = exploreDestination
-        self.quizView = quizView
+        self.exploreRouterBound = exploreRouterBound
+        self.reportView = reportView
+        self.reportDestination = reportDestination
+        self.reportRouterBound = reportRouterBound
     }
 
     var body: some View {
@@ -53,24 +70,12 @@ struct MainTabView: View {
     @available(iOS 26.0, *)
     private var modernTabView: some View {
         TabView(selection: $selectedTab) {
-            Tab("Home", systemImage: "house.fill", value: .home) {
-                AppRouterView(
-                    destination: { _ in AnyView(EmptyView()) }
-                ) { homeView }
-            }
-
+            Tab("Home", systemImage: "house.fill", value: .home) { homeTab }
             Tab("Explore", systemImage: "safari", value: .explore) {
-                AppRouterView(
-                    destination: exploreDestination
-                ) { exploreView }
+                exploreTab
             }
-
             Tab("Report", systemImage: "chart.bar.fill", value: .report) {
-                AppRouterView(
-                    destination: { _ in AnyView(EmptyView()) }
-                ) {
-                    quizView
-                }
+                reportTab
             }
         }
         .tint(Color(hex: "3EA5EF"))
@@ -81,32 +86,57 @@ struct MainTabView: View {
     // MARK: - iOS 18–25 (Custom Pill Tab Bar)
 
     private var legacyTabView: some View {
-        ZStack(alignment: .bottom) {
-            tabContent
-
-            PillTabBar(selectedTab: $selectedTab)
-                .padding(.bottom, 8)
+        ZStack {
+            homeTab.opacity(selectedTab == .home ? 1 : 0)
+            exploreTab.opacity(selectedTab == .explore ? 1 : 0)
+            reportTab.opacity(selectedTab == .report ? 1 : 0)
         }
     }
 
-    private var tabContent: some View {
-        ZStack {
-            AppRouterView(
-                destination: { _ in AnyView(EmptyView()) }
-            ) { homeView }
-            .opacity(selectedTab == .home ? 1 : 0)
+    // MARK: - Tab builders
+    //
+    // PillTabBar is attached as a safeAreaInset on the tab's ROOT view (inside
+    // RouterView's NavigationStack). On push, NavigationStack swaps the root
+    // for the pushed destination, so the bar disappears automatically.
 
-            AppRouterView(
-                destination: exploreDestination
-            ) { exploreView }
-            .opacity(selectedTab == .explore ? 1 : 0)
+    private var homeTab: some View {
+        RouterView(destination: homeDestination, onCreate: homeRouterBound) {
+            homeView.modifier(LegacyTabBarHost(selectedTab: $selectedTab))
+        }
+    }
 
-            AppRouterView(
-                destination: { _ in AnyView(EmptyView()) }
-            ) {
-                quizView
+    private var exploreTab: some View {
+        RouterView(
+            destination: exploreDestination,
+            onCreate: exploreRouterBound
+        ) {
+            exploreView.modifier(LegacyTabBarHost(selectedTab: $selectedTab))
+        }
+    }
+
+    private var reportTab: some View {
+        RouterView(destination: reportDestination, onCreate: reportRouterBound)
+        {
+            reportView.modifier(LegacyTabBarHost(selectedTab: $selectedTab))
+        }
+    }
+}
+
+// MARK: - Legacy tab bar host
+//
+// Pins PillTabBar at the bottom safe-area inset of a tab's root view.
+// No-op on iOS 26+ since the native TabView renders its own bar.
+private struct LegacyTabBarHost: ViewModifier {
+    @Binding var selectedTab: TabViewEnum
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content
+        } else {
+            content.safeAreaInset(edge: .bottom, spacing: 0) {
+                PillTabBar(selectedTab: $selectedTab)
+                    .padding(.bottom, 8)
             }
-            .opacity(selectedTab == .report ? 1 : 0)
         }
     }
 }
@@ -142,11 +172,11 @@ private struct PillTabBar: View {
             selectedTab = tab
         } label: {
             VStack(spacing: 6) {
-                Image(systemName: tab.icon)
+                Image(tab.icon)
                     .font(.system(size: 20))
                     .foregroundStyle(
                         isActive
-                            ? AppColor.Brand.primary : AppColor.textTertiary
+                            ? Color(hex: "3EA5EF") : Color(hex: "9DB2CE")
                     )
 
                 Text(tab.label)
@@ -165,7 +195,7 @@ private struct PillTabBar: View {
                     )
                     .foregroundStyle(
                         isActive
-                            ? AppColor.Brand.primary : AppColor.textTertiary
+                            ? Color(hex: "3EA5EF") : Color(hex: "9DB2CE")
                     )
             }
             .frame(maxWidth: .infinity)

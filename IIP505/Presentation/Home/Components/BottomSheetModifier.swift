@@ -1,9 +1,3 @@
-//
-//  BottomSheetModifier.swift
-//  IIP505
-//
-//  Created by Dux Nham on 14/5/26.
-//
 import SwiftUI
 
 extension View {

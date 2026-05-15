@@ -19,7 +19,7 @@ struct ConversationView: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: 13, weight: .regular))
+            .font(.system(size: 18, weight: .regular))
             .foregroundStyle(type.color)
     }
 }

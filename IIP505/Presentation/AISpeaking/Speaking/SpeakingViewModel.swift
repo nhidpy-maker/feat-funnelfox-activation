@@ -7,7 +7,9 @@
 
 import Foundation
 
-//@MainActor
-//final class SpeakingViewModel: ObservableObject {
-//    
-//}
+@MainActor
+@Observable
+final class SpeakingViewModel: BaseViewModel {
+    // TODO: add state and dependencies as the speaking flow is built out.
+    init() {}
+}

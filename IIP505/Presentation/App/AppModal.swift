@@ -1,0 +1,12 @@
+//
+//  AppModal.swift
+//  IIP505
+//
+//  Created by MacMini0054 on 15/5/26.
+//
+
+import Foundation
+
+enum AppModal: Routable {
+    case paywall
+}

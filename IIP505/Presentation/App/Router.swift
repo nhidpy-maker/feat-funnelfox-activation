@@ -29,4 +29,7 @@ final class Router<R: Routable> {
         sheet = nil
         cover = nil
     }
+
+    @_optimize(none)
+    deinit {}
 }

@@ -60,7 +60,7 @@ struct SpeakingView: View {
                         background: Color(hex: "3EA5EF"),
                         cornerRadius: 40,
                         onClick: {
-                            toast.show("Saved successfully", type: .success)
+                            toast.show("Mission completed", type: .success)
                             scheduleQuizNavigation()
                         },
 //                        onLongPress: { print("Recording started...") },
@@ -75,6 +75,7 @@ struct SpeakingView: View {
             .padding(10)
             .frame(maxWidth: windowWidth(), maxHeight: windowHeight())
         }
+        .preferredColorScheme(.dark)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onDisappear { navigationTask?.cancel() }
     }
@@ -84,7 +85,7 @@ struct SpeakingView: View {
         navigationTask?.cancel()
         navigationTask = Task {
             let toastDuration: TimeInterval = 3
-            let postToastDelay: TimeInterval = 5
+            let postToastDelay: TimeInterval = 2
             try? await Task.sleep(for: .seconds(toastDuration + postToastDelay))
             guard !Task.isCancelled else { return }
             onNavigateToQuiz()

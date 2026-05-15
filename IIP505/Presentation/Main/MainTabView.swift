@@ -26,15 +26,18 @@ struct MainTabView: View {
     private let homeView: HomeView
     private let exploreView: ExporeView
     private let exploreDestination: (AppRoute) -> AnyView
+    private let quizView: QuizView
 
     init(
         homeView: HomeView,
         exploreView: ExporeView,
-        exploreDestination: @escaping (AppRoute) -> AnyView
+        exploreDestination: @escaping (AppRoute) -> AnyView,
+        quizView: QuizView
     ) {
         self.homeView = homeView
         self.exploreView = exploreView
         self.exploreDestination = exploreDestination
+        self.quizView = quizView
     }
 
     var body: some View {
@@ -66,7 +69,7 @@ struct MainTabView: View {
                 AppRouterView(
                     destination: { _ in AnyView(EmptyView()) }
                 ) {
-                    ScenarioDetailView(viewModel: ScenarioDetailViewModel())
+                    quizView
                 }
             }
         }
@@ -101,7 +104,7 @@ struct MainTabView: View {
             AppRouterView(
                 destination: { _ in AnyView(EmptyView()) }
             ) {
-                ScenarioDetailView(viewModel: ScenarioDetailViewModel())
+                quizView
             }
             .opacity(selectedTab == .report ? 1 : 0)
         }

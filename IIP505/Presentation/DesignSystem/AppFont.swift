@@ -1,6 +1,23 @@
+import CoreText
+import OSLog
 import SwiftUI
 
 enum AppFont {
+    static func registerCustomFonts() {
+        for weight in Weight.allCases {
+            let name = weight.postScriptName
+            guard let url = Bundle.main.url(forResource: name, withExtension: "ttf") else {
+                AppLogger.app.error("Font file missing in bundle: \(name).ttf")
+                continue
+            }
+            var error: Unmanaged<CFError>?
+            if !CTFontManagerRegisterFontsForURL(url as CFURL, .process, &error) {
+                let message = error?.takeRetainedValue().localizedDescription ?? "unknown"
+                AppLogger.app.error("Failed to register font \(name): \(message)")
+            }
+        }
+    }
+
     static let largeTitle  = custom(size: 34, weight: .bold,     relativeTo: .largeTitle)
     static let title1      = custom(size: 28, weight: .bold,     relativeTo: .title)
     static let title2      = custom(size: 22, weight: .semibold, relativeTo: .title2)
@@ -18,7 +35,7 @@ enum AppFont {
         .custom(weight.postScriptName, size: size, relativeTo: style)
     }
 
-    enum Weight {
+    enum Weight: CaseIterable {
         case regular, medium, semibold, bold
 
         var postScriptName: String {

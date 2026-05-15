@@ -11,6 +11,10 @@ import SwiftUI
 struct IIP505App: App {
     private let appDIContainer = AppDIContainer()
 
+    init() {
+        AppFont.registerCustomFonts()
+    }
+
     var body: some Scene {
         WindowGroup {
             appDIContainer.makeAppCoordinatorView()

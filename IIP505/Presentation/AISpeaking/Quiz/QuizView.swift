@@ -35,8 +35,8 @@ struct QuizView: View {
 
                 Spacer()
 
-                if viewModel.isShowDot, let question = viewModel.currentQuestion {
-                    optionsGrid(for: question)
+                if viewModel.hasStarted, let question = viewModel.currentQuestion {
+                    answerArea(for: question)
                         .padding(.horizontal, 20)
                         .padding(.bottom, 57)
                 }
@@ -46,12 +46,15 @@ struct QuizView: View {
         .toolbar(.hidden, for: .navigationBar)
         .onAppear { viewModel.start() }
         .onDisappear { viewModel.stop() }
+        .onChange(of: viewModel.isFinished) { _, finished in
+            if finished { dismiss() }
+        }
     }
 
     private var headerBlock: some View {
         VStack(alignment: .leading, spacing: 8) {
             QuizProgressBar(
-                isShowDot: viewModel.isShowDot,
+                isShowDot: viewModel.hasStarted,
                 total: viewModel.totalQuestions,
                 currentIndex: viewModel.currentIndex,
                 timeText: viewModel.formattedTime,
@@ -59,7 +62,7 @@ struct QuizView: View {
                 onClose: { dismiss() }
             )
 
-            if viewModel.isShowDot {
+            if viewModel.hasStarted {
                 feedbackBlock
                     .padding(.horizontal, 24)
             } else {
@@ -96,9 +99,8 @@ struct QuizView: View {
 
             Image("bg_quiz")
                 .resizable()
-                .scaledToFill()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .scaledToFit()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             LinearGradient(
                 colors: [Color.black.opacity(0.6), .clear, Color.black.opacity(0.6)],
@@ -122,35 +124,40 @@ struct QuizView: View {
         switch viewModel.answerState {
         case .none:
             if let question = viewModel.currentQuestion, let prompt = question.prompt {
-                Text(prompt)
-                    .font(AppFont.custom(size: 20, weight: .medium, relativeTo: .title3))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .shadow(color: .black.opacity(0.35), radius: 24, y: 2)
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(prompt)
+                        .font(AppFont.custom(size: 20, weight: .medium, relativeTo: .title3))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .shadow(color: .black.opacity(0.35), radius: 24, y: 2)
+
+                    if question.type == .listenPickMeaning, viewModel.hasFinishedQuestionAudio {
+                        repeatButton
+                    }
+                }
             }
         case .correct:
             statusBlock(
                 iconColor: AppColor.Quiz.correctAccent,
+                iconName: "checkmark.circle.fill",
                 label: "Correct",
-                detail: viewModel.currentQuestion.map { "Nice! \"\($0.word)\" means \"\(correctText(of: $0))\"" }
+                detail: viewModel.currentQuestion.map { "Nice! \"\($0.word)\" means \"\(viewModel.correctAnswerText ?? "")\"" }
             )
         case .incorrect:
             statusBlock(
                 iconColor: AppColor.Quiz.incorrectLabel,
+                iconName: "xmark.circle.fill",
                 label: "Incorrect",
-                detail: viewModel.currentQuestion.map { question in
-                    let correct = correctText(of: question)
-                    return "Almost! The word \"\(question.word)\" means \"\(correct)\""
-                }
+                detail: viewModel.currentQuestion.map { "Almost! The word \"\($0.word)\" means \"\(viewModel.correctAnswerText ?? "")\"" }
             )
         }
     }
 
     @ViewBuilder
-    private func statusBlock(iconColor: Color, label: String, detail: String?) -> some View {
+    private func statusBlock(iconColor: Color, iconName: String, label: String, detail: String?) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 4) {
-                Image(systemName: label == "Correct" ? "checkmark.circle.fill" : "xmark.circle.fill")
+                Image(systemName: iconName)
                     .font(.system(size: 20))
                     .foregroundStyle(iconColor)
                 Text(label)
@@ -167,8 +174,60 @@ struct QuizView: View {
         .shadow(color: .black.opacity(0.35), radius: 24, y: 2)
     }
 
-    private func correctText(of question: Quiz) -> String {
-        question.options.first(where: { $0.id == question.correctOptionId })?.text ?? ""
+    @ViewBuilder
+    private func answerArea(for question: Quiz) -> some View {
+        switch question.type {
+        case .listenPickMeaning:
+            optionsGrid(for: question)
+        case .speakTheTarget, .makeSentences:
+            micButton
+        }
+    }
+
+    private var repeatButton: some View {
+        Button(action: { viewModel.replayQuestionAudio() }) {
+            HStack(spacing: 4) {
+                Image(systemName: "play.fill")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.white)
+                    .frame(width: 16, height: 16)
+                Text("Repeat")
+                    .font(AppFont.custom(size: 14, weight: .regular, relativeTo: .footnote))
+                    .tracking(-0.4)
+                    .foregroundStyle(.white)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .background {
+                Capsule()
+                    .fill(Color(red: 118/255, green: 118/255, blue: 118/255).opacity(0.6))
+                    .background(.ultraThinMaterial, in: Capsule())
+            }
+            .overlay {
+                Capsule().stroke(.white, lineWidth: 1.5)
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var micButton: some View {
+        let bg: Color = viewModel.isHoldingMic
+            ? AppColor.Quiz.micActive
+            : AppColor.Quiz.micIdle
+
+        return ShadowedButton(
+            background: bg,
+            cornerRadius: 40,
+            onPressingChanged: { isPressing in
+                if isPressing {
+                    viewModel.micPressDown()
+                } else {
+                    viewModel.micPressUp()
+                }
+            }
+        ) {
+            Image("ic_micro")
+        }
     }
 
     @ViewBuilder

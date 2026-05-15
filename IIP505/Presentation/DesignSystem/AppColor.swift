@@ -53,5 +53,7 @@ enum AppColor {
         static let backgroundTop     = Color(hex: "#061226")
         static let backgroundMid     = Color(hex: "#12386E")
         static let backgroundBottom  = Color(hex: "#081832")
+        static let micActive         = Color(hex: "#3EEF5C")
+        static let micIdle           = Color(hex: "#3EA5EF")
     }
 }

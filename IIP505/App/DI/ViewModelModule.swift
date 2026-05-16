@@ -17,13 +17,19 @@ extension Container {
     var exploreViewModel: Factory<ExporeViewModel> {
         self { ExporeViewModel() }
     }
+    
+    var reportViewModel: Factory<ReportViewModel> {
+        self { ReportViewModel() }
+    }
 
     var speakingViewModel: Factory<SpeakingViewModel> {
         self { SpeakingViewModel() }
     }
 
-    var scenarioDetailViewModel: Factory<ScenarioDetailViewModel> {
-        self { ScenarioDetailViewModel() }
+    var scenarioDetailViewModel: ParameterFactory<String, ScenarioDetailViewModel> {
+        self { id in
+            ScenarioDetailViewModel(id: id)
+        }
     }
 
     var quizViewModel: ParameterFactory<AudioSource?, QuizViewModel> {

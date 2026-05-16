@@ -6,9 +6,10 @@
 //
 
 import SwiftUI
+import FactoryKit
 
 struct HomeView: View {
-    @State private var viewModel = HomeViewModel()
+    @State private var viewModel = Container.shared.homeViewModel()
     @State private var showWelcomeBack = false
     @State private var showAdaptivePath = false
     @State private var sheetHeight: CGFloat = 0
@@ -33,7 +34,7 @@ struct HomeView: View {
                 }
 
             Button("Start lesson") {
-                router.push(.learning(.toScenario))
+                router.push(.toScenarioDetail(id: "id"))
             }
             .padding(.top, 12)
 
@@ -70,11 +71,11 @@ struct HomeView: View {
             WelcomeBackSheetContent(
                 onResume: {
                     showWelcomeBack = false
-                    router.push(.learning(.toSpeaking))
+                    router.push(.toSpeaking(id: "id"))
                 },
                 onStartOver: {
                     showWelcomeBack = false
-                    router.push(.learning(.toScenario))
+                    router.push(.toScenarioDetail(id: "id"))
                 }
             )
             .presentationDragIndicator(.hidden)

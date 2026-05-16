@@ -1,0 +1,53 @@
+//
+//  HomeCoordinatorView.swift
+//  IIP505
+//
+//  Created by Đoàn Quang on 16/5/26.
+//
+
+import FactoryKit
+import SwiftUI
+
+struct HomeCoordinatorView: View {
+    @Injected(\.homeRouter) private var router
+
+    var body: some View {
+        RouterView(router: router, destination: destination) {
+            HomeView()
+        }
+    }
+
+    private func destination(for route: HomeRoute) -> AnyView {
+        switch route {
+        case .toScenarioDetail(let id):
+            let viewModel = Container.shared.scenarioDetailViewModel(id)
+            return AnyView(
+                ScenarioDetailView(
+                    viewModel: viewModel,
+                    onStartConversation: {
+                        router.push(.toSpeaking(id: id))
+                    }
+                ).toolbar(.hidden, for: .navigationBar)
+            )
+
+        case .toSpeaking(let id):
+            let viewModel = Container.shared.speakingViewModel()
+            return AnyView(
+                SpeakingView(
+                    viewModel: viewModel,
+                    onBack: {
+                        router.pop()
+                    },
+                    onNavigateToQuiz: {
+                        router.push(.toQuiz)
+                    }
+                ).toolbar(.hidden, for: .navigationBar)
+            )
+        case .toQuiz:
+            let viewModel = Container.shared.quizViewModel(nil) // Mock audio or real later
+            return AnyView(
+                QuizView(viewModel: viewModel)
+            )
+        }
+    }
+}

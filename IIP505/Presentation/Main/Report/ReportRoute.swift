@@ -8,5 +8,5 @@
 import Foundation
 
 enum ReportRoute: Routable {
-    case toChildScreen
+    
 }

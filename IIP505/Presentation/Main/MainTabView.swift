@@ -1,4 +1,5 @@
 import SwiftUI
+import FactoryKit
 
 enum TabViewEnum: Hashable {
     case home, explore, report
@@ -22,39 +23,16 @@ enum TabViewEnum: Hashable {
 
 struct MainTabView: View {
     @State private var selectedTab: TabViewEnum = .home
+    @State private var homeRouter = Container.shared.homeRouter()
+    @State private var exploreRouter = Container.shared.exploreRouter()
+    @State private var reportRouter = Container.shared.reportRouter()
 
-    private let homeView: HomeView
-    private let homeDestination: (HomeRoute) -> AnyView
-    private let homeRouterBound: (Router<HomeRoute>) -> Void
-
-    private let exploreView: ExporeView
-    private let exploreDestination: (ExploreRoute) -> AnyView
-    private let exploreRouterBound: (Router<ExploreRoute>) -> Void
-
-    private let reportView: ReportView
-    private let reportDestination: (ReportRoute) -> AnyView
-    private let reportRouterBound: (Router<ReportRoute>) -> Void
-
-    init(
-        homeView: HomeView,
-        homeDestination: @escaping (HomeRoute) -> AnyView,
-        homeRouterBound: @escaping (Router<HomeRoute>) -> Void,
-        exploreView: ExporeView,
-        exploreDestination: @escaping (ExploreRoute) -> AnyView,
-        exploreRouterBound: @escaping (Router<ExploreRoute>) -> Void,
-        reportView: ReportView,
-        reportDestination: @escaping (ReportRoute) -> AnyView,
-        reportRouterBound: @escaping (Router<ReportRoute>) -> Void
-    ) {
-        self.homeView = homeView
-        self.homeDestination = homeDestination
-        self.homeRouterBound = homeRouterBound
-        self.exploreView = exploreView
-        self.exploreDestination = exploreDestination
-        self.exploreRouterBound = exploreRouterBound
-        self.reportView = reportView
-        self.reportDestination = reportDestination
-        self.reportRouterBound = reportRouterBound
+    private var isTabBarHidden: Bool {
+        switch selectedTab {
+        case .home: return !homeRouter.path.isEmpty
+        case .explore: return !exploreRouter.path.isEmpty
+        case .report: return !reportRouter.path.isEmpty
+        }
     }
 
     var body: some View {
@@ -100,25 +78,18 @@ struct MainTabView: View {
     // for the pushed destination, so the bar disappears automatically.
 
     private var homeTab: some View {
-        RouterView(destination: homeDestination, onCreate: homeRouterBound) {
-            homeView.modifier(LegacyTabBarHost(selectedTab: $selectedTab))
-        }
+        HomeCoordinatorView()
+            .modifier(LegacyTabBarHost(selectedTab: $selectedTab, isHidden: isTabBarHidden))
     }
 
     private var exploreTab: some View {
-        RouterView(
-            destination: exploreDestination,
-            onCreate: exploreRouterBound
-        ) {
-            exploreView.modifier(LegacyTabBarHost(selectedTab: $selectedTab))
-        }
+        ExploreCoordinatorView()
+            .modifier(LegacyTabBarHost(selectedTab: $selectedTab, isHidden: isTabBarHidden))
     }
 
     private var reportTab: some View {
-        RouterView(destination: reportDestination, onCreate: reportRouterBound)
-        {
-            reportView.modifier(LegacyTabBarHost(selectedTab: $selectedTab))
-        }
+        ReportCoordinatorView()
+            .modifier(LegacyTabBarHost(selectedTab: $selectedTab, isHidden: isTabBarHidden))
     }
 }
 
@@ -128,15 +99,20 @@ struct MainTabView: View {
 // No-op on iOS 26+ since the native TabView renders its own bar.
 private struct LegacyTabBarHost: ViewModifier {
     @Binding var selectedTab: TabViewEnum
+    var isHidden: Bool
 
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
             content
         } else {
             content.safeAreaInset(edge: .bottom, spacing: 0) {
-                PillTabBar(selectedTab: $selectedTab)
-                    .padding(.bottom, 8)
+                if !isHidden {
+                    PillTabBar(selectedTab: $selectedTab)
+                        .padding(.bottom, 8)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
             }
+            .animation(.easeInOut(duration: 0.2), value: isHidden)
         }
     }
 }

@@ -6,8 +6,10 @@
 //
 
 import SwiftUI
+import FactoryKit
 
 struct ReportView: View {
+    @State private var viewModel = Container.shared.reportViewModel()
     var body: some View {
         ZStack {
             Text("Report View")

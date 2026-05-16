@@ -8,5 +8,7 @@
 import Foundation
 
 enum HomeRoute: Routable {
-    
+    case toSpeaking(id: String)
+    case toScenarioDetail(id: String)
+    case toQuiz
 }

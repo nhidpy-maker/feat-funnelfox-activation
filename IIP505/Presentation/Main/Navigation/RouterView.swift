@@ -9,18 +9,17 @@ import SwiftUI
 
 struct RouterView<R: Routable, Root: View>: View {
     // Concept tương tự: val navController = rememberNavController()
-    @State private var router = Router<R>()
+    @Bindable var router = Router<R>()
     let destination: (R) -> AnyView
-    let onCreate: ((Router<R>) -> Void)?
     @ViewBuilder let root: () -> Root
 
     init(
+        router: Router<R>,
         destination: @escaping (R) -> AnyView,
-        onCreate: ((Router<R>) -> Void)? = nil,
         @ViewBuilder root: @escaping () -> Root
     ) {
+        self.router = router
         self.destination = destination
-        self.onCreate = onCreate
         self.root = root
     }
 
@@ -36,6 +35,5 @@ struct RouterView<R: Routable, Root: View>: View {
         }
         .sheet(item: $bindable.sheet) { destination($0) }
         .fullScreenCover(item: $bindable.cover) { destination($0) }
-        .onAppear { onCreate?(router) }
     }
 }

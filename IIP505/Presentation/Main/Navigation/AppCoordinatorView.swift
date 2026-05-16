@@ -1,22 +1,8 @@
+import FactoryKit
 import SwiftUI
 
 struct AppCoordinatorView: View {
-    @State private var coordinator: AppCoordinator
-    let mainTabView: MainTabView
-    // let onboardingView: OnboardingCoordinatorView
-    let modalDestination: (AppModal) -> AnyView
-
-    init(
-        coordinator: AppCoordinator,
-        mainTabView: MainTabView,
-        // onboardingView: OnboardingCoordinatorView,
-        modalDestination: @escaping (AppModal) -> AnyView
-    ) {
-        _coordinator = State(initialValue: coordinator)
-        self.mainTabView = mainTabView
-        // self.onboardingView = onboardingView
-        self.modalDestination = modalDestination
-    }
+    @State private var coordinator = Container.shared.appCoordinator()
 
     var body: some View {
         @Bindable var bindable = coordinator
@@ -28,12 +14,26 @@ struct AppCoordinatorView: View {
             // case .onboarding:
             //     onboardingView
             case .main:
-                mainTabView
+                MainTabView()
             }
         }
         .environment(coordinator)
-        .sheet(item: $bindable.sheet) { modalDestination($0) }
-        .fullScreenCover(item: $bindable.cover) { modalDestination($0) }
+        .sheet(item: $bindable.sheet) { modal in
+            modalDestination(for: modal)
+        }
+        .fullScreenCover(item: $bindable.cover) { modal in
+            modalDestination(for: modal)
+        }
         .task { await coordinator.start() }
+    }
+
+    private func modalDestination(for modal: AppModal) -> AnyView {
+        switch modal {
+        case .paywall:
+            return AnyView(Text("Paywall"))
+        case .paywallLastChance:
+            return AnyView(Text("PaywallLastChance"))
+
+        }
     }
 }

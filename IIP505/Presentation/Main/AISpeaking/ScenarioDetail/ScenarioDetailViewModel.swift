@@ -71,6 +71,7 @@ enum ScenarioDetailSheet {
 @Observable
 final class ScenarioDetailViewModel: BaseViewModel {
 
+    private(set) var id: String
     private(set) var scenario: ScenarioDetail
     private(set) var autoStartCountdown: Int = 5
     private(set) var isAutoStartEnabled: Bool = true
@@ -80,7 +81,8 @@ final class ScenarioDetailViewModel: BaseViewModel {
 
     private var countdownTimer: Timer?
 
-    init() {
+    init(id: String) {
+        self.id = id
         self.scenario = ScenarioDetail(
             title: "First Day at the Office",
             headerImage: "scenario_header",

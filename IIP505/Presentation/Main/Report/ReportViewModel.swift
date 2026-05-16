@@ -6,3 +6,8 @@
 //
 
 import Foundation
+
+@MainActor
+@Observable
+class ReportViewModel: BaseViewModel {
+}

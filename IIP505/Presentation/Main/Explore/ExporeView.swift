@@ -6,14 +6,11 @@
 //
 
 import SwiftUI
+import FactoryKit
 
 struct ExporeView: View {
-    @State private var viewModel: ExporeViewModel
+    @State private var viewModel = Container.shared.exploreViewModel()
     @Environment(Router<ExploreRoute>.self) private var router
-
-    init(viewModel: ExporeViewModel) {
-        _viewModel = State(initialValue: viewModel)
-    }
 
     var body: some View {
 //        ScrollView {

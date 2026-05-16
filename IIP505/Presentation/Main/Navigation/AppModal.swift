@@ -9,4 +9,5 @@ import Foundation
 
 enum AppModal: Routable {
     case paywall
+    case paywallLastChance
 }

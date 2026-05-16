@@ -114,5 +114,5 @@ extension View {
 }
 
 #Preview {
-    ScenarioDetailView(viewModel: ScenarioDetailViewModel())
+    ScenarioDetailView(viewModel: ScenarioDetailViewModel(id: ""))
 }

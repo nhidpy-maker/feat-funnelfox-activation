@@ -8,6 +8,5 @@
 import Foundation
 
 enum ExploreRoute: Routable {
-    case detailTopic(category: String, displayName: String)
-    case learning(AISpeakingRoute)
+    case toChildScreen
 }

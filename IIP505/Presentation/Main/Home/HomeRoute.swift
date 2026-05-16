@@ -8,5 +8,5 @@
 import Foundation
 
 enum HomeRoute: Routable {
-    case learning(AISpeakingRoute)
+    
 }

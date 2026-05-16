@@ -3,7 +3,7 @@ import SwiftUI
 struct AppCoordinatorView: View {
     @State private var coordinator: AppCoordinator
     let mainTabView: MainTabView
-    // let onboardingView: OnboardingCoordinatorView   // TODO: enable with onboarding module
+    // let onboardingView: OnboardingCoordinatorView
     let modalDestination: (AppModal) -> AnyView
 
     init(

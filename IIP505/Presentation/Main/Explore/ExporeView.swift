@@ -50,67 +50,7 @@ struct ExporeView: View {
         
     }
 
-    @ViewBuilder
-    private var content: some View {
-        switch viewModel.state {
-        case .idle, .loading:
-            ProgressView()
-                .padding(.top, 40)
-
-        case .loaded(let topics):
-            loadedContent(topics: topics)
-
-        case .error(let message):
-            ErrorRetryView(message: message) { viewModel.fetchTopics() }
-        }
-    }
-
-    private func loadedContent(topics: [Topic]) -> some View {
-        VStack(spacing: 24) {
-            TopicSectionView(
-                title: "Anime",
-                subTitle: "Discover more topics",
-                topics: topics,
-                onTabSeeAll: { pushDetail(category: "Anime", displayName: "Anime") }
-            ) { topic in
-                ItemCardView(
-                    imageUrl: topic.imageUrl,
-                    title: topic.title,
-                    status: topic.status.toBadge
-                )
-            }
-
-            TopicSectionView(
-                title: "Gaming",
-                subTitle: "Game on with these topics",
-                topics: topics,
-                onTabSeeAll: { pushDetail(category: "Gaming", displayName: "Gaming") }
-            ) { topic in
-                TopicItem(
-                    imageUrl: topic.imageUrl,
-                    title: topic.title,
-                    status: topic.status.toBadge
-                )
-            }
-
-            TopicSectionView(
-                title: "Anime",
-                subTitle: "Discover more topics",
-                topics: topics,
-                onTabSeeAll: { pushDetail(category: "Anime", displayName: "Anime") }
-            ) { topic in
-                ItemCardView(
-                    imageUrl: topic.imageUrl,
-                    title: topic.title,
-                    status: topic.status.toBadge
-                )
-            }
-        }
-    }
-
-    private func pushDetail(category: String, displayName: String) {
-        router.push(.detailTopic(category: category, displayName: displayName))
-    }
+   
 }
 
 // MARK: - Subviews

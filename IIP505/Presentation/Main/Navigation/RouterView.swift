@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct RouterView<R: Routable, Root: View>: View {
+    // Concept tương tự: val navController = rememberNavController()
     @State private var router = Router<R>()
     let destination: (R) -> AnyView
     let onCreate: ((Router<R>) -> Void)?

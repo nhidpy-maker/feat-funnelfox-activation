@@ -10,6 +10,8 @@ import SwiftUI
 @main
 struct IIP505App: App {
     private let appDIContainer = AppDIContainer()
+    @State private var toastManager = ToastManager()
+    
 
     init() {
         AppFont.registerCustomFonts()
@@ -18,8 +20,8 @@ struct IIP505App: App {
     var body: some Scene {
         WindowGroup {
             appDIContainer.makeAppCoordinatorView()
-                .environment(appDIContainer.toastManager)
-                .appToast(appDIContainer.toastManager)
+                .environment(toastManager)
+                .appToast(toastManager)
         }
     }
 }

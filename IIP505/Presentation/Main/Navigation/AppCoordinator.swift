@@ -1,11 +1,12 @@
 import Foundation
 
+// Quản lý flow của navigation toàn app: splash - onboarding - main
 @MainActor
 @Observable
 final class AppCoordinator: BaseViewModel {
     enum Stage {
         case splash
-        // case onboarding   // TODO: enable when onboarding module is built
+        // case onboarding
         case main
     }
 
@@ -14,7 +15,6 @@ final class AppCoordinator: BaseViewModel {
     var sheet: AppModal?
     var cover: AppModal?
 
-    // MARK: - Onboarding (deferred)
     // private let onboardingStore: any OnboardingResultStore
     //
     // init(onboardingStore: any OnboardingResultStore) {

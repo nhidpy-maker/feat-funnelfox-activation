@@ -44,7 +44,7 @@ struct HomeCoordinatorView: View {
                 ).toolbar(.hidden, for: .navigationBar)
             )
         case .toQuiz:
-            let viewModel = Container.shared.quizViewModel(nil) // Mock audio or real later
+            let viewModel = Container.shared.quizViewModel(nil)
             return AnyView(
                 QuizView(viewModel: viewModel)
             )

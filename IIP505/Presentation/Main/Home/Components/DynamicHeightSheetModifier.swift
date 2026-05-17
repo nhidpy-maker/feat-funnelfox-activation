@@ -113,3 +113,72 @@ extension View {
         )
     }
 }
+
+#Preview("Dynamic Height Sheet") {
+    PreviewWrapper()
+}
+
+struct PreviewWrapper: View {
+    @State private var showSheet = true
+
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                colors: [
+                    Color.blue.opacity(0.15),
+                    Color.white
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
+
+            Button("Show Sheet") {
+                showSheet = true
+            }
+            .font(.headline)
+        }
+        .dynamicHeightSheet(
+            isPresented: $showSheet,
+            title: "Report Scenario",
+            subtitle:
+                "Review the details below before continuing with your report submission.",
+            showsDragHandle: true
+        ) {
+            VStack(spacing: 16) {
+                RoundedRectangle(cornerRadius: 16)
+                    .fill(Color.blue.opacity(0.15))
+                    .frame(height: 120)
+                    .overlay {
+                        Image(systemName: "doc.text.magnifyingglass")
+                            .font(.system(size: 42))
+                            .foregroundStyle(.blue)
+                    }
+
+                VStack(spacing: 8) {
+                    Text("Scenario Details")
+                        .font(.headline)
+
+                    Text(
+                        "This dynamic sheet automatically adjusts its height based on the content size."
+                    )
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                }
+
+                Button {
+                } label: {
+                    Text("Continue")
+                        .fontWeight(.semibold)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(Color.blue)
+                        .foregroundStyle(.white)
+                        .clipShape(RoundedRectangle(cornerRadius: 14))
+                }
+            }
+            .padding(16)
+        }
+    }
+}

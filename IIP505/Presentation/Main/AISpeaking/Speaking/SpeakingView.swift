@@ -75,7 +75,6 @@ struct SpeakingView: View {
             .padding(10)
             .frame(maxWidth: windowWidth(), maxHeight: windowHeight())
         }
-        .preferredColorScheme(.dark)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onDisappear { navigationTask?.cancel() }
     }

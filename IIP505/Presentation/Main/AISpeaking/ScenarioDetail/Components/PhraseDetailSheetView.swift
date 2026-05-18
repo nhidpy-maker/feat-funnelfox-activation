@@ -80,7 +80,7 @@ struct PhraseDetailSheetView: View {
                 .font(AppFont.custom(size: 15, weight: .semibold, relativeTo: .body))
 
             buildSingleHighlightText(
-                example.vietnamese + " " + example.highlightedVietnamese,
+                example.vietnamese,
                 highlight: example.highlightedVietnamese
             )
             .font(AppFont.custom(size: 13, weight: .regular, relativeTo: .caption))

@@ -53,8 +53,10 @@ struct HomeCoordinatorView: View {
         case .toSummary:
             let viewModel = Container.shared.summaryViewModel()
             return AnyView(
-                SummaryView(viewModel: viewModel)
-                    .toolbar(.hidden, for: .navigationBar)
+                SummaryView(viewModel: viewModel, onClose: {
+                    router.popToRoot()
+                })
+                .toolbar(.hidden, for: .navigationBar)
             )
         }
     }

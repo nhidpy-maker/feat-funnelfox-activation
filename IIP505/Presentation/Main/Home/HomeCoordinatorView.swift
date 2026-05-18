@@ -46,7 +46,15 @@ struct HomeCoordinatorView: View {
         case .toQuiz:
             let viewModel = Container.shared.quizViewModel(nil)
             return AnyView(
-                QuizView(viewModel: viewModel)
+                QuizView(viewModel: viewModel, onFinished: {
+                    router.push(.toSummary)
+                })
+            )
+        case .toSummary:
+            let viewModel = Container.shared.summaryViewModel()
+            return AnyView(
+                SummaryView(viewModel: viewModel)
+                    .toolbar(.hidden, for: .navigationBar)
             )
         }
     }

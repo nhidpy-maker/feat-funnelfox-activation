@@ -13,7 +13,7 @@ struct ExploreCoordinatorView: View {
 
     var body: some View {
         RouterView(router: router, destination: destination) {
-            ExporeView()
+            ExploreView()
         }
     }
 

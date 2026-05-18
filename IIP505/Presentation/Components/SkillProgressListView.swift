@@ -1,0 +1,65 @@
+import SwiftUI
+
+struct SkillProgress: Identifiable {
+    let id = UUID()
+    let name: String
+    let value: Int
+    let color: Color
+}
+
+struct SkillProgressListView: View {
+    let skills: [SkillProgress]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(skills) { skill in
+                SkillProgressRow(skill: skill)
+            }
+        }
+    }
+}
+
+// MARK: - Row
+
+private struct SkillProgressRow: View {
+    let skill: SkillProgress
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(skill.name)
+                .font(.system(size: 12))
+                .foregroundStyle(Color(red: 0.15, green: 0.15, blue: 0.15))
+                .frame(width: 90, alignment: .leading)
+
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(Color(red: 0.81, green: 0.84, blue: 0.92))
+
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(skill.color)
+                        .frame(width: geo.size.width * CGFloat(skill.value) / 100)
+                }
+            }
+            .frame(height: 6)
+
+            Text("\(skill.value)")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Color(red: 0.07, green: 0.07, blue: 0.07))
+                .frame(width: 24, alignment: .trailing)
+        }
+        .frame(height: 30)
+    }
+}
+
+// MARK: - Preview
+
+#Preview {
+    SkillProgressListView(skills: [
+        SkillProgress(name: "Pronounciation", value: 20, color: Color(hex: "9272F2")),
+        SkillProgress(name: "Fluency", value: 50, color: Color(hex: "F46906")),
+        SkillProgress(name: "Grammar", value: 100, color: Color(hex: "18CFD6")),
+        SkillProgress(name: "Vocabulary", value: 70, color: Color(hex: "F66BA7")),
+    ])
+    .padding(20)
+}

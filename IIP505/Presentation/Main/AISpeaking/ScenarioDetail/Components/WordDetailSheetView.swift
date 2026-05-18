@@ -27,21 +27,6 @@ struct WordDetailSheetView: View {
                 .foregroundStyle(AppColor.Brand.primary)
                 .padding(.top, 12)
                 .padding(.horizontal, 20)
-
-            // Synonyms
-            if !word.synonyms.isEmpty {
-                synonymsSection
-                    .padding(.top, 20)
-                    .padding(.horizontal, 20)
-            }
-
-            // Examples
-            if !word.examples.isEmpty {
-                examplesSection
-                    .padding(.top, 20)
-                    .padding(.horizontal, 20)
-            }
-
             Spacer().frame(height: 32)
         }
     }

@@ -13,7 +13,7 @@ struct PersonalTargetCardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                Image(systemName: "scope")
+                Image("ic_target")
                     .resizable()
                     .scaledToFit()
                     .frame(width: 24, height: 24)

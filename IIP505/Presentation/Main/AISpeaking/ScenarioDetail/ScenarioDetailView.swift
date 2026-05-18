@@ -130,6 +130,7 @@ struct ScenarioDetailView: View {
                         .foregroundStyle(.white)
                 }
                 .ios26Button()
+                .safeAreaPadding(.top)
 
                 Spacer()
             }
@@ -142,11 +143,7 @@ struct ScenarioDetailView: View {
                 MainButton(
                     action: {
                         withAnimation(.easeInOut(duration: 0.4)) {
-                            if viewModel.step == .summary {
-                                onStartConversation()
-                            } else {
-                                viewModel.continueButtonTapped()
-                            }
+                            viewModel.continueButtonTapped()
                         }
                     }
                 ) {
@@ -165,8 +162,12 @@ struct ScenarioDetailView: View {
                 }
 
                 if viewModel.step == .quickLook {
-                    SecondButton(action: {}) {
-                        Text("Skip")
+                    SecondButton(action: {
+                        withAnimation(.easeInOut(duration: 0.4)) {
+                            viewModel.beginStartingLesson()
+                        }
+                    }) {
+                        Text("No, let's go!")
                             .frame(maxWidth: .infinity)
                     }
                 }
@@ -174,10 +175,19 @@ struct ScenarioDetailView: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 20)
             .safeAreaPadding(.bottom)
+
+            if viewModel.isStartingLesson {
+                LessonLoadingView()
+                    .transition(.opacity)
+                    .task {
+                        try? await Task.sleep(for: .seconds(2))
+                        onStartConversation()
+                    }
+            }
         }
         .dynamicHeightSheet(
             isPresented: Binding(
-                get: { viewModel.showSheet },
+                get: { viewModel.activeSheet != nil },
                 set: { newValue in
                     if !newValue { viewModel.dismissSheet() }
                 }
@@ -211,6 +221,7 @@ struct Ios26Button: ViewModifier {
         }
     }
 }
+
 
 extension View {
     func ios26Button() -> some View {

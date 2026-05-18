@@ -118,7 +118,7 @@ struct WordDetailSheetView: View {
             buildHighlightedText(example.english, highlight: example.highlightedWord)
                 .font(AppFont.custom(size: 15, weight: .semibold, relativeTo: .body))
 
-            buildHighlightedText(example.vietnamese + " " + example.highlightedVietnamese, highlight: example.highlightedVietnamese)
+            buildHighlightedText(example.vietnamese, highlight: example.highlightedVietnamese)
                 .font(AppFont.custom(size: 13, weight: .regular, relativeTo: .caption))
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -41,4 +41,8 @@ extension Container {
             )
         }
     }
+
+    var summaryViewModel: Factory<SummaryViewModel> {
+        self { SummaryViewModel() }
+    }
 }

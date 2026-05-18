@@ -13,4 +13,5 @@ extension Container {
     var apiClient: Factory<any APIClientProtocol> {
         self { APIClient(baseURL: URL(string: "https://dummyjson.com")!) }.singleton
     }
+
 }

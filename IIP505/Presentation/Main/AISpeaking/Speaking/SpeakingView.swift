@@ -43,10 +43,10 @@ struct SpeakingView: View {
                         "Oh hey — you must be the new dev! I'm Jamie, and I'm really excited to have you on board. Welcome to the madness here; it's a wild ride but a lot of fun. If you need anything or have questions, just shout. "
                     )
                 )
-                TipView(
-                    tipContent: .constant(
-                        "Try: Nice to meet you too, Jamie."
-                    )
+                HintView(
+                    content: viewModel.hintContent,
+                    isVisible: viewModel.isHintBubbleVisible,
+                    onTap: { viewModel.didTapHintBubble() }
                 )
                 Spacer()
                 ConversationView(
@@ -63,8 +63,8 @@ struct SpeakingView: View {
                             toast.show("Mission completed", type: .success)
                             scheduleQuizNavigation()
                         },
-//                        onLongPress: { print("Recording started...") },
-//                        onLongPressRelease: { print("Recording stopped") }
+                        //                        onLongPress: { print("Recording started...") },
+                        //                        onLongPressRelease: { print("Recording stopped") }
                     ) {
                         Image("ic_micro")
                     }.frame(width: 100, height: 100)
@@ -77,6 +77,11 @@ struct SpeakingView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onDisappear { navigationTask?.cancel() }
+        .environment(viewModel)
+        .task {
+            viewModel.startSession()
+            viewModel.mascotDidFinishSpeaking()  // temp để chạy timer khi preview, xóa sau
+        }
     }
 
     //todo: Code mock để demo UI

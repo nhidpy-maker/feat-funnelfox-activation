@@ -9,6 +9,8 @@ import SwiftUI
 
 // Nút close + next mission + counter
 struct SpeakingHeaderView: View {
+    @Environment(SpeakingViewModel.self) private var speakingViewModel
+
     let onBack: () -> Void
     @Binding var missionContent: String
 
@@ -25,7 +27,16 @@ struct SpeakingHeaderView: View {
                 Spacer()
                 NextMission(missionContent: missionContent)
                 Spacer()
-                Counter()
+                if speakingViewModel.isTimerVisible {
+                    CountdownTimerView(
+                        totalDuration: speakingViewModel.talkDurationSec,
+                        isRunning: speakingViewModel.isTimerRunning
+                    ) {
+                        print("Finished")
+                        speakingViewModel.handleTimesUp()
+                    }
+                }
+
             }
         }.frame(maxWidth: .infinity)
     }
@@ -52,27 +63,14 @@ private struct NextMission: View {
     }
 }
 
-private struct Counter: View {
-    @State private var count: String = ""
-
-    @ViewBuilder var body: some View {
-        LiquidGlassContainer {
-            Text("\(count)")
-                .onAppear {
-                    withAnimation(.easeInOut(duration: 1)) {
-                        count = "02:00"
-                    }
-                }
-        }
-
-    }
-}
-
 #Preview() {
-    SpeakingHeaderView(
+    let vm = SpeakingViewModel()
+    vm.startSession()
+    vm.mascotDidFinishSpeaking()
+    return SpeakingHeaderView(
         onBack: {},
         missionContent: .constant(
             "Say one thing about where you're from or your background"
         )
-    )
+    ).environment(vm)
 }

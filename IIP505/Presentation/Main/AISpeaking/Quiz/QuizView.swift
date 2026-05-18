@@ -10,9 +10,11 @@ import SwiftUI
 struct QuizView: View {
     @State private var viewModel: QuizViewModel
     @Environment(\.dismiss) private var dismiss
+    private let onFinished: (() -> Void)?
 
-    init(viewModel: QuizViewModel) {
+    init(viewModel: QuizViewModel, onFinished: (() -> Void)? = nil) {
         _viewModel = State(initialValue: viewModel)
+        self.onFinished = onFinished
     }
 
     var body: some View {
@@ -47,7 +49,9 @@ struct QuizView: View {
         .onAppear { viewModel.start() }
         .onDisappear { viewModel.stop() }
         .onChange(of: viewModel.isFinished) { _, finished in
-            if finished { dismiss() }
+            if finished {
+                onFinished?()
+            }
         }
     }
 

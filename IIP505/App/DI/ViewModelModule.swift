@@ -14,8 +14,8 @@ extension Container {
         self { HomeViewModel() }
     }
 
-    var exploreViewModel: Factory<ExporeViewModel> {
-        self { ExporeViewModel() }
+    var exploreViewModel: Factory<ExploreView.ExploreViewModel> {
+        self { ExploreView.ExploreViewModel(getContextConversationsUseCase: self.getContextConversationUseCase()) }
     }
     
     var reportViewModel: Factory<ReportViewModel> {
@@ -41,5 +41,9 @@ extension Container {
                 audioPlayer: self.audioPlayer()
             )
         }
+    }
+
+    var summaryViewModel: Factory<SummaryViewModel> {
+        self { SummaryViewModel() }
     }
 }

@@ -20,18 +20,25 @@ struct HomeView: View {
             .vertical,
             showsIndicators: false
         ) {
-            LearningPathView(
-                    items: viewModel.learningPath
-                ) { item in
+            switch viewModel.state {
+            case .idle, .loading:
+                ProgressView()
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 40)
+            case .loaded(let items):
+                LearningPathView(items: items) { item in
                     switch item.state {
                     case .current:
                         showWelcomeBack.toggle()
-                    case .completed:
-                        return
-                    case .locked:
+                    case .completed, .locked:
                         return
                     }
                 }
+            case .error(let message):
+                Text(message)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 40)
+            }
 
             Button("Start lesson") {
                 router.push(.toScenarioDetail(id: "id"))

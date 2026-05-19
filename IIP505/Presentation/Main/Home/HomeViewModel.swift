@@ -7,15 +7,22 @@
 
 import Observation
 import SwiftUI
+import FactoryKit
 
 // MARK: - Models
 
+struct LessonScoreDetail {
+    let overallScore: Int
+    let skills: [SkillProgress]
+}
+
 struct LearningPathItem: Identifiable {
-    let id: UUID
+    let id: String
     let title: String
     let category: String
     let subcategory: String
     let state: LearningPathItemState
+    let scoreDetail: LessonScoreDetail?
 }
 
 enum AssessmentLevel {
@@ -71,48 +78,74 @@ class HomeViewModel: BaseViewModel {
     var isPro: Bool = true
     var personalTarget: String =
         "I can join online discussions (Reddit, Discord, etc.) and express opinions clearly"
-    var learningPath: [LearningPathItem] = [
+    private(set) var state: ViewState<[LearningPathItem]> = .idle
+
+    @ObservationIgnored
+    @Injected(\.getLessonsUseCase) private var getLessonsUseCase
+
+    init() {
+        Task { await loadLessons() }
+    }
+
+    func loadLessons() async {
+        state = .loading
+        do {
+            let lessons = try await getLessonsUseCase.execute()
+            state = .loaded(lessons.map { $0.toLearningPathItem() })
+        } catch {
+            state = .error(error.localizedDescription)
+        }
+    }
+}
+
+// MARK: - Mapping
+
+private extension Lesson {
+    func toLearningPathItem() -> LearningPathItem {
         LearningPathItem(
-            id: UUID(),
-            title: "First Day at the Office",
-            category: "JOB HUNTING",
-            subcategory: "HR Phone Screen",
-            state: .completed(.good)
-        ),
-        LearningPathItem(
-            id: UUID(),
-            title: "First Day at the Office",
-            category: "JOB HUNTING",
-            subcategory: "HR Phone Screen",
-            state: .completed(.medium)
-        ),
-        LearningPathItem(
-            id: UUID(),
-            title: "First Day at the Office",
-            category: "JOB HUNTING",
-            subcategory: "HR Phone Screen",
-            state: .completed(.bad)
-        ),
-        LearningPathItem(
-            id: UUID(),
-            title: "First Day at the Office",
-            category: "JOB HUNTING",
-            subcategory: "HR Phone Screen",
-            state: .current
-        ),
-        LearningPathItem(
-            id: UUID(),
-            title: "First Day at the Office",
-            category: "JOB HUNTING",
-            subcategory: "HR Phone Screen",
-            state: .locked
-        ),
-        LearningPathItem(
-            id: UUID(),
-            title: "First Day at the Office",
-            category: "JOB HUNTING",
-            subcategory: "HR Phone Screen",
-            state: .locked
-        ),
-    ]
+            id: id,
+            title: scenario.title,
+            category: context.name,
+            subcategory: topic.name,
+            state: status.toLearningPathItemState(score: lastScore?.overallScore),
+            scoreDetail: lastScore?.toScoreDetail()
+        )
+    }
+}
+
+private extension LessonStatus {
+    func toLearningPathItemState(score: Int?) -> LearningPathItemState {
+        switch self {
+        case .completed:
+            return .completed(AssessmentLevel(score: score ?? 0))
+        case .available:
+            return .current
+        case .locked, .Upcoming:
+            return .locked
+        }
+    }
+}
+
+private extension AssessmentLevel {
+    init(score: Int) {
+        if score >= 80 { self = .good }
+        else if score >= 60 { self = .medium }
+        else { self = .bad }
+    }
+}
+
+private extension LessonScore {
+    func toScoreDetail() -> LessonScoreDetail {
+        LessonScoreDetail(
+            overallScore: overallScore,
+            skills: [
+                SkillProgress(name: "Pronunciation",    value: d1Pronunciation, color: Color(hex: "9272F2")),
+                SkillProgress(name: "Fluency",          value: d2Fluency,       color: Color(hex: "F46906")),
+                SkillProgress(name: "Grammar",          value: d3Grammar,       color: Color(hex: "18CFD6")),
+                SkillProgress(name: "Vocabulary",       value: d4Vocabulary,    color: Color(hex: "F66BA7")),
+                SkillProgress(name: "Task Completion",  value: d5Task,          color: Color(hex: "42CE0F")),
+                SkillProgress(name: "Register",         value: d6Register,      color: Color(hex: "F66BF4")),
+            ]
+        )
+    }
 }

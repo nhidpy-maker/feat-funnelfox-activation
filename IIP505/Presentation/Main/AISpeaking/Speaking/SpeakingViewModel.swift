@@ -28,6 +28,7 @@ final class SpeakingViewModel: BaseViewModel {
     private(set) var isTimerRunning: Bool = false
     private(set) var isMascotSpeaking: Bool = false
     private(set) var isSessionEnded: Bool = false
+    private(set) var areControlsVisible: Bool = false
     var talkDurationSec: Int { level.talkDurationInSec }
 
     private(set) var hintContent: String? = nil
@@ -37,8 +38,9 @@ final class SpeakingViewModel: BaseViewModel {
     private var hintAutoFadeTask: Task<Void, Never>?
     private var hintCooldownTask: Task<Void, Never>?
     private var idleWatcherTask: Task<Void, Never>?
+    private var controlsAutoHideTask: Task<Void, Never>?
     var isHintBubbleVisible: Bool {
-         !isSessionEnded && isTimerVisible
+         !isSessionEnded && isTimerVisible && areControlsVisible
      }
 
     init(level: CEFRLevel = .a1) {
@@ -50,6 +52,33 @@ final class SpeakingViewModel: BaseViewModel {
         isTimerRunning = false
         isSessionEnded = false
         scaffoldCounter = 0
+        areControlsVisible = true
+        scheduleControlsAutoHide()
+    }
+
+    func userDidTapScreen() {
+        guard !isSessionEnded else { return }
+        areControlsVisible = true
+        // Pause auto-hide khi hint bubble đang hiện; hint dismiss sẽ resume
+        if hintContent == nil {
+            scheduleControlsAutoHide()
+        } else {
+            cancelControlsAutoHide()
+        }
+    }
+
+    private func scheduleControlsAutoHide() {
+        cancelControlsAutoHide()
+        controlsAutoHideTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled, !isSessionEnded else { return }
+            areControlsVisible = false
+        }
+    }
+
+    private func cancelControlsAutoHide() {
+        controlsAutoHideTask?.cancel()
+        controlsAutoHideTask = nil
     }
 
     func mascotDidStartSpeaking() {
@@ -120,6 +149,10 @@ final class SpeakingViewModel: BaseViewModel {
         currentHintSource = source
         scaffoldCounter += 1
 
+        // Khi hint bubble hiện, force show controls & pause auto-hide
+        areControlsVisible = true
+        cancelControlsAutoHide()
+
         cancelIdleWatcher()
 
         hintAutoFadeTask?.cancel()
@@ -145,6 +178,11 @@ final class SpeakingViewModel: BaseViewModel {
 
         if !isMascotSpeaking, !isSessionEnded, isTimerVisible {
             startIdleWatcher()
+        }
+
+        // Resume auto-hide controls sau khi hint dismiss
+        if !isSessionEnded, areControlsVisible {
+            scheduleControlsAutoHide()
         }
     }
 
@@ -183,6 +221,7 @@ final class SpeakingViewModel: BaseViewModel {
         isSessionEnded = true
         cancelIdleWatcher()
         cancelHintCooldown()
+        cancelControlsAutoHide()
         hintAutoFadeTask?.cancel()
         hintContent = nil
         currentHintSource = nil

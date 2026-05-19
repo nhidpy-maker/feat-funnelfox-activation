@@ -63,7 +63,8 @@ struct BaseBottomSheetModifier<SheetContent: View>: ViewModifier {
                     if let buttons { buttonColumn(buttons) }
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.bottom, 20)
+                .padding(.bottom, 10)
+                .padding(.horizontal, 15)
                 .background(
                     GeometryReader { proxy in
                         Color.clear
@@ -88,7 +89,7 @@ struct BaseBottomSheetModifier<SheetContent: View>: ViewModifier {
                     ? [.fraction(fraction!)] : [.height(measuredHeight)]
             )
             .presentationDragIndicator(.hidden)
-            .presentationCornerRadius(20)
+            .presentationCornerRadius(30)
         }
 
     }
@@ -119,11 +120,11 @@ struct BaseBottomSheetModifier<SheetContent: View>: ViewModifier {
         -> some View
     {
         VStack {
-            if let secondary = buttons.secondary {
-                makeButton(secondary, isPrimary: false)
-            }
             if let primary = buttons.primary {
                 makeButton(primary, isPrimary: true)
+            }
+            if let secondary = buttons.secondary {
+                makeButton(secondary, isPrimary: false)
             }
         }
     }
@@ -133,15 +134,17 @@ struct BaseBottomSheetModifier<SheetContent: View>: ViewModifier {
         -> some View
     {
         if isPrimary {
-            ShadowedButton(
-                background: Color(hex: "3EA5EF"),
-                cornerRadius: 14,
-                onClick: button.action
-            ) {
+            Button(action: button.action) {
                 buttonLabel(button)
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .background(
+                        RoundedRectangle(cornerRadius: 14)
+                            .fill(Color(hex: "3EA5EF"))
+                    )
             }
+            .buttonStyle(.plain)
         } else {
             Button(action: button.action) {
                 buttonLabel(button)

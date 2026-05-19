@@ -10,6 +10,7 @@ import SwiftUI
 struct SpeakingView: View {
     @State private var viewModel: SpeakingViewModel
     @State private var navigationTask: Task<Void, Never>?
+    @State private var showExitConfirm: Bool = false
     @Environment(ToastManager.self) private var toast
     private let onBack: () -> Void
     private let onNavigateToQuiz: () -> Void
@@ -29,10 +30,12 @@ struct SpeakingView: View {
             // Placeholder, sau thay bằng custom chatbot view
             Image("img_chatbot").resizable().scaledToFill().ignoresSafeArea()
                 .edgeBlurBackground()
+                .contentShape(Rectangle())
+                .onTapGesture { viewModel.userDidTapScreen() }
 
             VStack {
                 SpeakingHeaderView(
-                    onBack: onBack,
+                    onBack: { showExitConfirm = true },
                     missionContent: .constant(
                         "Say one thing about where you're from or your background"
                     )
@@ -82,6 +85,30 @@ struct SpeakingView: View {
             viewModel.startSession()
             viewModel.mascotDidFinishSpeaking()  // temp để chạy timer khi preview, xóa sau
         }
+        .baseBottomSheet(
+            isPresented: $showExitConfirm,
+            title: "Leaving already?",
+            subtitle: "You just started — even 2 more minutes makes a difference",
+            showDragHandler: true,
+            buttons: BottomSheetFunctionButtons(
+                primary: BottomSheetButton(
+                    title: "Keep going",
+                    role: nil,
+                    action: { showExitConfirm = false }
+                ),
+                secondary: BottomSheetButton(
+                    title: "Leave anyway",
+                    role: .destructive,
+                    action: {
+                        showExitConfirm = false
+                        viewModel.confirmExit()
+                        onBack()
+                    }
+                )
+            )
+        ) {
+            EmptyView()
+        }
     }
 
     //todo: Code mock để demo UI
@@ -102,5 +129,4 @@ struct SpeakingView: View {
     SpeakingView(viewModel: SpeakingViewModel())
         .environment(toast)
         .appToast(toast)
-        .preferredColorScheme(.dark)
 }

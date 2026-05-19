@@ -17,17 +17,18 @@ struct SpeakingHeaderView: View {
     var body: some View {
         VStack(alignment: .center) {
             HStack {
-                LiquidGlassContainer {
-                    Button(action: onBack) {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 20, weight: .light))
-                            .foregroundStyle(Color(hex: "E9E9E9"))
+                if speakingViewModel.areControlsVisible {
+                    LiquidGlassContainer {
+                        Button(action: onBack) {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 20, weight: .light))
+                                .foregroundStyle(Color(hex: "E9E9E9"))
+                        }
                     }
+                    .transition(.opacity)
                 }
                 Spacer()
-                NextMission(missionContent: missionContent)
-                Spacer()
-                if speakingViewModel.isTimerVisible {
+                if speakingViewModel.isTimerVisible, speakingViewModel.areControlsVisible {
                     CountdownTimerView(
                         totalDuration: speakingViewModel.talkDurationSec,
                         isRunning: speakingViewModel.isTimerRunning
@@ -35,9 +36,11 @@ struct SpeakingHeaderView: View {
                         print("Finished")
                         speakingViewModel.handleTimesUp()
                     }
+                    .transition(.opacity)
                 }
 
             }
+            .animation(.easeInOut(duration: 0.25), value: speakingViewModel.areControlsVisible)
         }.frame(maxWidth: .infinity)
     }
 }

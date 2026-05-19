@@ -12,8 +12,8 @@ struct SkillProgressListView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ForEach(skills) { skill in
-                SkillProgressRow(skill: skill)
+            ForEach(Array(skills.enumerated()), id: \.element.id) { index, skill in
+                SkillProgressRow(skill: skill, index: index)
             }
         }
     }
@@ -23,6 +23,9 @@ struct SkillProgressListView: View {
 
 private struct SkillProgressRow: View {
     let skill: SkillProgress
+    let index: Int
+
+    @State private var animatedValue: CGFloat = 0
 
     var body: some View {
         HStack(spacing: 8) {
@@ -38,7 +41,7 @@ private struct SkillProgressRow: View {
 
                     RoundedRectangle(cornerRadius: 4)
                         .fill(skill.color)
-                        .frame(width: geo.size.width * CGFloat(skill.value) / 100)
+                        .frame(width: geo.size.width * animatedValue / 100)
                 }
             }
             .frame(height: 6)
@@ -49,6 +52,11 @@ private struct SkillProgressRow: View {
                 .frame(width: 24, alignment: .trailing)
         }
         .frame(height: 30)
+        .onAppear {
+            withAnimation(.easeOut(duration: 0.6).delay(Double(index) * 0.08)) {
+                animatedValue = CGFloat(skill.value)
+            }
+        }
     }
 }
 

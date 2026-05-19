@@ -106,12 +106,12 @@ struct LearningPathView: View {
     ScrollView {
         LearningPathView(
             items: [
-                LearningPathItem(id: UUID(), title: "First Day at the Office", category: "JOB HUNTING", subcategory: "HR Phone Screen", state: .completed(.good)),
-                LearningPathItem(id: UUID(), title: "First Day at the Office", category: "JOB HUNTING", subcategory: "HR Phone Screen", state: .completed(.medium)),
-                LearningPathItem(id: UUID(), title: "First Day at the Office", category: "JOB HUNTING", subcategory: "HR Phone Screen", state: .completed(.bad)),
-                LearningPathItem(id: UUID(), title: "First Day at the Office", category: "JOB HUNTING", subcategory: "HR Phone Screen", state: .current),
-                LearningPathItem(id: UUID(), title: "First Day at the Office", category: "JOB HUNTING", subcategory: "HR Phone Screen", state: .locked),
-                LearningPathItem(id: UUID(), title: "First Day at the Office", category: "JOB HUNTING", subcategory: "HR Phone Screen", state: .locked),
+                LearningPathItem(id: "1", title: "First Day at the Office", category: "JOB HUNTING", subcategory: "HR Phone Screen", state: .completed(.good), scoreDetail: nil),
+                LearningPathItem(id: "2", title: "First Day at the Office", category: "JOB HUNTING", subcategory: "HR Phone Screen", state: .completed(.medium), scoreDetail: nil),
+                LearningPathItem(id: "3", title: "First Day at the Office", category: "JOB HUNTING", subcategory: "HR Phone Screen", state: .completed(.bad), scoreDetail: nil),
+                LearningPathItem(id: "4", title: "First Day at the Office", category: "JOB HUNTING", subcategory: "HR Phone Screen", state: .current, scoreDetail: nil),
+                LearningPathItem(id: "5", title: "First Day at the Office", category: "JOB HUNTING", subcategory: "HR Phone Screen", state: .locked, scoreDetail: nil),
+                LearningPathItem(id: "6", title: "First Day at the Office", category: "JOB HUNTING", subcategory: "HR Phone Screen", state: .locked, scoreDetail: nil),
             ]
         ) { item in
             print("Tapped: \(item.title)")

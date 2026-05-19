@@ -12,4 +12,8 @@ extension Container {
     var getContextConversationUseCase: Factory<GetContextConversationUsecase> {
         self { GetContextConversationUsecase(repository: self.contextConversationRepository()) }
     }
+
+    var getLessonsUseCase: Factory<GetLessonsUseCase> {
+        self { GetLessonsUseCase(repository: self.lessonRepository()) }
+    }
 }

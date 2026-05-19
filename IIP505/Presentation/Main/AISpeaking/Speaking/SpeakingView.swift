@@ -58,22 +58,7 @@ struct SpeakingView: View {
                         "Hello Jamie, I'm Minh. It's really a pleasure to meet you! I've heard a lot about your work and I'm excited to collaborate. Looking forward to learning more from you and sharing ideas. Let's make this a great partnership!"
                     )
                 )
-                VStack {
-                    ShadowedButton(
-                        background: Color(hex: "3EA5EF"),
-                        cornerRadius: 40,
-                        onClick: {
-                            toast.show("Mission completed", type: .success)
-                            scheduleQuizNavigation()
-                        },
-                        //                        onLongPress: { print("Recording started...") },
-                        //                        onLongPressRelease: { print("Recording stopped") }
-                    ) {
-                        Image("ic_micro")
-                    }.frame(width: 100, height: 100)
-
-                    HoldToTalkText()
-                }
+                
             }
             .padding(10)
             .frame(maxWidth: windowWidth(), maxHeight: windowHeight())
@@ -88,7 +73,8 @@ struct SpeakingView: View {
         .baseBottomSheet(
             isPresented: $showExitConfirm,
             title: "Leaving already?",
-            subtitle: "You just started — even 2 more minutes makes a difference",
+            subtitle:
+                "You just started — even 2 more minutes makes a difference",
             showDragHandler: true,
             buttons: BottomSheetFunctionButtons(
                 primary: BottomSheetButton(

@@ -9,5 +9,7 @@ import Foundation
 import FactoryKit
 
 extension Container {
-    
+    var contextConversationRepository: Factory<any ContextConversationRepository> {
+        self { FakeContextConversationRepository() }
+    }
 }

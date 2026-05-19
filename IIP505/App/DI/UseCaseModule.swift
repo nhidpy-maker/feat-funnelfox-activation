@@ -9,5 +9,7 @@ import Foundation
 import FactoryKit
 
 extension Container {
-    
+    var getContextConversationUseCase: Factory<GetContextConversationUsecase> {
+        self { GetContextConversationUsecase(repository: self.contextConversationRepository()) }
+    }
 }

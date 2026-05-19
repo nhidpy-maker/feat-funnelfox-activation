@@ -49,14 +49,27 @@ public nonisolated struct LessonDetail: Identifiable, Sendable, Hashable {
     }
 }
 
-
 public nonisolated enum CEFRLevel: String, Sendable, Hashable, CaseIterable {
-    case a1 = "A1",
-         a2 = "A2",
-         b1 = "B1",
-         b2 = "B2",
-         c1 = "C1",
-         c2 = "C2"
+    case a1 = "A1"
+    case
+        a2 = "A2"
+    case
+        b1 = "B1"
+    case
+        b2 = "B2"
+    case
+        c1 = "C1"
+    case
+        c2 = "C2"
+
+    var talkDurationInSec: Int {
+        switch self {
+        case .a1, .a2: return 300
+        case .b1, .b2: return 420
+        case .c1, .c2: return 600
+        }
+    }
+
 }
 
 public nonisolated struct LessonVocabulary: Identifiable, Sendable, Hashable {
@@ -67,7 +80,14 @@ public nonisolated struct LessonVocabulary: Identifiable, Sendable, Hashable {
     public let phonetic: String
     public let order: Int
 
-    public init(id: String, display: String, wordType: String, definition: String, phonetic: String, order: Int) {
+    public init(
+        id: String,
+        display: String,
+        wordType: String,
+        definition: String,
+        phonetic: String,
+        order: Int
+    ) {
         self.id = id
         self.display = display
         self.wordType = wordType

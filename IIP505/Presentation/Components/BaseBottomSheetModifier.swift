@@ -134,17 +134,15 @@ struct BaseBottomSheetModifier<SheetContent: View>: ViewModifier {
         -> some View
     {
         if isPrimary {
-            Button(action: button.action) {
+            ShadowedButton(
+                background: Color(hex: "3EA5EF"),
+                cornerRadius: 14,
+                onClick: button.action
+            ) {
                 buttonLabel(button)
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .background(
-                        RoundedRectangle(cornerRadius: 14)
-                            .fill(Color(hex: "3EA5EF"))
-                    )
             }
-            .buttonStyle(.plain)
         } else {
             Button(action: button.action) {
                 buttonLabel(button)

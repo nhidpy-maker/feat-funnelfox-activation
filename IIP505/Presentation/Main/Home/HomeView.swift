@@ -13,9 +13,11 @@ struct HomeView: View {
     @State private var showWelcomeBack = false
     @State private var showAdaptivePath = false
     @State private var sheetHeight: CGFloat = 0
+    @State private var isCurrentItemVisible = false
     @Environment(Router<HomeRoute>.self) private var router
 
     var body: some View {
+        ScrollViewReader { proxy in
         ScrollView(
             .vertical,
             showsIndicators: false
@@ -50,6 +52,29 @@ struct HomeView: View {
             )
             .padding(.top, 20)
             .padding(.bottom, 100)
+        }
+        .overlay(alignment: .bottom) {
+            if case .loaded(let items) = viewModel.state,
+               let currentItem = items.first(where: {
+                   if case .current = $0.state { return true }
+                   return false
+               }),
+               !isCurrentItemVisible {
+                Button {
+                    withAnimation {
+                        proxy.scrollTo(currentItem.id, anchor: .center)
+                    }
+                } label: {
+                    Label("Jump to current", systemImage: "arrow.down")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                        .background(Color(hex: "3EA5EF"), in: Capsule())
+                        .shadow(color: Color(hex: "0094FF").opacity(0.4), radius: 8, y: 8)
+                }
+                .padding(.bottom, 125)
+            }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             VStack(spacing: 16) {
@@ -98,6 +123,16 @@ struct HomeView: View {
                 .presentationDragIndicator(.hidden)
                 .presentationBackground(Color(red: 0.93, green: 0.95, blue: 0.97))
                 .presentationCornerRadius(33.5)
+        }
+        } // ScrollViewReader
+        .coordinateSpace(name: "homeScroll")
+        .onPreferenceChange(CurrentLessonFrameKey.self) { frame in
+            let screenHeight = UIScreen.main.bounds.height
+            // maxY is the bottomEdge of the LessonNode
+            // minY is the topEdge of the LessonNode
+            
+            // below the top of the screen 170 unit adn above the screen height
+            isCurrentItemVisible = frame.maxY > 170 && frame.minY < screenHeight
         }
     }
 }

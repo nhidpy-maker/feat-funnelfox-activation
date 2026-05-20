@@ -15,7 +15,7 @@ import Foundation
 /// - Delegate callback resume continuation với `Data` (hoặc throw)
 final class BackgroundUploader: NSObject, @unchecked Sendable {
 
-    private let config: QwenConfig
+    private let config: ApeConfig
     private let timestampManager: TimestampManager?
     private let identifier: String
     private lazy var session: URLSession = {
@@ -50,7 +50,7 @@ final class BackgroundUploader: NSObject, @unchecked Sendable {
     /// `application(_:handleEventsForBackgroundURLSession:completionHandler:)`.
     private var systemCompletionHandler: (@Sendable () -> Void)?
 
-    init(config: QwenConfig, identifier: String, timestampManager: TimestampManager?) {
+    init(config: ApeConfig, identifier: String, timestampManager: TimestampManager?) {
         self.config = config
         self.identifier = identifier
         self.timestampManager = timestampManager
@@ -66,18 +66,18 @@ final class BackgroundUploader: NSObject, @unchecked Sendable {
         onProgress: (@Sendable (Double) -> Void)? = nil
     ) async throws -> Data {
         guard let body = endpoint.body else {
-            throw QwenError.encodingFailed(
-                underlying: NSError(domain: "QwenKit.Background", code: -1,
+            throw ApeError.encodingFailed(
+                underlying: NSError(domain: "ApeKit.Background", code: -1,
                                     userInfo: [NSLocalizedDescriptionKey: "Background upload requires body"])
             )
         }
         // Ghi body ra tmp file (background session yêu cầu)
         let tempURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent("qwenkit-bg-\(UUID().uuidString).tmp")
+            .appendingPathComponent("apekit-bg-\(UUID().uuidString).tmp")
         do {
             try body.write(to: tempURL, options: .atomic)
         } catch {
-            throw QwenError.encodingFailed(underlying: error)
+            throw ApeError.encodingFailed(underlying: error)
         }
 
         let timestamp = await timestampManager?.currentTimestamp()
@@ -117,7 +117,7 @@ final class BackgroundUploader: NSObject, @unchecked Sendable {
     // MARK: - AppDelegate hook
 
     /// Caller gọi từ `application(_:handleEventsForBackgroundURLSession:completionHandler:)`.
-    /// `identifier` phải khớp `QwenConfig.backgroundSessionIdentifier`.
+    /// `identifier` phải khớp `ApeConfig.backgroundSessionIdentifier`.
     func handleBackgroundEvents(identifier: String, completionHandler: @escaping @Sendable () -> Void) {
         guard identifier == self.identifier else {
             // Identifier không khớp → SDK không quản lý session này, đừng tiêu thụ handler.
@@ -182,16 +182,16 @@ extension BackgroundUploader: URLSessionTaskDelegate {
         try? FileManager.default.removeItem(at: state.tempFileURL)
 
         if let urlError = error as? URLError, urlError.code == .cancelled {
-            state.continuation.resume(throwing: QwenError.cancelled)
+            state.continuation.resume(throwing: ApeError.cancelled)
             return
         }
         if let error {
-            state.continuation.resume(throwing: QwenError.transport(underlying: error))
+            state.continuation.resume(throwing: ApeError.transport(underlying: error))
             return
         }
         guard let response = state.response else {
             state.continuation.resume(
-                throwing: QwenError.unknown(message: "Background upload finished without response")
+                throwing: ApeError.unknown(message: "Background upload finished without response")
             )
             return
         }

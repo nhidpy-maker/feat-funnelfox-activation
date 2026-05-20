@@ -1,0 +1,114 @@
+import Foundation
+
+/// Trạng thái 1 lesson đối với user hiện tại.
+public enum LessonStatus: String, Codable, Sendable {
+    case available = "AVAILABLE"
+    case locked = "LOCKED"
+    case completed = "COMPLETED"
+    case upcoming = "UPCOMING"
+}
+
+/// Mission con trong lesson.
+public struct Mission: Codable, Sendable, Equatable {
+    public let id: String
+    public let title: String
+    public let intro: String?
+
+    public init(id: String, title: String, intro: String?) {
+        self.id = id
+        self.title = title
+        self.intro = intro
+    }
+}
+
+/// Tham chiếu scenario (gắn vào lesson).
+public struct Scenario: Codable, Sendable, Equatable {
+    public let id: String
+    public let title: String
+    public let description: String?
+    public let backgroundImg: String?
+
+    public init(id: String, title: String, description: String? = nil, backgroundImg: String? = nil) {
+        self.id = id
+        self.title = title
+        self.description = description
+        self.backgroundImg = backgroundImg
+    }
+}
+
+/// Reference object {id, name} dùng cho context/topic.
+public struct NamedRef: Codable, Sendable, Equatable {
+    public let id: String
+    public let name: String
+
+    public init(id: String, name: String) {
+        self.id = id
+        self.name = name
+    }
+}
+
+/// Score summary đính kèm lesson trong danh sách (nếu `status == COMPLETED`).
+public struct LessonLastScore: Codable, Sendable, Equatable {
+    public let overallScore: Int
+    public let d1Pronunciation: Int
+    public let d2Fluency: Int
+    public let d3Grammar: Int
+    public let d4Vocabulary: Int
+    public let d5Task: Int
+    public let d6Register: Int
+    public let topTip: String?
+
+    public init(
+        overallScore: Int,
+        d1Pronunciation: Int, d2Fluency: Int, d3Grammar: Int,
+        d4Vocabulary: Int, d5Task: Int, d6Register: Int,
+        topTip: String?
+    ) {
+        self.overallScore = overallScore
+        self.d1Pronunciation = d1Pronunciation
+        self.d2Fluency = d2Fluency
+        self.d3Grammar = d3Grammar
+        self.d4Vocabulary = d4Vocabulary
+        self.d5Task = d5Task
+        self.d6Register = d6Register
+        self.topTip = topTip
+    }
+}
+
+/// Item trong response `GET /learning/lessons`.
+public struct Lesson: Codable, Sendable, Equatable {
+    public let id: String
+    public let lessonRef: String
+    public let missions: [Mission]
+    public let status: LessonStatus
+    public let unlockedAt: String?
+    public let completedAt: String?
+    public let lastScore: LessonLastScore?
+    public let scenario: Scenario
+    public let context: NamedRef
+    public let topic: NamedRef
+
+    public init(
+        id: String,
+        lessonRef: String,
+        missions: [Mission],
+        status: LessonStatus,
+        unlockedAt: String?,
+        completedAt: String?,
+        lastScore: LessonLastScore?,
+        scenario: Scenario,
+        context: NamedRef,
+        topic: NamedRef
+    ) {
+        self.id = id
+        self.lessonRef = lessonRef
+        self.missions = missions
+        self.status = status
+        self.unlockedAt = unlockedAt
+        self.completedAt = completedAt
+        self.lastScore = lastScore
+        self.scenario = scenario
+        self.context = context
+        self.topic = topic
+    }
+}

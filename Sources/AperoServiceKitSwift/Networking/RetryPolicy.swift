@@ -52,21 +52,25 @@ public struct RetryPolicy: Sendable {
     /// Quyết định có nên retry với lỗi này không.
     /// Quy tắc:
     /// - `.transport`: retry (timeout, mất mạng)
-    /// - `.server` với code 5xx: retry
-    /// - `.server` với code 4xx: KHÔNG retry (lỗi logic caller)
+    /// - `.server` / `.api` với code 5xx: retry
+    /// - `.server` / `.api` với code 4xx: KHÔNG retry (lỗi logic caller)
+    /// - `.unauthorized`: KHÔNG retry (xử lý ở `withAuth401Retry` riêng, hoặc bubble cho caller)
     /// - `.cancelled`: KHÔNG retry (caller chủ động hủy)
     /// - `.decodingFailed`, `.encodingFailed`, `.malformedStream`, `.invalidURL`: KHÔNG retry
     static func shouldRetry(_ error: Error) -> Bool {
-        guard let qwenError = error as? QwenError else {
-            // Lỗi lạ (không phải QwenError) → coi như transient, thử lại
+        guard let apeError = error as? ApeError else {
+            // Lỗi lạ (không phải ApeError) → coi như transient, thử lại
             return true
         }
-        switch qwenError {
+        switch apeError {
         case .transport:
             return true
         case .server(let code, _):
             return (500...599).contains(code)
-        case .cancelled,
+        case .api(let code, _, _, _):
+            return (500...599).contains(code)
+        case .unauthorized,
+             .cancelled,
              .decodingFailed,
              .encodingFailed,
              .malformedStream,

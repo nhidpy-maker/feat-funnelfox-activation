@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build closed-source XCFramework for QwenKit.
+# Build closed-source XCFramework for AperoServiceKitForSwift.
 # Output: build/QwenKit.xcframework
 #
 # Usage: ./Scripts/build-xcframework.sh

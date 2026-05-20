@@ -58,7 +58,11 @@ struct SpeakingView: View {
                         "Hello Jamie, I'm Minh. It's really a pleasure to meet you! I've heard a lot about your work and I'm excited to collaborate. Looking forward to learning more from you and sharing ideas. Let's make this a great partnership!"
                     )
                 )
-                
+                RecordView(
+                    onClick: {},
+                    onLongPress: {},
+                    onLongPressRelease: {},
+                )
             }
             .padding(10)
             .frame(maxWidth: windowWidth(), maxHeight: windowHeight())

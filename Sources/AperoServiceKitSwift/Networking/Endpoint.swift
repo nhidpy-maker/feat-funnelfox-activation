@@ -14,17 +14,20 @@ struct Endpoint {
     let method: HTTPMethod
     let body: Data?
     let extraHeaders: [String: String]
+    let queryItems: [URLQueryItem]
 
     init(
         path: String,
         method: HTTPMethod = .post,
         body: Data? = nil,
-        extraHeaders: [String: String] = [:]
+        extraHeaders: [String: String] = [:],
+        queryItems: [URLQueryItem] = []
     ) {
         self.path = path
         self.method = method
         self.body = body
         self.extraHeaders = extraHeaders
+        self.queryItems = queryItems
     }
 }
 
@@ -40,22 +43,41 @@ extension Endpoint {
         timestamp: Int? = nil,
         accessToken: String? = nil
     ) throws -> URLRequest {
-        let url: URL
+        // Build URL: path có thể chứa query thô (legacy) hoặc dùng queryItems (preferred).
+        let cleanPath: String
+        var embeddedItems: [URLQueryItem] = []
         if let qIndex = path.firstIndex(of: "?") {
-            // Path đã chứa query — append component cho phần trước `?` rồi gắn query thô.
-            let pathPart = String(path[..<qIndex])
-            let queryPart = String(path[path.index(after: qIndex)...])
-            let baseAppended = config.baseURL.appendingPathComponent(pathPart)
+            cleanPath = String(path[..<qIndex])
+            let rawQuery = String(path[path.index(after: qIndex)...])
+            // Parse query thô thành URLQueryItem để merge chung với queryItems.
+            embeddedItems = rawQuery
+                .split(separator: "&", omittingEmptySubsequences: true)
+                .compactMap { pair -> URLQueryItem? in
+                    let parts = pair.split(separator: "=", maxSplits: 1)
+                    guard let name = parts.first.map(String.init) else { return nil }
+                    let value = parts.count > 1 ? String(parts[1]) : nil
+                    return URLQueryItem(
+                        name: name.removingPercentEncoding ?? name,
+                        value: value.flatMap { $0.removingPercentEncoding ?? $0 }
+                    )
+                }
+        } else {
+            cleanPath = path
+        }
+        let allItems = embeddedItems + queryItems
+        let baseAppended = config.baseURL.appendingPathComponent(cleanPath)
+        let url: URL
+        if allItems.isEmpty {
+            url = baseAppended
+        } else {
             guard var components = URLComponents(url: baseAppended, resolvingAgainstBaseURL: false) else {
                 throw ApeError.invalidURL
             }
-            components.percentEncodedQuery = queryPart
+            components.queryItems = allItems
             guard let composed = components.url else {
                 throw ApeError.invalidURL
             }
             url = composed
-        } else {
-            url = config.baseURL.appendingPathComponent(path)
         }
         var request = URLRequest(
             url: url,

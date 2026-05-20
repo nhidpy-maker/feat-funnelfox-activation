@@ -110,7 +110,8 @@ public final class LearningService: @unchecked Sendable {
     /// `GET /learning/lessons`.
     public func listLessons() async throws -> [Lesson] {
         let endpoint = Endpoint(path: "learning/lessons", method: .get)
-        return try await http.sendUnwrapped(endpoint, decode: [Lesson].self)
+        let paginated: PaginatedData<Lesson> = try await http.sendUnwrapped(endpoint, decode: PaginatedData<Lesson>.self)
+        return paginated.data
     }
 
     /// `GET /learning/lessons/:id`.
@@ -201,8 +202,14 @@ public final class LearningService: @unchecked Sendable {
         formatter.dateFormat = "yyyy-MM-dd"
         formatter.timeZone = TimeZone(identifier: "UTC")
         formatter.locale = Locale(identifier: "en_US_POSIX")
-        let qs = "startDate=\(formatter.string(from: startDate))&endDate=\(formatter.string(from: endDate))"
-        let endpoint = Endpoint(path: "learning/rolling-score?\(qs)", method: .get)
+        let endpoint = Endpoint(
+            path: "learning/rolling-score",
+            method: .get,
+            queryItems: [
+                URLQueryItem(name: "startDate", value: formatter.string(from: startDate)),
+                URLQueryItem(name: "endDate", value: formatter.string(from: endDate))
+            ]
+        )
         return try await http.sendUnwrapped(endpoint, decode: RollingScore.self)
     }
 
@@ -214,6 +221,15 @@ public final class LearningService: @unchecked Sendable {
         } catch {
             throw ApeError.encodingFailed(underlying: error)
         }
+    }
+
+    /// Wrapper phân trang: `{ data: [T], total, page, limit }`.
+    /// Server trả `data` là object này thay vì array thẳng.
+    private struct PaginatedData<T: Decodable>: Decodable {
+        let data: [T]
+        let total: Int
+        let page: Int
+        let limit: Int
     }
 
     /// Server bao `data` ngoài `lesson_score`.

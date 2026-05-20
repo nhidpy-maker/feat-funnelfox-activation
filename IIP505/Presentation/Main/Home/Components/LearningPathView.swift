@@ -1,5 +1,50 @@
 import SwiftUI
 
+/// Preference key that propagates the on-screen frame of the `.current` lesson node,
+/// measured in the "homeScroll" coordinate space attached to the parent ScrollView.
+struct CurrentLessonFrameKey: PreferenceKey {
+    static var defaultValue: CGRect = .zero
+    static func reduce(value: inout CGRect, nextValue: () -> CGRect) {
+        let next = nextValue()
+        if next != .zero { value = next }
+    }
+}
+
+/// Shrinks non-current nodes as they approach the top or bottom edge of the screen.
+/// Uses a GeometryReader overlay + onChange so scale updates on every scroll frame.
+private struct NodeEdgeScaleModifier: ViewModifier {
+    let isCurrent: Bool
+    @State private var scale: CGFloat = 1.0
+
+    private let minScale: CGFloat = 0.5
+    private let edgeFraction: CGFloat = 0.25
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(isCurrent ? 1.0 : scale)
+            .overlay(alignment: .center) {
+                if !isCurrent {
+                    GeometryReader { geo in
+                        let frame = geo.frame(in: .named("homeScroll"))
+                        Color.clear
+                            .onChange(of: frame.minY, initial: true) { _, _ in
+                                scale = computeScale(centerY: frame.minY + frame.height / 2)
+                            }
+                    }
+                }
+            }
+    }
+
+    private func computeScale(centerY: CGFloat) -> CGFloat {
+        let screenHeight = UIScreen.main.bounds.height
+        let edgeZone = screenHeight * edgeFraction
+        let distanceFromNearestEdge = min(centerY, screenHeight - centerY)
+        guard distanceFromNearestEdge < edgeZone else { return 1.0 }
+        let t = distanceFromNearestEdge / edgeZone
+        return minScale + (1.0 - minScale) * t
+    }
+}
+
 struct LearningPathView: View {
     let items: [LearningPathItem]
     var onItemTap: ((LearningPathItem) -> Void)?
@@ -34,11 +79,25 @@ struct LearningPathView: View {
                         let isLeft = index.isMultiple(of: 2)
                         let circlePadding = centerX - lineW - arcRadius * 0.1 - nodeSize / 2
 
+                        let isCurrent: Bool = { if case .current = item.state { return true }; return false }()
+
                         LearningPathNodeView(
                             item: item,
                             isLeftAligned: isLeft,
                             onTap: { onItemTap?(item) }
                         )
+                        .id(item.id)
+                        .modifier(NodeEdgeScaleModifier(isCurrent: isCurrent))
+                        .overlay {
+                            if isCurrent {
+                                GeometryReader { geo in
+                                    Color.clear.preference(
+                                        key: CurrentLessonFrameKey.self,
+                                        value: geo.frame(in: .named("homeScroll"))
+                                    )
+                                }
+                            }
+                        }
                         .padding(isLeft ? .leading : .trailing, circlePadding)
                         .frame(maxWidth: .infinity, alignment: isLeft ? .leading : .trailing)
                         .frame(height: nodeSpacing)

@@ -191,7 +191,11 @@ struct ShadowedButton<Content: View>: View {
 
                             pressTask = Task {
                                 do {
-                                    try await Task.sleep(nanoseconds: UInt64(longPressDuration * 1_000_000_000))
+                                    try await Task.sleep(
+                                        nanoseconds: UInt64(
+                                            longPressDuration * 1_000_000_000
+                                        )
+                                    )
 
                                     if !Task.isCancelled {
                                         await MainActor.run {

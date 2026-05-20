@@ -58,6 +58,18 @@
                 AppLogger.app.error("SpeechTranscriberService: no audio format available for \(locale.identifier)")
                 throw STTError.notAvailable
             }
+            
+            let session = AVAudioSession.sharedInstance()
+            do {
+                try session.setCategory(
+                    .playAndRecord,
+                    mode: .spokenAudio,
+                    options: [.defaultToSpeaker, .allowBluetoothHFP]
+                )
+                try session.setActive(true)
+            } catch {
+                throw STTError.notAvailable
+            }
 
             let engine = AVAudioEngine()
             let hwFormat = engine.inputNode.outputFormat(forBus: 0)
@@ -107,6 +119,7 @@
 
             let (resultStream, resultCont) = AsyncStream<STTResult>.makeStream()
             Task { [weak self] in
+                var accumulatedText = ""
                 defer {
                     resultCont.finish()
                     Task { @MainActor [weak self] in self?.isRecording = false }
@@ -115,7 +128,17 @@
                     for try await result in newTranscriber.results {
                         let text = String(result.text.characters)
                         guard !text.isEmpty else { continue }
-                        resultCont.yield(STTResult(text: text, isFinal: result.isFinal))
+                        
+                        let combinedText = accumulatedText.isEmpty ? text : accumulatedText + " " + text
+                        
+                        // SFSpeechRecognizer only sends isFinal=true at the very end of the entire session.
+                        // SpeechTranscriber sends isFinal=true at the end of each sentence/segment.
+                        // We yield false here so the ViewModel doesn't think the whole session ended early.
+                        resultCont.yield(STTResult(text: combinedText, isFinal: false))
+                        
+                        if result.isFinal {
+                            accumulatedText = combinedText
+                        }
                     }
                 } catch { AppLogger.app.error("STT result error: \(error)") }
             }
@@ -142,6 +165,11 @@
             }
             transcriber = nil
             analyzer = nil
+            
+            try? AVAudioSession.sharedInstance().setActive(
+                false,
+                options: .notifyOthersOnDeactivation
+            )
             isRecording = false
 
             return savedUrl

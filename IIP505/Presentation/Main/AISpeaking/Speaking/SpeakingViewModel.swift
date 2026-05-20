@@ -129,7 +129,7 @@ final class SpeakingViewModel: BaseViewModel {
     }
     
     func userDidStartRecording() {
-//        AppLogger.app.info("Start recording — sessionEnded=\(isSessionEnded) speechAvailable=\(isSpeechAvailable)")
+        AppLogger.app.info("Start recording — sessionEnded=\(self.isSessionEnded) speechAvailable=\(self.isSpeechAvailable)")
         guard !isSessionEnded, isSpeechAvailable else {
             AppLogger.app.warning("userDidStartRecording: guard failed, recording blocked")
             return
@@ -137,6 +137,7 @@ final class SpeakingViewModel: BaseViewModel {
         
         userDidPressMic()
         
+        stopRecordingTask?.cancel()
         recordingTask?.cancel()
         liveTranscript = ""
         isRecording = true
@@ -155,19 +156,26 @@ final class SpeakingViewModel: BaseViewModel {
         }
     }
     
+    private var stopRecordingTask: Task<Void, Never>?
+
     func userDidStopRecording() {
         AppLogger.app.info("Stop recording")
         guard isRecording else { return }
         
-        recordingTask?.cancel()
-        recordingTask = nil
+        sessionTranscript = ""
         isRecording = false
         
-        Task {
+        stopRecordingTask = Task {
+            try? await Task.sleep(for: .seconds(1.0))
+            guard !Task.isCancelled else { return }
+            
             let audioUrl = await speakingUseCase.stopListening()
             if let url = audioUrl {
                 collectedAudioURLs.append(url)
             }
+            
+            _ = await recordingTask?.value
+            recordingTask = nil
             
             let committed = liveTranscript.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !committed.isEmpty else {
@@ -175,7 +183,7 @@ final class SpeakingViewModel: BaseViewModel {
                 return
             }
             AppLogger.app.info("STT committed: \"\(committed)\"")
-            sessionTranscript = sessionTranscript.isEmpty ? committed : sessionTranscript + " " + committed
+            sessionTranscript = committed
             AppLogger.app.info("STT session transcript: \"\(self.sessionTranscript)\"")
         }
     }

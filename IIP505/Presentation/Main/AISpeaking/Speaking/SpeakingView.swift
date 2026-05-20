@@ -54,14 +54,12 @@ struct SpeakingView: View {
                 Spacer()
                 ConversationView(
                     type: SpeakerType.user,
-                    text: .constant(
-                        "Hello Jamie, I'm Minh. It's really a pleasure to meet you! I've heard a lot about your work and I'm excited to collaborate. Looking forward to learning more from you and sharing ideas. Let's make this a great partnership!"
-                    )
+                    text: .constant(viewModel.userDisplayText)
                 )
                 RecordView(
                     onClick: {},
-                    onLongPress: {},
-                    onLongPressRelease: {},
+                    onLongPress: { viewModel.userDidStartRecording() },
+                    onLongPressRelease: { viewModel.userDidStopRecording() },
                 )
             }
             .padding(10)
@@ -114,9 +112,9 @@ struct SpeakingView: View {
     }
 }
 
-#Preview {
-    let toast = ToastManager()
-    SpeakingView(viewModel: SpeakingViewModel())
-        .environment(toast)
-        .appToast(toast)
-}
+//#Preview {
+//    let toast = ToastManager()
+//    SpeakingView(viewModel: SpeakingViewModel())
+//        .environment(toast)
+//        .appToast(toast)
+//}

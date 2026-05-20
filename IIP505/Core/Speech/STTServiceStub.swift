@@ -16,7 +16,7 @@
         func startRecording() async throws -> AsyncStream<STTResult> {
             throw STTError.notAvailable
         }
-        func stopRecording() async {}
+        func stopRecording() async -> URL? { nil }
     }
 
 #endif

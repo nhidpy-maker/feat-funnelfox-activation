@@ -65,15 +65,15 @@ private struct NextMission: View {
         }.padding(.horizontal, 20)
     }
 }
-
-#Preview() {
-    let vm = SpeakingViewModel()
-    vm.startSession()
-    vm.mascotDidFinishSpeaking()
-    return SpeakingHeaderView(
-        onBack: {},
-        missionContent: .constant(
-            "Say one thing about where you're from or your background"
-        )
-    ).environment(vm)
-}
+//
+//#Preview() {
+//    let vm = SpeakingViewModel()
+//    vm.startSession()
+//    vm.mascotDidFinishSpeaking()
+//    return SpeakingHeaderView(
+//        onBack: {},
+//        missionContent: .constant(
+//            "Say one thing about where you're from or your background"
+//        )
+//    ).environment(vm)
+//}

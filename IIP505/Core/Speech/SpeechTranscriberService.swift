@@ -15,11 +15,14 @@
     @MainActor
     final class SpeechTranscriberService: STTService {
         private(set) var isRecording: Bool = false
-        var isAvailable: Bool { true }
+        
+        var isAvailable: Bool { SpeechTranscriber.isAvailable }
 
         nonisolated(unsafe) private var audioConverter: AVAudioConverter?
         nonisolated(unsafe) private var inputContinuation:
             AsyncStream<AnalyzerInput>.Continuation?
+        nonisolated(unsafe) private var audioFileWriter: AVAudioFile?
+        nonisolated(unsafe) private var recordingFileUrl: URL?
 
         private var audioEngine: AVAudioEngine?
         private var transcriber: SpeechTranscriber?
@@ -36,72 +39,47 @@
         }
 
         func startRecording() async throws -> AsyncStream<STTResult> {
-            let session = AVAudioSession.sharedInstance()
-            do {
-                try session.setCategory(
-                    .playAndRecord,
-                    mode: .spokenAudio,
-                    options: [.defaultToSpeaker, .allowBluetoothHFP]
-                )
-                try session.setActive(
-                    true,
-                    options: .notifyOthersOnDeactivation
-                )
-            } catch { throw STTError.audiSessionFailed(error) }
-
-            let locale = await preferredLocale()
+            guard SpeechTranscriber.isAvailable else {
+                AppLogger.app.error("SpeechTranscriberService: SpeechTranscriber not available on this device")
+                throw STTError.notAvailable
+            }
+            
+            let locale = try await preferredLocale()
             let newTranscriber = SpeechTranscriber(
-                locale: <#T##Locale#>,
+                locale: locale,
                 transcriptionOptions: [],
                 reportingOptions: [.volatileResults],
-                attributeOptions: [],
+                attributeOptions: []
             )
             let newAnalyzer = SpeechAnalyzer(modules: [newTranscriber])
-            guard
-                let preferredFormat =
-                    await SpeechAnalyzer.bestAvailableAudioFormat(
-                        compatibleWith: [newTranscriber])
-            else { throw STTError.notAvailable }
+            guard let preferredFormat = await SpeechAnalyzer.bestAvailableAudioFormat(
+                compatibleWith: [newTranscriber])
+            else {
+                AppLogger.app.error("SpeechTranscriberService: no audio format available for \(locale.identifier)")
+                throw STTError.notAvailable
+            }
 
             let engine = AVAudioEngine()
             let hwFormat = engine.inputNode.outputFormat(forBus: 0)
-            guard
-                let converter = AVAudioConverter(
-                    from: hwFormat,
-                    to: preferredFormat
-                )
+            guard let converter = AVAudioConverter(from: hwFormat, to: preferredFormat)
             else { throw STTError.notAvailable }
 
-            let (inputStream, inputCont) = AsyncStream<AnalyzerInput>
-                .makeStream()
+            let (inputStream, inputCont) = AsyncStream<AnalyzerInput>.makeStream()
             self.audioConverter = converter
             self.inputContinuation = inputCont
 
             let hwFmt = hwFormat
             let outFmt = preferredFormat
-            engine.inputNode.installTap(
-                onBus: 0,
-                bufferSize: 4096,
-                format: hwFormat
-            ) { [weak self] inBuf, _ in
+            engine.inputNode.installTap(onBus: 0, bufferSize: 4096, format: hwFormat) {
+                [weak self] inBuf, _ in
                 guard let self else { return }
                 let frames = AVAudioFrameCount(
-                    max(
-                        1.0,
-                        Double(inBuf.frameLength) * outFmt.sampleRate
-                            / hwFmt.sampleRate
-                    )
+                    max(1.0, Double(inBuf.frameLength) * outFmt.sampleRate / hwFmt.sampleRate)
                 )
-                guard
-                    let outBuf = AVAudioPCMBuffer(
-                        pcmFormat: outFmt,
-                        frameCapacity: frames
-                    )
+                guard let outBuf = AVAudioPCMBuffer(pcmFormat: outFmt, frameCapacity: frames)
                 else { return }
                 var err: NSError?
-                self.audioConverter?.convert(to: outBuf, error: &err) {
-                    _,
-                    status in
+                self.audioConverter?.convert(to: outBuf, error: &err) { _, status in
                     status.pointee = .haveData
                     return inBuf
                 }
@@ -117,11 +95,15 @@
                 throw STTError.engineFailed(error)
             }
 
-            try await newAnalyzer.start(inputSequence: inputStream)
             self.audioEngine = engine
             self.transcriber = newTranscriber
             self.analyzer = newAnalyzer
             isRecording = true
+
+            Task {
+                do { try await newAnalyzer.start(inputSequence: inputStream) }
+                catch { AppLogger.app.error("Analyzer error: \(error)") }
+            }
 
             let (resultStream, resultCont) = AsyncStream<STTResult>.makeStream()
             Task { [weak self] in
@@ -133,36 +115,45 @@
                     for try await result in newTranscriber.results {
                         let text = String(result.text.characters)
                         guard !text.isEmpty else { continue }
-                        resultCont.yield(
-                            STTResult(text: text, isFinal: result.isFinal)
-                        )
+                        resultCont.yield(STTResult(text: text, isFinal: result.isFinal))
                     }
-                } catch { AppLogger.app.error("STT error: \(error)") }
+                } catch { AppLogger.app.error("STT result error: \(error)") }
             }
 
             return resultStream
         }
 
-        func stopRecording() async {
+        func stopRecording() async -> URL? {
             audioEngine?.inputNode.removeTap(onBus: 0)
             audioEngine?.stop()
             audioEngine = nil
+
             inputContinuation?.finish()
             inputContinuation = nil
-            
-            await analyzer?.finalizeAndFinishThroughEndOfInput()
-            transcriber = nil; analyzer = nil; isRecording = false
-            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+
+            audioFileWriter = nil
+            let savedUrl = recordingFileUrl
+            recordingFileUrl = nil
+
+            do {
+                try await analyzer?.finalizeAndFinishThroughEndOfInput()
+            } catch {
+                AppLogger.app.error("Finalize failed: \(error)")
+            }
+            transcriber = nil
+            analyzer = nil
+            isRecording = false
+
+            return savedUrl
         }
 
-        private func preferredLocale() async -> Locale {
-            let supportedLocales = await SpeechTranscriber.supportedLocales
-            if supportedLocales.contains(Locale.current) {
-                return Locale.current
-            }
+        private func preferredLocale() async throws -> Locale {
             let en = Locale(identifier: "en-US")
-            return supportedLocales.contains(en)
-                ? en : (supportedLocales.first ?? en)
+            guard let resolved = await SpeechTranscriber.supportedLocale(equivalentTo: en) else {
+                AppLogger.app.error("SpeechTranscriberService: en-US not in supportedLocales")
+                throw STTError.notAvailable
+            }
+            return resolved
         }
     }
 

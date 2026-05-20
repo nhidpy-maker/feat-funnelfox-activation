@@ -6,6 +6,8 @@
 //
 
 import Foundation
+import FactoryKit
+import os
 
 enum HintSource: Sendable {
     case manual
@@ -39,12 +41,29 @@ final class SpeakingViewModel: BaseViewModel {
     private var hintCooldownTask: Task<Void, Never>?
     private var idleWatcherTask: Task<Void, Never>?
     private var controlsAutoHideTask: Task<Void, Never>?
+    
+    private let speakingUseCase: any SpeakingUseCase
+    
+    private(set) var liveTranscript: String = ""
+    private(set) var sessionTranscript: String = ""
+    private(set) var isSpeechAvailable: Bool = false
+    private(set) var isRecording: Bool = false
+    private var sessionStartTime: Date?
+    private var collectedAudioURLs: [URL] = []
+    private var recordingTask: Task<Void, Never>?
+    private var lessonId: String = ""
+    
     var isHintBubbleVisible: Bool {
          !isSessionEnded && isTimerVisible && areControlsVisible
      }
+    
+    var userDisplayText: String {
+        isRecording ? liveTranscript : sessionTranscript
+    }
 
-    init(level: CEFRLevel = .a1) {
+    init(level: CEFRLevel = .a1, speakingUseCase: any SpeakingUseCase) {
         self.level = level
+        self.speakingUseCase = speakingUseCase
     }
 
     func startSession() {
@@ -54,6 +73,10 @@ final class SpeakingViewModel: BaseViewModel {
         scaffoldCounter = 0
         areControlsVisible = true
         scheduleControlsAutoHide()
+        
+        Task {
+            isSpeechAvailable = await speakingUseCase.requestPermission()
+        }
     }
 
     func userDidTapScreen() {
@@ -104,7 +127,59 @@ final class SpeakingViewModel: BaseViewModel {
         }
         cancelHintCooldown()
     }
-
+    
+    func userDidStartRecording() {
+//        AppLogger.app.info("Start recording — sessionEnded=\(isSessionEnded) speechAvailable=\(isSpeechAvailable)")
+        guard !isSessionEnded, isSpeechAvailable else {
+            AppLogger.app.warning("userDidStartRecording: guard failed, recording blocked")
+            return
+        }
+        
+        userDidPressMic()
+        
+        recordingTask?.cancel()
+        liveTranscript = ""
+        isRecording = true
+        
+        recordingTask = Task {
+            do {
+                let stream = try await speakingUseCase.startListening()
+                for await transcript in stream {
+                    guard !Task.isCancelled else { break }
+                    liveTranscript = transcript.text
+                }
+            } catch {
+                AppLogger.app.error("STT start listening failed: \(error.localizedDescription)")
+                isRecording = false
+            }
+        }
+    }
+    
+    func userDidStopRecording() {
+        AppLogger.app.info("Stop recording")
+        guard isRecording else { return }
+        
+        recordingTask?.cancel()
+        recordingTask = nil
+        isRecording = false
+        
+        Task {
+            let audioUrl = await speakingUseCase.stopListening()
+            if let url = audioUrl {
+                collectedAudioURLs.append(url)
+            }
+            
+            let committed = liveTranscript.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !committed.isEmpty else {
+                AppLogger.app.warning("STT: no text detected in this recording")
+                return
+            }
+            AppLogger.app.info("STT committed: \"\(committed)\"")
+            sessionTranscript = sessionTranscript.isEmpty ? committed : sessionTranscript + " " + committed
+            AppLogger.app.info("STT session transcript: \"\(self.sessionTranscript)\"")
+        }
+    }
+    
     func didTapHintBubble() {
         if hintContent == nil {
             requestHint(source: .manual)
@@ -217,6 +292,12 @@ final class SpeakingViewModel: BaseViewModel {
     }
 
     private func endSession() {
+        if isRecording {
+            recordingTask?.cancel()
+            recordingTask = nil
+            isRecording = false
+        }
+        
         isTimerRunning = false
         isSessionEnded = true
         cancelIdleWatcher()

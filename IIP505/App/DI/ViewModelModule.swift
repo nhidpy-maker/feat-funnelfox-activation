@@ -23,7 +23,7 @@ extension Container {
     }
 
     var speakingViewModel: Factory<SpeakingViewModel> {
-        self { SpeakingViewModel() }
+        self { SpeakingViewModel(speakingUseCase: self.speakingUseCase()) }
     }
 
     var scenarioDetailViewModel: ParameterFactory<String, ScenarioDetailViewModel> {

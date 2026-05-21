@@ -22,7 +22,7 @@ extension Container {
 extension Container {
     var speakingUseCase: Factory<any SpeakingUseCase> {
         self {
-            SpeakingUseCaseImpl(speechRecognitionRepo: self.speechRecognitionRepository())
+            SpeakingUseCaseImpl(sttRepo: self.sttRepository(), ttsRepo: self.ttsRepository())
         }
     }
 }

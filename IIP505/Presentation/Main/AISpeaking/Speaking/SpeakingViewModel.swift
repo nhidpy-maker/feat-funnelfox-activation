@@ -345,4 +345,11 @@ final class SpeakingViewModel: BaseViewModel {
         
         AppLogger.app.info("Ended speaking session: \(recordingOutput)")
     }
+    
+    func testTTS() {
+        Task {
+            try? await speakingUseCase.speak("Oh hey — you must be the new dev! I'm Jamie, and I'm really excited to have you on board. Welcome to the madness here; it's a wild ride but a lot of fun. If you need anything or have questions, just shout.")
+        }
+
+    }
 }

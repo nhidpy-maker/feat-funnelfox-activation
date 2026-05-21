@@ -24,9 +24,13 @@ extension Container {
 
 @MainActor
 extension Container {
-    var speechRecognitionRepository: Factory<any SpeechRecognitionRepository> {
+    var sttRepository: Factory<any STTRepository> {
         self {
-            SpeechRecognitionRepositoryImpl(sttService: self.sttService())
+            STTRepositoryImpl(sttService: self.sttService())
         }
+    }
+    
+    var ttsRepository: Factory<any TTSRepository> {
+        self { TTSRepositoryImpl(ttsService: self.ttsService()) }
     }
 }

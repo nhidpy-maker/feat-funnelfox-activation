@@ -8,25 +8,36 @@
 import Foundation
 
 nonisolated final class SpeakingUseCaseImpl: SpeakingUseCase {
-    private let speechRecognitionRepo: any SpeechRecognitionRepository
-    
-    init(speechRecognitionRepo: any SpeechRecognitionRepository) {
-        self.speechRecognitionRepo = speechRecognitionRepo
+    private let sttRepo: any STTRepository
+    private let ttsRepo: any TTSRepository
+
+    init(sttRepo: any STTRepository, ttsRepo: any TTSRepository, )
+    {
+        self.sttRepo = sttRepo
+        self.ttsRepo = ttsRepo
     }
-    
+
     func requestPermission() async -> Bool {
-        await speechRecognitionRepo.requestPermission()
+        await sttRepo.requestPermission()
     }
-    
+
     func startListening() async throws -> AsyncStream<SpeakingTranscript> {
-        try await speechRecognitionRepo.startListening()
+        try await sttRepo.startListening()
     }
-    
+
     func stopListening() async -> URL? {
-        await speechRecognitionRepo.stopListening()
+        await sttRepo.stopListening()
     }
-    
+
     func saveSession(_ result: SpeakingSessionResult) async throws {
-        
+
+    }
+
+    func speak(_ text: String) async throws {
+        try await ttsRepo.speak(text)
+    }
+
+    func stopSpeaking() {
+        ttsRepo.stop()
     }
 }

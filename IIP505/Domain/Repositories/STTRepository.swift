@@ -7,7 +7,7 @@
 
 import Foundation
 
-protocol SpeechRecognitionRepository: Sendable {
+protocol STTRepository: Sendable {
     func requestPermission() async -> Bool
     func startListening() async throws -> AsyncStream<SpeakingTranscript>
     func stopListening() async -> URL?

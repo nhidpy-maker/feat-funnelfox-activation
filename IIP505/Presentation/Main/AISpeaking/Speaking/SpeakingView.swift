@@ -57,7 +57,7 @@ struct SpeakingView: View {
                     text: .constant(viewModel.userDisplayText)
                 )
                 RecordView(
-                    onClick: {},
+                    onClick: { viewModel.testTTS() },
                     onLongPress: { viewModel.userDidStartRecording() },
                     onLongPressRelease: { viewModel.userDidStopRecording() },
                 )

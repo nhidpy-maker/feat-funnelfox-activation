@@ -12,4 +12,6 @@ protocol SpeakingUseCase: Sendable {
     func startListening() async throws -> AsyncStream<SpeakingTranscript>
     func stopListening() async -> URL?
     func saveSession(_ result: SpeakingSessionResult) async throws
+    func speak(_ text: String) async throws
+    func stopSpeaking()
 }

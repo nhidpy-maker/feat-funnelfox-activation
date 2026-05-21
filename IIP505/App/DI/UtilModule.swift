@@ -16,12 +16,16 @@ extension Container {
 
     var sttService: Factory<any STTService> {
         self {
-                        if #available(iOS 26.0, *) {
-                            SpeechAnalyzerService()
-                        } else {
-                            SFSpeechRecognizerService()
-                        }
-//            SFSpeechRecognizerService()
+            if #available(iOS 26.0, *) {
+                SpeechAnalyzerService()
+            } else {
+                SFSpeechRecognizerService()
+            }
+            //            SFSpeechRecognizerService()
         }.singleton
+    }
+    
+    var ttsService: Factory<any TTSService> {
+        self { AVSpeechSynthesizerService() }.singleton
     }
 }

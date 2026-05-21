@@ -5,8 +5,8 @@
 //  Created by MacMini0054 on 11/5/26.
 //
 
-import Foundation
 import FactoryKit
+import Foundation
 import os
 
 enum HintSource: Sendable {
@@ -41,22 +41,22 @@ final class SpeakingViewModel: BaseViewModel {
     private var hintCooldownTask: Task<Void, Never>?
     private var idleWatcherTask: Task<Void, Never>?
     private var controlsAutoHideTask: Task<Void, Never>?
-    
+
     private let speakingUseCase: any SpeakingUseCase
-    
+
     private(set) var liveTranscript: String = ""
     private(set) var sessionTranscript: String = ""
     private(set) var isSpeechAvailable: Bool = false
     private(set) var isRecording: Bool = false
     private var sessionStartTime: Date?
-    private var collectedAudioURLs: [URL] = []
+    private var collectedRecordingOutput: [RecordingOutput] = []
     private var recordingTask: Task<Void, Never>?
     private var lessonId: String = ""
-    
+
     var isHintBubbleVisible: Bool {
-         !isSessionEnded && isTimerVisible && areControlsVisible
-     }
-    
+        !isSessionEnded && isTimerVisible && areControlsVisible
+    }
+
     var userDisplayText: String {
         isRecording ? liveTranscript : sessionTranscript
     }
@@ -73,7 +73,7 @@ final class SpeakingViewModel: BaseViewModel {
         scaffoldCounter = 0
         areControlsVisible = true
         scheduleControlsAutoHide()
-        
+
         Task {
             isSpeechAvailable = await speakingUseCase.requestPermission()
         }
@@ -127,21 +127,25 @@ final class SpeakingViewModel: BaseViewModel {
         }
         cancelHintCooldown()
     }
-    
+
     func userDidStartRecording() {
-        AppLogger.app.info("Start recording — sessionEnded=\(self.isSessionEnded) speechAvailable=\(self.isSpeechAvailable)")
+        AppLogger.app.info(
+            "Start recording — sessionEnded=\(self.isSessionEnded) speechAvailable=\(self.isSpeechAvailable)"
+        )
         guard !isSessionEnded, isSpeechAvailable else {
-            AppLogger.app.warning("userDidStartRecording: guard failed, recording blocked")
+            AppLogger.app.warning(
+                "userDidStartRecording: guard failed, recording blocked"
+            )
             return
         }
-        
+
         userDidPressMic()
-        
+
         stopRecordingTask?.cancel()
         recordingTask?.cancel()
         liveTranscript = ""
         isRecording = true
-        
+
         recordingTask = Task {
             do {
                 let stream = try await speakingUseCase.startListening()
@@ -150,44 +154,54 @@ final class SpeakingViewModel: BaseViewModel {
                     liveTranscript = transcript.text
                 }
             } catch {
-                AppLogger.app.error("STT start listening failed: \(error.localizedDescription)")
+                AppLogger.app.error(
+                    "STT start listening failed: \(error.localizedDescription)"
+                )
                 isRecording = false
             }
         }
     }
-    
+
     private var stopRecordingTask: Task<Void, Never>?
 
     func userDidStopRecording() {
         AppLogger.app.info("Stop recording")
         guard isRecording else { return }
-        
+
         sessionTranscript = ""
         isRecording = false
-        
+
         stopRecordingTask = Task {
             try? await Task.sleep(for: .seconds(1.0))
             guard !Task.isCancelled else { return }
-            
+
             let audioUrl = await speakingUseCase.stopListening()
-            if let url = audioUrl {
-                collectedAudioURLs.append(url)
-            }
-            
+
             _ = await recordingTask?.value
             recordingTask = nil
-            
-            let committed = liveTranscript.trimmingCharacters(in: .whitespacesAndNewlines)
+
+            let committed = liveTranscript.trimmingCharacters(
+                in: .whitespacesAndNewlines
+            )
             guard !committed.isEmpty else {
                 AppLogger.app.warning("STT: no text detected in this recording")
                 return
             }
+
+            let output = RecordingOutput(
+                audioFileUrl: audioUrl,
+                transcript: committed,
+            )
+            collectedRecordingOutput.append(output)
+
             AppLogger.app.info("STT committed: \"\(committed)\"")
             sessionTranscript = committed
-            AppLogger.app.info("STT session transcript: \"\(self.sessionTranscript)\"")
+            AppLogger.app.info(
+                "STT session transcript: \"\(self.sessionTranscript)\", audio: \(audioUrl?.lastPathComponent ?? "nil")"
+            )
         }
     }
-    
+
     func didTapHintBubble() {
         if hintContent == nil {
             requestHint(source: .manual)
@@ -207,7 +221,7 @@ final class SpeakingViewModel: BaseViewModel {
     func confirmExit() {
         endSession()
     }
-    
+
     func requestHint(source: HintSource) {
         guard !isSessionEnded else { return }
 
@@ -305,7 +319,7 @@ final class SpeakingViewModel: BaseViewModel {
             recordingTask = nil
             isRecording = false
         }
-        
+
         isTimerRunning = false
         isSessionEnded = true
         cancelIdleWatcher()
@@ -314,5 +328,21 @@ final class SpeakingViewModel: BaseViewModel {
         hintAutoFadeTask?.cancel()
         hintContent = nil
         currentHintSource = nil
+
+        let recordingOutput = collectedRecordingOutput
+        let duration = 5
+        Task {
+            let fullTranscript = recordingOutput.map(\.transcript).joined(separator: " ")
+            let result = SpeakingSessionResult(
+                sessionId: UUID().uuidString,
+                recordingOutputs: recordingOutput,
+                fullTranscript: fullTranscript,
+                durationSeconds: duration,
+                completedAt: Date()
+            )
+            try? await speakingUseCase.saveSession(result)
+        }
+        
+        AppLogger.app.info("Ended speaking session: \(recordingOutput)")
     }
 }

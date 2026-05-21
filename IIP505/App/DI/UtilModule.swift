@@ -17,7 +17,7 @@ extension Container {
     var sttService: Factory<any STTService> {
         self {
                         if #available(iOS 26.0, *) {
-                            SpeechTranscriberService()
+                            SpeechAnalyzerService()
                         } else {
                             SFSpeechRecognizerService()
                         }

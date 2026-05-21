@@ -9,8 +9,8 @@ import Foundation
 
 nonisolated struct SpeakingSessionResult: Sendable {
     let sessionId: String
+    let recordingOutputs: [RecordingOutput]
     let fullTranscript: String
     let durationSeconds: Int
     let completedAt: Date
-    let audioFileURLs: [URL]
 }

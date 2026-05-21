@@ -39,81 +39,14 @@
                 throw STTError.notAvailable
             }
 
-            let session = AVAudioSession.sharedInstance()
-            do {
-                try session.setCategory(
-                    .playAndRecord,
-                    mode: .spokenAudio,
-                    options: [.defaultToSpeaker, .allowBluetoothHFP]
-                )
-                try session.setActive(true)  // .notifyOthersOnDeactivation is only valid on setActive(false)
-            } catch { throw STTError.audioSessionFailed(error) }
-
-            let request = SFSpeechAudioBufferRecognitionRequest()
-            request.shouldReportPartialResults = true
-            request.requiresOnDeviceRecognition = false
-            self.recognitionRequest = request
-
-            let engine = AVAudioEngine()
-            let hwFormat = engine.inputNode.outputFormat(forBus: 0)
-
-            let fileURL = FileManager.default.temporaryDirectory
-                .appendingPathComponent(UUID().uuidString + ".caf")
-            recordingFileURL = fileURL
-            audioFileWriter = try? AVAudioFile(
-                forWriting: fileURL,
-                settings: hwFormat.settings
-            )
-
-            engine.inputNode.installTap(
-                onBus: 0,
-                bufferSize: 4096,
-                format: hwFormat
-            ) {
-                [weak self] buffer, _ in
-                request.append(buffer)
-                try? self?.audioFileWriter?.write(from: buffer)
-            }
-
-            engine.prepare()
-            do { try engine.start() } catch {
-                engine.inputNode.removeTap(onBus: 0)
-                throw STTError.engineFailed(error)
-            }
-
+            try setupAudioSession()
+            let request = setupRecognitionRequest()
+            let engine = try setupEngine(request: request)
+            
             self.audioEngine = engine
             isRecording = true
-
-            let (stream, cont) = AsyncStream<STTResult>.makeStream()
-
-            let task = recognizer.recognitionTask(with: request) {
-                [weak self] result, error in
-                if let result {
-                    cont.yield(
-                        STTResult(
-                            text: result.bestTranscription.formattedString,
-                            isFinal: result.isFinal
-                        )
-                    )
-                    if result.isFinal { cont.finish() }
-                }
-                if let error {
-                    let nsErr = error as NSError
-                    let isCancelled =
-                        nsErr.domain == "kAFAssistantErrorDomain"
-                        && nsErr.code == 1110
-                    if !isCancelled {
-                        AppLogger.app.error(
-                            "SFSpeechRecognizer error: \(error)"
-                        )
-                    }
-                    cont.finish()
-                    Task { @MainActor [weak self] in self?.isRecording = false }
-                }
-            }
-            self.recognitionTask = task
-
-            return stream
+            
+            return extractResultStream(recognizer: recognizer, request: request)
         }
 
         func stopRecording() async -> URL? {
@@ -135,7 +68,88 @@
                 options: .notifyOthersOnDeactivation
             )
             isRecording = false
-            return savedURL
+            
+            if let cafUrl = savedURL {
+                return await convertToM4A(from: cafUrl)
+            }
+            return nil
         }
-    }
+        
+        private func setupAudioSession() throws {
+            let session = AVAudioSession.sharedInstance()
+            do {
+                try session.setCategory(
+                    .playAndRecord,
+                    mode: .spokenAudio,
+                    options: [.defaultToSpeaker, .allowBluetoothHFP]
+                )
+                try session.setActive(true)
+            } catch {
+                throw STTError.audioSessionFailed(error)
+            }
+        }
+        
+        private func setupRecognitionRequest() -> SFSpeechAudioBufferRecognitionRequest {
+            let request = SFSpeechAudioBufferRecognitionRequest()
+            request.shouldReportPartialResults = true
+            request.requiresOnDeviceRecognition = false
+            self.recognitionRequest = request
+            return request
+        }
+        
+        private func setupEngine(request: SFSpeechAudioBufferRecognitionRequest) throws -> AVAudioEngine {
+            let engine = AVAudioEngine()
+            let hwFormat = engine.inputNode.outputFormat(forBus: 0)
+            
+            let fileUrl = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".caf")
+            recordingFileURL = fileUrl
+            audioFileWriter = try? AVAudioFile(forWriting: fileUrl, settings: hwFormat.settings)
+            
+            engine.inputNode.installTap(onBus: 0, bufferSize: 4096, format: hwFormat) { [weak self] buffer, _ in
+                request.append(buffer)
+                try? self?.audioFileWriter?.write(from: buffer)
+            }
+            
+            engine.prepare()
+            do {
+                try engine.start()
+            } catch {
+                engine.inputNode.removeTap(onBus: 0)
+                throw STTError.engineFailed(error)
+            }
+            
+            return engine
+        }
+        
+        private func extractResultStream(
+            recognizer: SFSpeechRecognizer,
+            request: SFSpeechAudioBufferRecognitionRequest,
+        ) -> AsyncStream<STTResult> {
+            let (stream, cont) = AsyncStream<STTResult>.makeStream()
+            let task = recognizer.recognitionTask(with: request) { [weak self] result, error in
+                if let result {
+                    cont.yield(STTResult(
+                        text: result.bestTranscription.formattedString, isFinal: result.isFinal
+                    ))
+                    if(result.isFinal) { cont.finish() }
+                }
+                if let error {
+                    let nsError = error as NSError
+                    let isCancelled = nsError.domain == "kAFAssistantErrorDomain" && nsError.code == 1110
+                    
+                    if !isCancelled {
+                        AppLogger.app.error("SFSpeechRecognizer error: \(error)")
+                    }
+                    cont.finish()
+                    Task { @MainActor [weak self] in
+                        self?.isRecording = false
+                    }
+                }
+            }
+            
+            self.recognitionTask = task
+            
+            return stream
+        }
+     }
 #endif

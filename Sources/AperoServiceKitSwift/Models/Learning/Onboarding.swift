@@ -1,13 +1,14 @@
 import Foundation
 
-/// CEFR level (A1 → C2).
+/// CEFR level (A0 → C2). `A0` được v2 thêm cho người mới bắt đầu hoàn toàn.
 public enum CEFRLevel: String, Codable, Sendable {
-    case A1, A2, B1, B2, C1, C2
+    case A0, A1, A2, B1, B2, C1, C2
 }
 
 /// Body của `POST /learning/onboarding`.
 ///
-/// `current_cefr` là field bắt buộc; mọi field khác optional theo spec.
+/// API v2 yêu cầu bắt buộc 4 field: `currentCEFR`, `l1Language`, `targetLanguage`.
+/// Các field khác optional theo spec.
 public struct OnboardingRequest: Codable, Sendable, Equatable {
     public let userName: String?
     public let age: Int?
@@ -21,10 +22,13 @@ public struct OnboardingRequest: Codable, Sendable, Equatable {
     public let persona: String?
     public let accent: String?
     public let feedbackStyle: String?
-    public let l1Language: String?
+    public let l1Language: String
+    public let targetLanguage: String
 
     public init(
         currentCEFR: CEFRLevel,
+        l1Language: String,
+        targetLanguage: String,
         userName: String? = nil,
         age: Int? = nil,
         targetCEFR: CEFRLevel? = nil,
@@ -35,8 +39,7 @@ public struct OnboardingRequest: Codable, Sendable, Equatable {
         lessonsPerWeek: Int? = nil,
         persona: String? = nil,
         accent: String? = nil,
-        feedbackStyle: String? = nil,
-        l1Language: String? = nil
+        feedbackStyle: String? = nil
     ) {
         self.userName = userName
         self.age = age
@@ -51,6 +54,7 @@ public struct OnboardingRequest: Codable, Sendable, Equatable {
         self.accent = accent
         self.feedbackStyle = feedbackStyle
         self.l1Language = l1Language
+        self.targetLanguage = targetLanguage
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -67,5 +71,6 @@ public struct OnboardingRequest: Codable, Sendable, Equatable {
         case accent
         case feedbackStyle = "feedback_style"
         case l1Language = "l1_language"
+        case targetLanguage
     }
 }

@@ -1,17 +1,57 @@
 import Foundation
 
-/// Score cho 1 dimension (D1..D6) — return từ `POST /learning/session/:convId/score`.
-public struct DimensionScore: Codable, Sendable, Equatable {
+/// Score cho 1 dimension (D1..D6) — return từ `POST /learning/session/:convId/score` (API v2).
+///
+/// `subScores` chứa các sub-dimensions tuỳ theo D:
+/// - D1: `D1a`, `D1b`, `D1c`
+/// - D2: `D2a`, `D2b`, `D2c`
+/// - D3: `D3a`, `D3b`
+/// - D4: `D4a`, `D4b`
+/// - D5: `D5a`, `D5b`
+/// - D6: `D6a`, `D6b`
+public struct DimensionScore: Sendable, Equatable {
     public let score: Double
-    public let label: String
+    public let subScores: [String: Double]
 
-    public init(score: Double, label: String) {
+    public init(score: Double, subScores: [String: Double]) {
         self.score = score
-        self.label = label
+        self.subScores = subScores
     }
 }
 
-/// Map các dimension D1..D6.
+extension DimensionScore: Codable {
+    private struct DynamicKey: CodingKey {
+        var stringValue: String
+        var intValue: Int? { nil }
+        init(stringValue: String) { self.stringValue = stringValue }
+        init?(intValue: Int) { nil }
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: DynamicKey.self)
+        var score: Double = 0
+        var subs: [String: Double] = [:]
+        for key in c.allKeys {
+            if key.stringValue == "score" {
+                score = try c.decode(Double.self, forKey: key)
+            } else {
+                subs[key.stringValue] = try c.decode(Double.self, forKey: key)
+            }
+        }
+        self.score = score
+        self.subScores = subs
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: DynamicKey.self)
+        try c.encode(score, forKey: DynamicKey(stringValue: "score"))
+        for (k, v) in subScores {
+            try c.encode(v, forKey: DynamicKey(stringValue: k))
+        }
+    }
+}
+
+/// Map 6 dimensions D1..D6.
 public struct DimensionScoreMap: Codable, Sendable, Equatable {
     public let d1: DimensionScore
     public let d2: DimensionScore
@@ -31,58 +71,76 @@ public struct DimensionScoreMap: Codable, Sendable, Equatable {
     }
 }
 
-/// Scores top-level (chỉ có `L_score` ở phiên bản hiện tại).
-public struct LessonScoreScalars: Codable, Sendable, Equatable {
+/// Score summary của lesson (V/P/M/LScore — API v2).
+public struct LessonScoreSummary: Codable, Sendable, Equatable {
+    public let vScore: Int
+    public let pScore: Int
+    public let mScore: Int
     public let lScore: Int
 
-    public init(lScore: Int) {
+    public init(vScore: Int, pScore: Int, mScore: Int, lScore: Int) {
+        self.vScore = vScore
+        self.pScore = pScore
+        self.mScore = mScore
         self.lScore = lScore
     }
 
     private enum CodingKeys: String, CodingKey {
-        case lScore = "L_score"
+        case vScore = "VScore"
+        case pScore = "PScore"
+        case mScore = "MScore"
+        case lScore = "LScore"
     }
 }
 
-/// Response `POST /learning/session/:convId/score`.
-/// SDK trả nguyên block `lesson_score` (server bao trong `data.lesson_score`).
+/// Response `POST /learning/session/:convId/score` (API v2 — HTTP 201).
+///
+/// SDK trả nguyên block `lessonScore` (server bao trong `data.lessonScore`).
 public struct LessonScore: Codable, Sendable, Equatable {
-    public let scores: LessonScoreScalars
+    public let lessonId: String
+    public let scores: LessonScoreSummary
     public let dims: DimensionScoreMap
     public let vocabScores: [String: Double]
     public let phraseScores: [String: Double]
     public let missionScores: [String: Double]
+    public let weakestDim: String?
     public let weakestSubDim: String?
     public let summary: [String]
     public let topTip: String?
 
     public init(
-        scores: LessonScoreScalars,
+        lessonId: String,
+        scores: LessonScoreSummary,
         dims: DimensionScoreMap,
         vocabScores: [String: Double],
         phraseScores: [String: Double],
         missionScores: [String: Double],
+        weakestDim: String?,
         weakestSubDim: String?,
         summary: [String],
         topTip: String?
     ) {
+        self.lessonId = lessonId
         self.scores = scores
         self.dims = dims
         self.vocabScores = vocabScores
         self.phraseScores = phraseScores
         self.missionScores = missionScores
+        self.weakestDim = weakestDim
         self.weakestSubDim = weakestSubDim
         self.summary = summary
         self.topTip = topTip
     }
 
     private enum CodingKeys: String, CodingKey {
+        case lessonId
         case scores
         case dims
-        case vocabScores = "vocab_scores"
-        case phraseScores = "phrase_scores"
-        case missionScores = "mission_scores"
-        case weakestSubDim = "weakest_sub_dim"
+        case vocabScores
+        case phraseScores
+        case missionScores
+        case weakestDim
+        case weakestSubDim
         case summary
         case topTip = "toptip"
     }

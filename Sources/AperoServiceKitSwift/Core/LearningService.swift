@@ -3,6 +3,24 @@ import Foundation
 import Combine
 #endif
 
+/// Page wrapper cho `GET /learning/lessons` (API v2).
+///
+/// Server bao `data: { data: [Lesson], total, page, limit }`. SDK expose
+/// nguyên block để caller có thể biết tổng số lesson và cursor pagination.
+public struct PaginatedLessons: Codable, Sendable, Equatable {
+    public let data: [Lesson]
+    public let total: Int
+    public let page: Int
+    public let limit: Int
+
+    public init(data: [Lesson], total: Int, page: Int, limit: Int) {
+        self.data = data
+        self.total = total
+        self.page = page
+        self.limit = limit
+    }
+}
+
 /// Service phụ trách `/learning/*` + `/conversations` endpoints (cả non-stream + SSE).
 public final class LearningService: @unchecked Sendable {
 
@@ -100,21 +118,36 @@ public final class LearningService: @unchecked Sendable {
 
     // MARK: - Onboarding + lessons
 
-    /// `POST /learning/onboarding`. Response `data: null` — chỉ assert success.
-    public func onboarding(_ request: OnboardingRequest) async throws {
+    /// `POST /learning/onboarding` (API v2).
+    ///
+    /// Response trả full learning path do AI engine sinh ra (user profile, lessons,
+    /// checkpoints, `first3Details` với vocab/phrases/missions cho 3 lesson đầu).
+    public func onboarding(_ request: OnboardingRequest) async throws -> OnboardingResponse {
         let body = try encodeBody(request)
         let endpoint = Endpoint(path: "learning/onboarding", method: .post, body: body)
-        _ = try await http.sendRaw(endpoint)
+        return try await http.sendUnwrapped(endpoint, decode: OnboardingResponse.self)
     }
 
-    /// `GET /learning/lessons`.
-    public func listLessons() async throws -> [Lesson] {
-        let endpoint = Endpoint(path: "learning/lessons", method: .get)
-        let paginated: PaginatedData<Lesson> = try await http.sendUnwrapped(endpoint, decode: PaginatedData<Lesson>.self)
-        return paginated.data
+    /// `GET /learning/lessons?page=&limit=` (API v2, paginated).
+    ///
+    /// Trả full block `{ data, total, page, limit }` — caller dùng `total` để biết
+    /// đã đến cuối list chưa.
+    public func listLessons(page: Int = 1, limit: Int = 10) async throws -> PaginatedLessons {
+        let endpoint = Endpoint(
+            path: "learning/lessons",
+            method: .get,
+            queryItems: [
+                URLQueryItem(name: "page", value: String(page)),
+                URLQueryItem(name: "limit", value: String(limit))
+            ]
+        )
+        return try await http.sendUnwrapped(endpoint, decode: PaginatedLessons.self)
     }
 
     /// `GET /learning/lessons/:id`.
+    ///
+    /// Lưu ý flow v2: trước khi `streamSession` kết thúc, `questions` rỗng;
+    /// sau khi SSE phát `stream_end` với `isFinished: true`, gọi lại sẽ thấy `questions` populate.
     public func lessonDetail(id: String) async throws -> LessonDetail {
         let endpoint = Endpoint(path: "learning/lessons/\(id)", method: .get)
         return try await http.sendUnwrapped(endpoint, decode: LessonDetail.self)
@@ -126,21 +159,87 @@ public final class LearningService: @unchecked Sendable {
         return try await http.sendUnwrapped(endpoint, decode: [LessonScoreHistoryItem].self)
     }
 
+    /// `GET /learning/current-lesson` (API v2).
+    ///
+    /// Trả lesson user đang/sắp học (cho nút "Continue" trên home screen).
+    /// Nil khi onboarding chưa hoàn thành.
+    public func currentLesson() async throws -> Lesson? {
+        let endpoint = Endpoint(path: "learning/current-lesson", method: .get)
+        let wrapped: CurrentLessonResponse = try await http.sendUnwrapped(
+            endpoint, decode: CurrentLessonResponse.self
+        )
+        return wrapped.lesson
+    }
+
+    /// `GET /learning/lesson-stats` (API v2 — đổi tên từ `/learning/progress` v1).
+    public func lessonStats() async throws -> LessonStats {
+        let endpoint = Endpoint(path: "learning/lesson-stats", method: .get)
+        return try await http.sendUnwrapped(endpoint, decode: LessonStats.self)
+    }
+
+    /// `GET /learning/dashboard?days=&period=` (API v2).
+    ///
+    /// Home screen data: trạng thái học, quality score chart, learning time chart,
+    /// overall language profile.
+    public func dashboard(
+        days: Int = 7,
+        period: DashboardPeriod = .week
+    ) async throws -> Dashboard {
+        let endpoint = Endpoint(
+            path: "learning/dashboard",
+            method: .get,
+            queryItems: [
+                URLQueryItem(name: "days", value: String(days)),
+                URLQueryItem(name: "period", value: period.rawValue)
+            ]
+        )
+        return try await http.sendUnwrapped(endpoint, decode: Dashboard.self)
+    }
+
     // MARK: - Conversation
 
-    /// `POST /conversations` — tạo 1 conversation gắn với lesson, trả `conversationId`.
-    public func createConversation(lessonId: String) async throws -> String {
+    /// `POST /conversations` — tạo 1 conversation gắn với lesson.
+    ///
+    /// HTTP 201. Trả nguyên `CreateConversationResponse` để caller có thêm metadata
+    /// (`title`, `providerThreadId`, ...). Dùng `.id` làm `conversationId` cho session/quiz/score.
+    public func createConversation(lessonId: String) async throws -> CreateConversationResponse {
         let body = try encodeBody(CreateConversationRequest(lessonId: lessonId))
         let endpoint = Endpoint(path: "conversations", method: .post, body: body)
-        let resp: CreateConversationResponse = try await http.sendUnwrapped(
-            endpoint, decode: CreateConversationResponse.self
-        )
-        return resp.id
+        return try await http.sendUnwrapped(endpoint, decode: CreateConversationResponse.self)
     }
 
     // MARK: - Quiz + scoring
 
+    /// `GET /learning/session/:convId/quizzes` (API v2).
+    ///
+    /// Trả list quiz LLM đã chọn cho conversation (= `selectedQuizIds` từ SSE).
+    /// Item shape khớp với `LessonDetail.questions[]`.
+    public func quizList(conversationId: String) async throws -> [Question] {
+        let endpoint = Endpoint(
+            path: "learning/session/\(conversationId)/quizzes",
+            method: .get
+        )
+        return try await http.sendUnwrapped(endpoint, decode: [Question].self)
+    }
+
+    /// `GET /learning/session/:convId/quizzes/:quizId` (API v2).
+    ///
+    /// **Lưu ý**: gọi method này lần đầu sẽ **start per-quiz timer server-side**.
+    /// Sau đó `quizEval` cho `quizId` này có thể fail 408 (`ERR105`) nếu hết giờ.
+    public func quizDetail(
+        conversationId: String,
+        quizId: String
+    ) async throws -> Question {
+        let endpoint = Endpoint(
+            path: "learning/session/\(conversationId)/quizzes/\(quizId)",
+            method: .get
+        )
+        return try await http.sendUnwrapped(endpoint, decode: Question.self)
+    }
+
     /// `POST /learning/session/:convId/quiz-eval`.
+    ///
+    /// Khi response `allQuizCompleted == true`, gọi `scoreLesson(...)` để finalize.
     public func quizEval(
         conversationId: String,
         request: QuizEvalRequest
@@ -153,7 +252,7 @@ public final class LearningService: @unchecked Sendable {
         return try await http.sendUnwrapped(endpoint, decode: QuizEvalResponse.self)
     }
 
-    /// `POST /learning/session/:convId/score` — finalize lesson; unlock lesson kế.
+    /// `POST /learning/session/:convId/score` (HTTP 201) — finalize lesson; unlock lesson kế.
     public func scoreLesson(conversationId: String) async throws -> LessonScore {
         let endpoint = Endpoint(
             path: "learning/session/\(conversationId)/score",
@@ -163,54 +262,6 @@ public final class LearningService: @unchecked Sendable {
             endpoint, decode: ScoreLessonResponse.self
         )
         return wrapped.lessonScore
-    }
-
-    /// `POST /learning/session/overall` — refresh overall profile (mỗi 3 lessons).
-    public func scoreOverall() async throws -> OverallProfile {
-        let endpoint = Endpoint(path: "learning/session/overall", method: .post)
-        let wrapped: OverallProfileResponse = try await http.sendUnwrapped(
-            endpoint, decode: OverallProfileResponse.self
-        )
-        return wrapped.overallProfile
-    }
-
-    /// `POST /learning/session/:convId/timeout`.
-    public func sessionTimeout(
-        conversationId: String,
-        type: TimeoutType
-    ) async throws -> TimeoutResponse {
-        let body = try encodeBody(TimeoutRequest(type: type))
-        let endpoint = Endpoint(
-            path: "learning/session/\(conversationId)/timeout",
-            method: .post, body: body
-        )
-        return try await http.sendUnwrapped(endpoint, decode: TimeoutResponse.self)
-    }
-
-    // MARK: - Progress
-
-    /// `GET /learning/progress`.
-    public func progress() async throws -> Progress {
-        let endpoint = Endpoint(path: "learning/progress", method: .get)
-        return try await http.sendUnwrapped(endpoint, decode: Progress.self)
-    }
-
-    /// `GET /learning/rolling-score?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD`.
-    /// Caller truyền `Date` — service format ISO date (YYYY-MM-DD, UTC).
-    public func rollingScore(startDate: Date, endDate: Date) async throws -> RollingScore {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        formatter.timeZone = TimeZone(identifier: "UTC")
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        let endpoint = Endpoint(
-            path: "learning/rolling-score",
-            method: .get,
-            queryItems: [
-                URLQueryItem(name: "startDate", value: formatter.string(from: startDate)),
-                URLQueryItem(name: "endDate", value: formatter.string(from: endDate))
-            ]
-        )
-        return try await http.sendUnwrapped(endpoint, decode: RollingScore.self)
     }
 
     // MARK: - Internal wrappers
@@ -223,24 +274,8 @@ public final class LearningService: @unchecked Sendable {
         }
     }
 
-    /// Wrapper phân trang: `{ data: [T], total, page, limit }`.
-    /// Server trả `data` là object này thay vì array thẳng.
-    private struct PaginatedData<T: Decodable>: Decodable {
-        let data: [T]
-        let total: Int
-        let page: Int
-        let limit: Int
-    }
-
-    /// Server bao `data` ngoài `lesson_score`.
+    /// Server bao `data` ngoài `lessonScore` (API v2 — đổi tên từ `lesson_score` v1).
     private struct ScoreLessonResponse: Decodable {
         let lessonScore: LessonScore
-        private enum CodingKeys: String, CodingKey { case lessonScore = "lesson_score" }
-    }
-
-    /// Server bao `data` ngoài `overall_profile`.
-    private struct OverallProfileResponse: Decodable {
-        let overallProfile: OverallProfile
-        private enum CodingKeys: String, CodingKey { case overallProfile = "overall_profile" }
     }
 }

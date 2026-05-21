@@ -13,11 +13,21 @@ public struct Mission: Codable, Sendable, Equatable {
     public let id: String
     public let title: String
     public let intro: String?
+    public let introAudioUrl: String?
+    public let order: Int?
 
-    public init(id: String, title: String, intro: String?) {
+    public init(
+        id: String,
+        title: String,
+        intro: String?,
+        introAudioUrl: String? = nil,
+        order: Int? = nil
+    ) {
         self.id = id
         self.title = title
         self.intro = intro
+        self.introAudioUrl = introAudioUrl
+        self.order = order
     }
 }
 

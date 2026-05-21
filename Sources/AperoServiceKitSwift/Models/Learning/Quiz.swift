@@ -32,7 +32,7 @@ extension UserAnswer: Codable {
     }
 }
 
-/// Body `POST /learning/session/:convId/quiz-eval`.
+/// Body `POST /learning/session/:convId/quiz-eval` (API v2, camelCase keys).
 public struct QuizEvalRequest: Codable, Sendable, Equatable {
     public let quizId: String
     public let userAnswer: UserAnswer
@@ -41,58 +41,35 @@ public struct QuizEvalRequest: Codable, Sendable, Equatable {
         self.quizId = quizId
         self.userAnswer = userAnswer
     }
-
-    private enum CodingKeys: String, CodingKey {
-        case quizId = "quiz_id"
-        case userAnswer = "user_answer"
-    }
 }
 
-/// Response `POST /learning/session/:convId/quiz-eval`.
+/// Response `POST /learning/session/:convId/quiz-eval` (API v2).
+///
+/// Khi `allQuizCompleted == true`, caller nên gọi `POST /score` để finalize lesson.
 public struct QuizEvalResponse: Codable, Sendable, Equatable {
     public let quizId: String
     public let quizType: QuizType
     public let score: Double
     public let feedback: String?
+    public let quizCompleted: Int
+    public let quizTotal: Int
+    public let allQuizCompleted: Bool
 
-    public init(quizId: String, quizType: QuizType, score: Double, feedback: String?) {
+    public init(
+        quizId: String,
+        quizType: QuizType,
+        score: Double,
+        feedback: String?,
+        quizCompleted: Int,
+        quizTotal: Int,
+        allQuizCompleted: Bool
+    ) {
         self.quizId = quizId
         self.quizType = quizType
         self.score = score
         self.feedback = feedback
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case quizId = "quiz_id"
-        case quizType = "quiz_type"
-        case score
-        case feedback
-    }
-}
-
-/// Loại timeout (gửi cho `POST /learning/session/:convId/timeout`).
-public enum TimeoutType: String, Codable, Sendable {
-    case lesson, quiz
-}
-
-/// Body `POST /learning/session/:convId/timeout`.
-public struct TimeoutRequest: Codable, Sendable, Equatable {
-    public let type: TimeoutType
-
-    public init(type: TimeoutType) {
-        self.type = type
-    }
-}
-
-/// Response `POST /learning/session/:convId/timeout`.
-public struct TimeoutResponse: Codable, Sendable, Equatable {
-    public let selectedQuizIds: [String]
-
-    public init(selectedQuizIds: [String]) {
-        self.selectedQuizIds = selectedQuizIds
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case selectedQuizIds = "selected_quiz_ids"
+        self.quizCompleted = quizCompleted
+        self.quizTotal = quizTotal
+        self.allQuizCompleted = allQuizCompleted
     }
 }

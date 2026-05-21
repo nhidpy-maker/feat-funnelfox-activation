@@ -85,36 +85,47 @@ final class ServiceTests: XCTestCase {
         }
     }
 
-    // MARK: - LearningService
+    // MARK: - LearningService: listLessons (paginated)
 
-    func testListLessons() async throws {
+    func testListLessonsPaginated() async throws {
+        var capturedURL: URL?
         MockURLProtocol.responder = { req in
+            capturedURL = req.url
             XCTAssertEqual(req.url?.path, "/v1/learning/lessons")
             XCTAssertEqual(req.httpMethod, "GET")
             let body = #"""
-            {"statusCode":200,"data":[
-              {"id":"l1","lessonRef":"lesson.001","missions":[],"status":"AVAILABLE",
-               "unlockedAt":"2026-01-01T00:00:00.000Z","completedAt":null,"lastScore":null,
-               "scenario":{"id":"s1","title":"T","description":null,"backgroundImg":null},
-               "context":{"id":"c1","name":"Ctx"},
-               "topic":{"id":"t1","name":"Tpc"}}
-            ]}
+            {"statusCode":200,"data":{
+              "data":[
+                {"id":"l1","lessonRef":"lesson.001","missions":[],"status":"AVAILABLE",
+                 "unlockedAt":"2026-01-01T00:00:00.000Z","completedAt":null,"lastScore":null,
+                 "scenario":{"id":"s1","title":"T","description":null,"backgroundImg":null},
+                 "context":{"id":"c1","name":"Ctx"},"topic":{"id":"t1","name":"Tpc"}}
+              ],
+              "total":1,"page":2,"limit":5
+            }}
             """#
             let resp = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
             return (resp, Data(body.utf8))
         }
         let learning = LearningService(http: makeHTTP())
-        let lessons = try await learning.listLessons()
-        XCTAssertEqual(lessons.count, 1)
-        XCTAssertEqual(lessons.first?.status, .available)
+        let page = try await learning.listLessons(page: 2, limit: 5)
+        XCTAssertEqual(page.data.count, 1)
+        XCTAssertEqual(page.total, 1)
+        XCTAssertEqual(page.page, 2)
+        XCTAssertEqual(page.limit, 5)
+        XCTAssertEqual(page.data.first?.status, .available)
+        let q = capturedURL?.query ?? ""
+        XCTAssertTrue(q.contains("page=2"))
+        XCTAssertTrue(q.contains("limit=5"))
     }
 
-    func testCreateConversationReturnsId() async throws {
+    // MARK: - LearningService: createConversation (HTTP 201, extended response)
+
+    func testCreateConversationReturnsExtendedResponse() async throws {
         var capturedBody: Data?
         MockURLProtocol.responder = { req in
             XCTAssertEqual(req.url?.path, "/v1/conversations")
             XCTAssertEqual(req.httpMethod, "POST")
-            // URLProtocol mock có thể không expose httpBodyStream — đọc qua httpBody nếu có
             capturedBody = req.httpBody ?? req.httpBodyStream.flatMap { stream -> Data? in
                 stream.open()
                 defer { stream.close() }
@@ -128,72 +139,57 @@ final class ServiceTests: XCTestCase {
                 return data
             }
             let body = #"""
-            {"statusCode":200,"data":{"id":"conv-abc"}}
+            {"statusCode":201,"data":{
+              "id":"conv-abc","title":"Lesson session","lessonId":"l1",
+              "providerThreadId":"thread_xyz","userId":"u1",
+              "createdAt":"2026-05-19T10:00:00.000Z","updatedAt":"2026-05-19T10:00:00.000Z"
+            }}
             """#
-            let resp = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            let resp = HTTPURLResponse(url: req.url!, statusCode: 201, httpVersion: nil, headerFields: nil)!
             return (resp, Data(body.utf8))
         }
         let learning = LearningService(http: makeHTTP())
-        let convId = try await learning.createConversation(lessonId: "l1")
-        XCTAssertEqual(convId, "conv-abc")
+        let conv = try await learning.createConversation(lessonId: "l1")
+        XCTAssertEqual(conv.id, "conv-abc")
+        XCTAssertEqual(conv.title, "Lesson session")
+        XCTAssertEqual(conv.providerThreadId, "thread_xyz")
         if let body = capturedBody {
             let json = try? JSONSerialization.jsonObject(with: body) as? [String: Any]
             XCTAssertEqual(json?["lessonId"] as? String, "l1")
         }
     }
 
-    func testScoreLessonUnwrapsNested() async throws {
+    // MARK: - LearningService: scoreLesson (API v2 shape)
+
+    func testScoreLessonUnwrapsLessonScore() async throws {
         MockURLProtocol.responder = { req in
             XCTAssertEqual(req.url?.path, "/v1/learning/session/conv-1/score")
             let body = #"""
-            {"statusCode":200,"data":{"lesson_score":{
-              "scores":{"L_score":82},
+            {"statusCode":201,"data":{"lessonScore":{
+              "lessonId":"lesson.008",
+              "scores":{"VScore":20,"PScore":0,"MScore":0,"LScore":5},
               "dims":{
-                "D1":{"score":0.85,"label":"Pron"},"D2":{"score":0.78,"label":"Flu"},
-                "D3":{"score":0.9,"label":"Gra"},"D4":{"score":0.8,"label":"Vocab"},
-                "D5":{"score":0.75,"label":"Task"},"D6":{"score":0.88,"label":"Reg"}
+                "D1":{"D1a":0,"D1b":0,"D1c":0,"score":0},
+                "D2":{"D2a":100,"D2b":100,"D2c":100,"score":100},
+                "D3":{"D3a":100,"D3b":90,"score":95},
+                "D4":{"D4a":90,"D4b":100,"score":95},
+                "D5":{"D5a":0,"D5b":25,"score":12.5},
+                "D6":{"D6a":100,"D6b":100,"score":100}
               },
-              "vocab_scores":{},"phrase_scores":{},"mission_scores":{},
-              "weakest_sub_dim":null,"summary":[],"toptip":null
+              "vocabScores":{},"phraseScores":{},"missionScores":{},
+              "weakestDim":"D5","weakestSubDim":"D5a","summary":[],"toptip":null
             }}}
             """#
-            let resp = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            let resp = HTTPURLResponse(url: req.url!, statusCode: 201, httpVersion: nil, headerFields: nil)!
             return (resp, Data(body.utf8))
         }
         let learning = LearningService(http: makeHTTP())
         let score = try await learning.scoreLesson(conversationId: "conv-1")
-        XCTAssertEqual(score.scores.lScore, 82)
-    }
-
-    func testRollingScoreFormatsDateQuery() async throws {
-        var capturedURL: URL?
-        MockURLProtocol.responder = { req in
-            capturedURL = req.url
-            let body = #"""
-            {"statusCode":200,"data":{
-              "computedAt":"2026-01-01T00:00:00.000Z","sessionCount":5,
-              "overallScore":82,
-              "d1PronunciationScore":85,"d2FluencyScore":78,"d3GrammarScore":90,
-              "d4VocabularyScore":81,"d5TaskScore":77,"d6RegisterScore":87,
-              "d1PronunciationFocus":null,"d2FluencyFocus":null,"d3GrammarFocus":null,
-              "d4VocabularyFocus":null,"d5TaskFocus":null,"d6RegisterFocus":null
-            }}
-            """#
-            let resp = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
-            return (resp, Data(body.utf8))
-        }
-        let learning = LearningService(http: makeHTTP())
-        let cal = Calendar(identifier: .gregorian)
-        var comps = DateComponents()
-        comps.year = 2026; comps.month = 5; comps.day = 1
-        comps.timeZone = TimeZone(identifier: "UTC")
-        let start = cal.date(from: comps)!
-        comps.day = 18
-        let end = cal.date(from: comps)!
-        _ = try await learning.rollingScore(startDate: start, endDate: end)
-        let q = capturedURL?.query ?? ""
-        XCTAssertTrue(q.contains("startDate=2026-05-01"))
-        XCTAssertTrue(q.contains("endDate=2026-05-18"))
+        XCTAssertEqual(score.lessonId, "lesson.008")
+        XCTAssertEqual(score.scores.lScore, 5)
+        XCTAssertEqual(score.scores.vScore, 20)
+        XCTAssertEqual(score.dims.d3.score, 95)
+        XCTAssertEqual(score.weakestDim, "D5")
     }
 
     // MARK: - UploadService
@@ -257,43 +253,87 @@ final class ServiceTests: XCTestCase {
         XCTAssertEqual(capturedMethod, "POST")
     }
 
-    // MARK: - LearningService: onboarding
+    // MARK: - LearningService: onboarding (API v2 trả full path)
 
-    func testOnboardingAssertsSuccess() async throws {
+    func testOnboardingReturnsLearningPath() async throws {
         var capturedBody: Data?
         MockURLProtocol.responder = { req in
             XCTAssertEqual(req.url?.path, "/v1/learning/onboarding")
             XCTAssertEqual(req.httpMethod, "POST")
             capturedBody = req.httpBody
-            let body = #"{"statusCode":200,"data":null}"#
+            let body = #"""
+            {"statusCode":200,"data":{
+              "user":{"name":"Minh","currentCefr":"B1","targetCefr":"C1",
+                "goal":"Interview prep","deadline":"2 months","deadlineWeeks":9,
+                "l1Language":"vi","targetLanguage":"en","studyDaysPerWeek":5,"lwRequired":3},
+              "totalLessonsToTarget":30,"totalLessonsJourney":150,
+              "lwRequired":3,"lessonsPerDay":1,
+              "selectedContexts":["Work"],"pace":"normal",
+              "levelDistribution":{"B1":11,"B2":10,"C1":9},
+              "lessons":[{"order":1,"lessonRef":"lesson.003","lessonId":"abc",
+                "level":"B1","phase":"Warm-up","context":"Work","topic":"HR",
+                "scenarioTitle":"HR screen","backgroundScenario":null}],
+              "checkpoints":[{"atLesson":1,"type":"phase_start","message":"Kickoff"}],
+              "first3Details":[{
+                "order":1,"lessonRef":"lesson.003","setup":"You are HR.",
+                "level":"B1","scenarioTitle":"HR screen","scenarioDescription":"Today...",
+                "timeTalk":420,"timeQuiz":210,
+                "contextName":"Work","topicName":"HR","introLesson":"Hi Minh!",
+                "missions":[{"missionRef":"m.003","title":"Describe","intro":null,"order":1}],
+                "vocabularies":[{"vocabRef":"v.003","vocabularyDisplay":"experience",
+                  "wordType":"noun","definitionTarget":"knowledge","phonetic":"/ɪkˈspɪəriəns/",
+                  "definitionNative":"kinh nghiệm","audioUrl":null}],
+                "phrases":[{"phraseRef":"p.003","text":"I have experience.",
+                  "meaningTarget":"share","meaningNative":"Tôi có kinh nghiệm.",
+                  "context":null,"phraseAudio":null}]
+              }]
+            }}
+            """#
             let resp = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
             return (resp, Data(body.utf8))
         }
-        let learning = LearningService(http: makeHTTP(tokenStore: TokenStore(accessToken: "a1", refreshToken: "r1")))
-        try await learning.onboarding(.init(currentCEFR: .A1, userName: "Minh"))
+        let learning = LearningService(
+            http: makeHTTP(tokenStore: TokenStore(accessToken: "a1", refreshToken: "r1"))
+        )
+        let path = try await learning.onboarding(
+            .init(currentCEFR: .A1, l1Language: "vi", targetLanguage: "en", userName: "Minh")
+        )
+        XCTAssertEqual(path.user.name, "Minh")
+        XCTAssertEqual(path.user.targetLanguage, "en")
+        XCTAssertEqual(path.totalLessonsToTarget, 30)
+        XCTAssertEqual(path.lessons.count, 1)
+        XCTAssertEqual(path.lessons[0].lessonRef, "lesson.003")
+        XCTAssertEqual(path.checkpoints.first?.type, "phase_start")
+        XCTAssertEqual(path.first3Details.first?.vocabularies.first?.vocabularyDisplay, "experience")
+        XCTAssertEqual(path.first3Details.first?.phrases.first?.text, "I have experience.")
         if let body = capturedBody {
             let json = try? JSONSerialization.jsonObject(with: body) as? [String: Any]
             XCTAssertEqual(json?["user_name"] as? String, "Minh")
             XCTAssertEqual(json?["current_cefr"] as? String, "A1")
+            XCTAssertEqual(json?["l1_language"] as? String, "vi")
+            XCTAssertEqual(json?["targetLanguage"] as? String, "en")
         }
     }
 
-    // MARK: - LearningService: lessonDetail
+    // MARK: - LearningService: lessonDetail (API v2 — camelCase keys)
 
     func testLessonDetail() async throws {
         MockURLProtocol.responder = { req in
             XCTAssertEqual(req.url?.path, "/v1/learning/lessons/lesson-001")
             let body = #"""
             {"statusCode":200,"data":{
-              "id":"lesson-001","lesson_ref":"lesson.001","intro":"Welcome","time_talk":300,"time_quiz":120,
-              "scenario":{"id":"s1","title":"Cafe","description":"Order coffee","background_img":null},
+              "id":"lesson-001","lessonRef":"lesson.001","intro":"Welcome",
+              "introAudioUrl":"https://cdn.example/intro.mp3",
+              "timeTalk":300,"timeQuiz":120,
+              "scenario":{"id":"s1","title":"Cafe","description":"Order coffee","backgroundImg":null},
               "level":{"code":"A1","label":"Beginner"},
-              "missions":[{"id":"m1","title":"Greet","intro":"Say hi"}],
-              "vocabulary":[{"id":"v1","vocabulary_display":"Hello","word_type":"interjection","definition_target":null,"phonetic":"/həˈloʊ/","order":1}],
-              "phrases":[{"id":"p1","text":"Good morning","audio_url":null,"order":1}],
+              "missions":[{"id":"m1","title":"Greet","intro":"Say hi","introAudioUrl":null,"order":1}],
+              "vocabulary":[{"id":"v1","vocabularyDisplay":"Hello","wordType":"interjection",
+                "definitionTarget":null,"phonetic":"/həˈloʊ/","audioUrl":"https://cdn/h.mp3","order":1}],
+              "phrases":[{"id":"p1","text":"Good morning","audioUrl":null,"order":1}],
               "questions":[{
-                "id":"q1","type":"MCQ","order":1,"prompt":"Choose greeting","quiz_time":10,
-                "payload":{"options":["Hello","Bye","Thanks","Sorry"],"correct_index":0}
+                "id":"quiz.001","type":"MCQ","order":1,"prompt":"Choose greeting","quizTime":10,
+                "payload":{"options":["Hello","Bye","Thanks","Sorry"],"correctIndex":0}
               }]
             }}
             """#
@@ -304,9 +344,11 @@ final class ServiceTests: XCTestCase {
         let detail = try await learning.lessonDetail(id: "lesson-001")
         XCTAssertEqual(detail.id, "lesson-001")
         XCTAssertEqual(detail.intro, "Welcome")
+        XCTAssertEqual(detail.introAudioUrl, "https://cdn.example/intro.mp3")
         XCTAssertEqual(detail.level.code, "A1")
         XCTAssertEqual(detail.vocabulary.count, 1)
         XCTAssertEqual(detail.vocabulary[0].vocabularyDisplay, "Hello")
+        XCTAssertEqual(detail.vocabulary[0].audioUrl, "https://cdn/h.mp3")
         XCTAssertEqual(detail.questions.count, 1)
         guard case .mcq(let options, let correctIndex) = detail.questions[0].payload else {
             XCTFail("Expected MCQ payload")
@@ -340,7 +382,7 @@ final class ServiceTests: XCTestCase {
         XCTAssertEqual(history[0].topTip, "Practice more")
     }
 
-    // MARK: - LearningService: quizEval
+    // MARK: - LearningService: quizEval (API v2 camelCase + new fields)
 
     func testQuizEvalWithMCQAnswer() async throws {
         var capturedBody: Data?
@@ -350,7 +392,8 @@ final class ServiceTests: XCTestCase {
             capturedBody = req.httpBody
             let body = #"""
             {"statusCode":200,"data":{
-              "quiz_id":"q1","quiz_type":"MCQ","score":1.0,"feedback":"Correct!"
+              "quizId":"quiz.001","quizType":"MCQ","score":1.0,"feedback":"Correct!",
+              "quizCompleted":1,"quizTotal":3,"allQuizCompleted":false
             }}
             """#
             let resp = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
@@ -359,16 +402,19 @@ final class ServiceTests: XCTestCase {
         let learning = LearningService(http: makeHTTP(tokenStore: TokenStore(accessToken: "a1", refreshToken: "r1")))
         let resp = try await learning.quizEval(
             conversationId: "conv-1",
-            request: QuizEvalRequest(quizId: "q1", userAnswer: .index(0))
+            request: QuizEvalRequest(quizId: "quiz.001", userAnswer: .index(0))
         )
-        XCTAssertEqual(resp.quizId, "q1")
+        XCTAssertEqual(resp.quizId, "quiz.001")
         XCTAssertEqual(resp.quizType, .mcq)
         XCTAssertEqual(resp.score, 1.0)
         XCTAssertEqual(resp.feedback, "Correct!")
+        XCTAssertEqual(resp.quizCompleted, 1)
+        XCTAssertEqual(resp.quizTotal, 3)
+        XCTAssertFalse(resp.allQuizCompleted)
         if let body = capturedBody {
             let json = try? JSONSerialization.jsonObject(with: body) as? [String: Any]
-            XCTAssertEqual(json?["quiz_id"] as? String, "q1")
-            XCTAssertEqual(json?["user_answer"] as? Int, 0)
+            XCTAssertEqual(json?["quizId"] as? String, "quiz.001")
+            XCTAssertEqual(json?["userAnswer"] as? Int, 0)
         }
     }
 
@@ -378,7 +424,8 @@ final class ServiceTests: XCTestCase {
             capturedBody = req.httpBody
             let body = #"""
             {"statusCode":200,"data":{
-              "quiz_id":"q2","quiz_type":"READ_ALOUD","score":0.85,"feedback":null
+              "quizId":"quiz.002","quizType":"READ_ALOUD","score":0.85,"feedback":null,
+              "quizCompleted":2,"quizTotal":3,"allQuizCompleted":false
             }}
             """#
             let resp = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
@@ -387,43 +434,21 @@ final class ServiceTests: XCTestCase {
         let learning = LearningService(http: makeHTTP(tokenStore: TokenStore(accessToken: "a1", refreshToken: "r1")))
         let resp = try await learning.quizEval(
             conversationId: "conv-1",
-            request: QuizEvalRequest(quizId: "q2", userAnswer: .text("Hello world"))
+            request: QuizEvalRequest(quizId: "quiz.002", userAnswer: .text("Hello world"))
         )
         XCTAssertEqual(resp.quizType, .readAloud)
         XCTAssertEqual(resp.score, 0.85)
         if let body = capturedBody {
             let json = try? JSONSerialization.jsonObject(with: body) as? [String: Any]
-            XCTAssertEqual(json?["user_answer"] as? String, "Hello world")
+            XCTAssertEqual(json?["userAnswer"] as? String, "Hello world")
         }
     }
 
-    // MARK: - LearningService: sessionTimeout
+    // MARK: - LearningService: lessonStats (replaces v1 progress)
 
-    func testSessionTimeoutLesson() async throws {
-        var capturedBody: Data?
+    func testLessonStats() async throws {
         MockURLProtocol.responder = { req in
-            XCTAssertEqual(req.url?.path, "/v1/learning/session/conv-1/timeout")
-            capturedBody = req.httpBody
-            let body = #"""
-            {"statusCode":200,"data":{"selected_quiz_ids":["q1","q2","q3"]}}
-            """#
-            let resp = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
-            return (resp, Data(body.utf8))
-        }
-        let learning = LearningService(http: makeHTTP(tokenStore: TokenStore(accessToken: "a1", refreshToken: "r1")))
-        let resp = try await learning.sessionTimeout(conversationId: "conv-1", type: .lesson)
-        XCTAssertEqual(resp.selectedQuizIds, ["q1", "q2", "q3"])
-        if let body = capturedBody {
-            let json = try? JSONSerialization.jsonObject(with: body) as? [String: Any]
-            XCTAssertEqual(json?["type"] as? String, "lesson")
-        }
-    }
-
-    // MARK: - LearningService: progress
-
-    func testProgress() async throws {
-        MockURLProtocol.responder = { req in
-            XCTAssertEqual(req.url?.path, "/v1/learning/progress")
+            XCTAssertEqual(req.url?.path, "/v1/learning/lesson-stats")
             XCTAssertEqual(req.httpMethod, "GET")
             let body = #"""
             {"statusCode":200,"data":{
@@ -435,34 +460,117 @@ final class ServiceTests: XCTestCase {
             return (resp, Data(body.utf8))
         }
         let learning = LearningService(http: makeHTTP(tokenStore: TokenStore(accessToken: "a1", refreshToken: "r1")))
-        let progress = try await learning.progress()
-        XCTAssertEqual(progress.totalLessons, 50)
-        XCTAssertEqual(progress.completedLessons, 10)
-        XCTAssertEqual(progress.progressPercent, 20)
-        XCTAssertEqual(progress.currentLevel?.code, "A1")
+        let stats = try await learning.lessonStats()
+        XCTAssertEqual(stats.totalLessons, 50)
+        XCTAssertEqual(stats.completedLessons, 10)
+        XCTAssertEqual(stats.progressPercent, 20)
+        XCTAssertEqual(stats.currentLevel?.code, "A1")
     }
 
-    // MARK: - LearningService: scoreOverall
+    // MARK: - LearningService: dashboard (new in v2)
 
-    func testScoreOverall() async throws {
+    func testDashboard() async throws {
+        var capturedURL: URL?
         MockURLProtocol.responder = { req in
-            XCTAssertEqual(req.url?.path, "/v1/learning/session/overall")
-            XCTAssertEqual(req.httpMethod, "POST")
+            capturedURL = req.url
+            XCTAssertEqual(req.url?.path, "/v1/learning/dashboard")
             let body = #"""
-            {"statusCode":200,"data":{"overall_profile":{
-              "estimated_cefr":"A2","D1":0.85,"D2":0.78,"D3":0.90,"D4":0.81,"D5":0.77,"D6":0.87,
-              "strengths":["Grammar","Vocabulary"],"weaknesses":["Fluency"]
+            {"statusCode":200,"data":{
+              "status":"Active",
+              "qualityScore":[{"date":"2026-05-13","avgScore":78}],
+              "learningTime":{"period":"week","entries":[
+                {"label":"Mon","date":"2026-05-13","durationMinutes":15}
+              ],"totalMinutes":15,"avgMinutes":15},
+              "overallScore":null
+            }}
+            """#
+            let resp = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (resp, Data(body.utf8))
+        }
+        let learning = LearningService(http: makeHTTP(tokenStore: TokenStore(accessToken: "a1", refreshToken: "r1")))
+        let d = try await learning.dashboard(days: 14, period: .month)
+        XCTAssertEqual(d.status, .active)
+        XCTAssertEqual(d.qualityScore.first?.avgScore, 78)
+        XCTAssertNil(d.overallScore)
+        let q = capturedURL?.query ?? ""
+        XCTAssertTrue(q.contains("days=14"))
+        XCTAssertTrue(q.contains("period=month"))
+    }
+
+    // MARK: - LearningService: currentLesson (new in v2)
+
+    func testCurrentLessonWhenAvailable() async throws {
+        MockURLProtocol.responder = { req in
+            XCTAssertEqual(req.url?.path, "/v1/learning/current-lesson")
+            XCTAssertEqual(req.httpMethod, "GET")
+            let body = #"""
+            {"statusCode":200,"data":{"lesson":{
+              "id":"l1","lessonRef":"lesson.001","missions":[],"status":"AVAILABLE",
+              "unlockedAt":"2026-05-19T06:52:56.218Z","completedAt":null,"lastScore":null,
+              "scenario":{"id":"s1","title":"S","description":null,"backgroundImg":null},
+              "context":{"id":"c1","name":"Ctx"},"topic":{"id":"t1","name":"Tpc"}
             }}}
             """#
             let resp = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
             return (resp, Data(body.utf8))
         }
         let learning = LearningService(http: makeHTTP(tokenStore: TokenStore(accessToken: "a1", refreshToken: "r1")))
-        let profile = try await learning.scoreOverall()
-        XCTAssertEqual(profile.estimatedCEFR, "A2")
-        XCTAssertEqual(profile.d1, 0.85)
-        XCTAssertEqual(profile.strengths, ["Grammar", "Vocabulary"])
-        XCTAssertEqual(profile.weaknesses, ["Fluency"])
+        let lesson = try await learning.currentLesson()
+        XCTAssertEqual(lesson?.id, "l1")
+        XCTAssertEqual(lesson?.status, .available)
+    }
+
+    func testCurrentLessonReturnsNilBeforeOnboarding() async throws {
+        MockURLProtocol.responder = { req in
+            let body = #"{"statusCode":200,"data":{"lesson":null}}"#
+            let resp = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (resp, Data(body.utf8))
+        }
+        let learning = LearningService(http: makeHTTP(tokenStore: TokenStore(accessToken: "a1", refreshToken: "r1")))
+        let lesson = try await learning.currentLesson()
+        XCTAssertNil(lesson)
+    }
+
+    // MARK: - LearningService: quizList + quizDetail (new in v2)
+
+    func testQuizList() async throws {
+        MockURLProtocol.responder = { req in
+            XCTAssertEqual(req.url?.path, "/v1/learning/session/conv-1/quizzes")
+            let body = #"""
+            {"statusCode":200,"data":[
+              {"id":"quiz.001","type":"MCQ","order":1,"prompt":"pick","quizTime":20,
+               "payload":{"options":["a","b"],"correctIndex":0}},
+              {"id":"quiz.002","type":"READ_ALOUD","order":2,"prompt":null,"quizTime":30,
+               "payload":{"promptDisplay":"Hi","options":[]}}
+            ]}
+            """#
+            let resp = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (resp, Data(body.utf8))
+        }
+        let learning = LearningService(http: makeHTTP(tokenStore: TokenStore(accessToken: "a1", refreshToken: "r1")))
+        let quizzes = try await learning.quizList(conversationId: "conv-1")
+        XCTAssertEqual(quizzes.count, 2)
+        XCTAssertEqual(quizzes[0].id, "quiz.001")
+        XCTAssertEqual(quizzes[1].type, .readAloud)
+    }
+
+    func testQuizDetailStartsTimer() async throws {
+        MockURLProtocol.responder = { req in
+            XCTAssertEqual(req.url?.path, "/v1/learning/session/conv-1/quizzes/quiz.001")
+            XCTAssertEqual(req.httpMethod, "GET")
+            let body = #"""
+            {"statusCode":200,"data":{
+              "id":"quiz.001","type":"MCQ","order":1,"prompt":"pick","quizTime":30,
+              "payload":{"options":["a","b","c"],"correctIndex":1}
+            }}
+            """#
+            let resp = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (resp, Data(body.utf8))
+        }
+        let learning = LearningService(http: makeHTTP(tokenStore: TokenStore(accessToken: "a1", refreshToken: "r1")))
+        let q = try await learning.quizDetail(conversationId: "conv-1", quizId: "quiz.001")
+        XCTAssertEqual(q.id, "quiz.001")
+        XCTAssertEqual(q.quizTime, 30)
     }
 
     // MARK: - UploadService: uploadAudio + uploadFile
@@ -476,7 +584,6 @@ final class ServiceTests: XCTestCase {
         MockURLProtocol.responder = { req in
             requestCount += 1
             if requestCount == 1 {
-                // Presigned URL request
                 XCTAssertEqual(req.url?.path, "/v1/upload/presigned-url")
                 let body = #"""
                 {"statusCode":200,"data":{"url":"\#(presignedURL.absoluteString)","key":"uploads/audio.mp3","expiresIn":3600}}
@@ -484,7 +591,6 @@ final class ServiceTests: XCTestCase {
                 let resp = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
                 return (resp, Data(body.utf8))
             } else {
-                // PUT to presigned URL
                 putCapturedContentType = req.value(forHTTPHeaderField: "Content-Type")
                 putCapturedBody = req.httpBody
                 let resp = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!

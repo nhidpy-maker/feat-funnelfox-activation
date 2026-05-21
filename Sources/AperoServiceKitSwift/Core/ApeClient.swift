@@ -20,29 +20,46 @@ import Foundation
 /// let client = ApeClient(config: config)
 /// ```
 ///
-/// ### Flow end-to-end
+/// ### Flow end-to-end (API v2)
 /// ```swift
 /// // 1. Login
 /// _ = try await client.auth.login(deviceId: deviceId)
 ///
-/// // 2. Onboarding (lần đầu)
-/// try await client.learning.onboarding(.init(currentCEFR: .A1, userName: "Minh"))
+/// // 2. Home screen
+/// let dashboard = try await client.learning.dashboard()
+/// let resume = try await client.learning.currentLesson()
 ///
-/// // 3. List + chọn lesson
-/// let lessons = try await client.learning.listLessons()
-/// let detail = try await client.learning.lessonDetail(id: lessons[0].id)
+/// // 3. Onboarding (lần đầu — khi `user.onboardingCompletedAt == nil`)
+/// let path = try await client.learning.onboarding(
+///     .init(currentCEFR: .A1, l1Language: "vi", targetLanguage: "en", userName: "Minh")
+/// )
 ///
-/// // 4. Create conversation + stream session
-/// let convId = try await client.learning.createConversation(lessonId: detail.id)
-/// for try await event in client.learning.streamSession(conversationId: convId) {
+/// // 4. List + chọn lesson
+/// let page = try await client.learning.listLessons(page: 1, limit: 10)
+/// let detail = try await client.learning.lessonDetail(id: page.data[0].id)
+///
+/// // 5. Create conversation + stream session
+/// let conv = try await client.learning.createConversation(lessonId: detail.id)
+/// for try await event in client.learning.streamSession(conversationId: conv.id) {
 ///     switch event { ... }
 /// }
 ///
-/// // 5. Quiz + score
-/// _ = try await client.learning.quizEval(conversationId: convId, request: .init(...))
-/// let score = try await client.learning.scoreLesson(conversationId: convId)
+/// // 6. Sau `stream_end.isFinished == true`: re-fetch lesson detail để lấy quiz list,
+/// // hoặc dùng `quizList(conversationId:)`. Gọi `quizDetail` để start per-quiz timer.
+/// let quizzes = try await client.learning.quizList(conversationId: conv.id)
+/// for quiz in quizzes {
+///     _ = try await client.learning.quizDetail(conversationId: conv.id, quizId: quiz.id)
+///     let res = try await client.learning.quizEval(
+///         conversationId: conv.id,
+///         request: .init(quizId: quiz.id, userAnswer: .index(1))
+///     )
+///     if res.allQuizCompleted { break }
+/// }
 ///
-/// // 6. Upload audio (presigned URL)
+/// // 7. Finalize
+/// let score = try await client.learning.scoreLesson(conversationId: conv.id)
+///
+/// // 8. Upload audio (presigned URL)
 /// let key = try await client.upload.uploadAudio(
 ///     data: audioData, fileName: "rec.mp3", contentType: "audio/mpeg"
 /// )

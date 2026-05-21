@@ -118,11 +118,7 @@ enum LearningSSEParser {
                     let audioUrl: String?
                     let isFinished: Bool
                     let selectedQuizIds: [String]
-                    private enum CodingKeys: String, CodingKey {
-                        case text, audioUrl
-                        case isFinished = "is_finished"
-                        case selectedQuizIds = "selected_quiz_ids"
-                    }
+                    let reason: String?
                 }
                 let data: D
             }
@@ -131,7 +127,8 @@ enum LearningSSEParser {
                 text: e.data.text,
                 audioUrl: e.data.audioUrl,
                 isFinished: e.data.isFinished,
-                selectedQuizIds: e.data.selectedQuizIds
+                selectedQuizIds: e.data.selectedQuizIds,
+                reason: e.data.reason
             )
 
         case "error":

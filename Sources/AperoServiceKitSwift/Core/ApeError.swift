@@ -72,6 +72,29 @@ extension ApeError: LocalizedError {
 /// SDK throw `ApeError.api(...)` với raw string — caller match qua enum này
 /// hoặc qua raw `errorCode` tùy thích.
 public enum ApeErrorCode: String, Sendable, CaseIterable {
+    // MARK: Signature errors (ERR01–ERR09)
+
+    /// 400 — Signature payload format invalid (sai `@@@` separator).
+    case ERR01
+    /// 400 — API key bên trong signature không hợp lệ.
+    case ERR02
+    /// 400 — `x-api-timestamp` ≠ timestamp embed trong signature payload.
+    case ERR03
+    /// 400 — Timestamp không phải số (cần Unix ms).
+    case ERR04
+    /// 400 — Signature đã hết hạn (> 5 phút).
+    case ERR05
+    /// 400 — Không decrypt được signature (sai RSA public key).
+    case ERR06
+    /// 503 — API key verification service unreachable.
+    case ERR07
+    /// 400 — Required signature header missing.
+    case ERR08
+    /// 400 — Header signature/timestamp rỗng.
+    case ERR09
+
+    // MARK: Auth + general errors
+
     /// 401 — Unauthorized: missing or malformed token.
     case ERR15
     /// 400 — Validation failure (bad input fields).
@@ -88,6 +111,8 @@ public enum ApeErrorCode: String, Sendable, CaseIterable {
     case ERR24
     /// 400 — Bad request (generic).
     case ERR100
+    /// 408 — Quiz timer expired (`timeQuiz` hết hạn).
+    case ERR105
     /// 403 — Forbidden (lesson LOCKED, ...).
     case ERR107
     /// 401 — Access token expired (trigger refresh).

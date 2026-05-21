@@ -23,33 +23,53 @@ public struct CreateConversationRequest: Codable, Sendable, Equatable {
     }
 }
 
-/// Response `POST /conversations`. SDK chỉ expose `id`.
+/// Response `POST /conversations` (HTTP 201 ở v2).
+///
+/// SDK expose `id` để dùng làm `conversationId`; các field còn lại giữ để caller
+/// có thể tận dụng (vd: `providerThreadId` để debug, `createdAt`/`updatedAt` để cache).
 public struct CreateConversationResponse: Codable, Sendable, Equatable {
     public let id: String
+    public let title: String?
+    public let lessonId: String?
+    public let providerThreadId: String?
+    public let userId: String?
+    public let createdAt: String?
+    public let updatedAt: String?
 
-    public init(id: String) {
+    public init(
+        id: String,
+        title: String? = nil,
+        lessonId: String? = nil,
+        providerThreadId: String? = nil,
+        userId: String? = nil,
+        createdAt: String? = nil,
+        updatedAt: String? = nil
+    ) {
         self.id = id
+        self.title = title
+        self.lessonId = lessonId
+        self.providerThreadId = providerThreadId
+        self.userId = userId
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
     }
 }
 
 // MARK: - SSE: lesson_turn payload
 
-/// Cờ trong `LessonTurnPayload.flags`.
+/// Cờ trong `LessonTurnPayload.flags`. JSON key đã camelCase ở v2.
+///
+/// `justCompleted` là **array các mission ID vừa hoàn thành ở turn này** (rỗng `[]` khi
+/// chưa có mission nào complete). Trước đây docs ghi là `Bool` nhưng server thực tế trả array.
 public struct LessonTurnFlags: Codable, Sendable, Equatable {
     public let isFinished: Bool
     public let missionMoment: Bool
-    public let justCompleted: Bool
+    public let justCompleted: [String]
 
-    public init(isFinished: Bool, missionMoment: Bool, justCompleted: Bool) {
+    public init(isFinished: Bool, missionMoment: Bool, justCompleted: [String]) {
         self.isFinished = isFinished
         self.missionMoment = missionMoment
         self.justCompleted = justCompleted
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case isFinished = "is_finished"
-        case missionMoment = "mission_moment"
-        case justCompleted = "just_completed"
     }
 }
 
@@ -64,27 +84,49 @@ public struct LessonTurnProgress: Codable, Sendable, Equatable {
     }
 }
 
-/// Phase hiện tại của session — hiện tại chỉ có `"lesson"`.
+/// Phase hiện tại của session — hiện tại chỉ có `"lesson"`. Optional vì server có thể omit.
 public typealias LessonTurnPhase = String
 
+/// 1 dòng diễn xuất NPC trong `LessonTurnPayload.npcLines`.
+///
+/// Mô tả cách NPC nên thể hiện (cảm xúc, hành động hình thể, nhịp nói, từ nhấn mạnh) —
+/// dùng để render animation/avatar trong UI. Server có thể thêm field mới nên giữ tất cả optional.
+public struct NpcLine: Codable, Sendable, Equatable {
+    public let emotion: String?
+    public let action: String?
+    public let pace: String?
+    public let emphasis: [String]?
+
+    public init(emotion: String?, action: String?, pace: String?, emphasis: [String]?) {
+        self.emotion = emotion
+        self.action = action
+        self.pace = pace
+        self.emphasis = emphasis
+    }
+}
+
 /// Payload của SSE event `lesson_turn` (AI turn fully complete).
+/// JSON key camelCase theo API v2.
+///
+/// `displayMissions` là **array các mission ID cần hiển thị ở UI** (rỗng `[]` khi không show).
+/// Trước đây docs ghi `Bool` nhưng server thực tế trả array.
 public struct LessonTurnPayload: Codable, Sendable, Equatable {
     public let botText: String
     public let situation: String?
-    public let npcLines: [String]
+    public let npcLines: [NpcLine]
     public let correction: String?
     public let hint: String?
-    public let displayMissions: Bool
+    public let displayMissions: [String]
     public let flags: LessonTurnFlags
     public let progress: LessonTurnProgress
     public let selectedQuizIds: [String]
-    public let phase: LessonTurnPhase
+    public let phase: LessonTurnPhase?
 
     public init(
-        botText: String, situation: String?, npcLines: [String],
-        correction: String?, hint: String?, displayMissions: Bool,
+        botText: String, situation: String?, npcLines: [NpcLine],
+        correction: String?, hint: String?, displayMissions: [String],
         flags: LessonTurnFlags, progress: LessonTurnProgress,
-        selectedQuizIds: [String], phase: LessonTurnPhase
+        selectedQuizIds: [String], phase: LessonTurnPhase?
     ) {
         self.botText = botText
         self.situation = situation
@@ -96,18 +138,5 @@ public struct LessonTurnPayload: Codable, Sendable, Equatable {
         self.progress = progress
         self.selectedQuizIds = selectedQuizIds
         self.phase = phase
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case botText = "bot_text"
-        case situation
-        case npcLines = "npc_lines"
-        case correction
-        case hint
-        case displayMissions = "display_missions"
-        case flags
-        case progress
-        case selectedQuizIds = "selected_quiz_ids"
-        case phase
     }
 }

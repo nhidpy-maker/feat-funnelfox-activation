@@ -18,6 +18,7 @@ public struct Vocabulary: Codable, Sendable, Equatable {
     public let wordType: String?
     public let definitionTarget: String?
     public let phonetic: String?
+    public let audioUrl: String?
     public let order: Int?
 
     public init(
@@ -26,6 +27,7 @@ public struct Vocabulary: Codable, Sendable, Equatable {
         wordType: String?,
         definitionTarget: String?,
         phonetic: String?,
+        audioUrl: String? = nil,
         order: Int?
     ) {
         self.id = id
@@ -33,6 +35,7 @@ public struct Vocabulary: Codable, Sendable, Equatable {
         self.wordType = wordType
         self.definitionTarget = definitionTarget
         self.phonetic = phonetic
+        self.audioUrl = audioUrl
         self.order = order
     }
 }
@@ -69,11 +72,17 @@ public enum QuizPayload: Sendable, Equatable {
 }
 
 /// Question trong lesson detail.
+///
+/// `id` = quiz ref (vd `"quiz.001"`) — khớp 1:1 với items trong
+/// `selectedQuizIds` từ SSE `lesson_turn`/`stream_end`.
+///
+/// `prompt` nullable — `READ_ALOUD` và `SENTENCE_BUILD` thường để `nil`,
+/// `MCQ` luôn có prompt.
 public struct Question: Sendable, Equatable {
     public let id: String
     public let type: QuizType
     public let order: Int?
-    public let prompt: String
+    public let prompt: String?
     public let quizTime: Int?
     public let payload: QuizPayload
 
@@ -81,7 +90,7 @@ public struct Question: Sendable, Equatable {
         id: String,
         type: QuizType,
         order: Int?,
-        prompt: String,
+        prompt: String?,
         quizTime: Int?,
         payload: QuizPayload
     ) {
@@ -104,7 +113,7 @@ extension Question: Codable {
         self.id = try c.decode(String.self, forKey: .id)
         self.type = try c.decode(QuizType.self, forKey: .type)
         self.order = try c.decodeIfPresent(Int.self, forKey: .order)
-        self.prompt = try c.decode(String.self, forKey: .prompt)
+        self.prompt = try c.decodeIfPresent(String.self, forKey: .prompt)
         self.quizTime = try c.decodeIfPresent(Int.self, forKey: .quizTime)
 
         // Decode payload theo type
@@ -117,7 +126,7 @@ extension Question: Codable {
             self.payload = .readAloud(promptDisplay: p.promptDisplay)
         case .sentenceBuild:
             let p = try c.decode(SentenceBuildPayload.self, forKey: .payload)
-            self.payload = .sentenceBuild(wordGiven: p.word_given, examples: p.examples)
+            self.payload = .sentenceBuild(wordGiven: p.wordGiven, examples: p.examples)
         }
     }
 
@@ -126,7 +135,7 @@ extension Question: Codable {
         try c.encode(id, forKey: .id)
         try c.encode(type, forKey: .type)
         try c.encodeIfPresent(order, forKey: .order)
-        try c.encode(prompt, forKey: .prompt)
+        try c.encodeIfPresent(prompt, forKey: .prompt)
         try c.encodeIfPresent(quizTime, forKey: .quizTime)
         switch payload {
         case .mcq(let options, let correctIndex):
@@ -134,7 +143,7 @@ extension Question: Codable {
         case .readAloud(let promptDisplay):
             try c.encode(ReadAloudPayload(promptDisplay: promptDisplay, options: []), forKey: .payload)
         case .sentenceBuild(let wordGiven, let examples):
-            try c.encode(SentenceBuildPayload(word_given: wordGiven, examples: examples), forKey: .payload)
+            try c.encode(SentenceBuildPayload(wordGiven: wordGiven, examples: examples), forKey: .payload)
         case .unknown:
             break
         }
@@ -148,19 +157,22 @@ extension Question: Codable {
         let promptDisplay: String
         let options: [String]?
     }
-    // swiftlint:disable identifier_name
     private struct SentenceBuildPayload: Codable {
-        let word_given: [String]
+        let wordGiven: [String]
         let examples: [String]
     }
-    // swiftlint:enable identifier_name
 }
 
 /// Response `GET /learning/lessons/:lessonId`.
+///
+/// Flow gọi 2 lần (v2):
+/// - Trước session: `questions` rỗng (LLM chưa chọn).
+/// - Sau `stream_end` với `isFinished: true`: `questions` đã populate.
 public struct LessonDetail: Codable, Sendable, Equatable {
     public let id: String
     public let lessonRef: String
     public let intro: String?
+    public let introAudioUrl: String?
     public let timeTalk: Int?
     public let timeQuiz: Int?
     public let scenario: Scenario
@@ -171,7 +183,8 @@ public struct LessonDetail: Codable, Sendable, Equatable {
     public let questions: [Question]
 
     public init(
-        id: String, lessonRef: String, intro: String?,
+        id: String, lessonRef: String,
+        intro: String?, introAudioUrl: String? = nil,
         timeTalk: Int?, timeQuiz: Int?,
         scenario: Scenario, level: LevelInfo,
         missions: [Mission], vocabulary: [Vocabulary],
@@ -180,6 +193,7 @@ public struct LessonDetail: Codable, Sendable, Equatable {
         self.id = id
         self.lessonRef = lessonRef
         self.intro = intro
+        self.introAudioUrl = introAudioUrl
         self.timeTalk = timeTalk
         self.timeQuiz = timeQuiz
         self.scenario = scenario

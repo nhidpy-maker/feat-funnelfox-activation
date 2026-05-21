@@ -17,31 +17,37 @@ final class SSEParserTests: XCTestCase {
         XCTAssertEqual(e, .streamChunk(content: "Hello "))
     }
 
-    func testLessonTurn() throws {
+    func testLessonTurnCamelCase() throws {
+        // API v2: payload camelCase (botText, npcLines[NpcLine], displayMissions[String], selectedQuizIds, flags.*).
+        // `phase` server có thể omit → optional.
         let json = #"""
         {"type":"lesson_turn","stepIndex":5,"data":{
-          "bot_text":"Hi","situation":"intro","npc_lines":[],
-          "correction":null,"hint":null,"display_missions":true,
-          "flags":{"is_finished":false,"mission_moment":false,"just_completed":false},
+          "botText":"Hi","situation":"intro","npcLines":[],
+          "correction":null,"hint":null,"displayMissions":[],
+          "flags":{"isFinished":false,"missionMoment":false,"justCompleted":[]},
           "progress":{"completed":1,"total":3},
-          "selected_quiz_ids":[],"phase":"lesson"
+          "selectedQuizIds":[]
         }}
         """#
         let e = try decodeOne(json)
         if case .lessonTurn(let p) = e {
             XCTAssertEqual(p.botText, "Hi")
             XCTAssertEqual(p.progress.total, 3)
+            XCTAssertEqual(p.flags.isFinished, false)
+            XCTAssertEqual(p.displayMissions, [])
+            XCTAssertNil(p.phase)
         } else {
             XCTFail("expected .lessonTurn, got \(String(describing: e))")
         }
     }
 
-    func testTtsReady() throws {
+    func testTtsReadyFullHttpsUrl() throws {
+        // API v2: audioUrl giờ là full HTTPS URL (không cần prepend CDN base).
         let json = #"""
-        {"type":"tts_ready","stepIndex":6,"data":{"audioUrl":"ai-core-tts/20260518/abc.mp3"}}
+        {"type":"tts_ready","stepIndex":6,"data":{"audioUrl":"https://static.apero.vn/ai-core-tts/20260518/abc.mp3"}}
         """#
         let e = try decodeOne(json)
-        XCTAssertEqual(e, .ttsReady(audioUrl: "ai-core-tts/20260518/abc.mp3"))
+        XCTAssertEqual(e, .ttsReady(audioUrl: "https://static.apero.vn/ai-core-tts/20260518/abc.mp3"))
     }
 
     func testTtsError() throws {
@@ -60,28 +66,47 @@ final class SSEParserTests: XCTestCase {
         XCTAssertEqual(e, .ttsTimeout(code: "TIMEOUT", reason: "timed out", retryable: true))
     }
 
-    func testStreamEnd() throws {
+    func testStreamEndCamelCase() throws {
+        // API v2: isFinished + selectedQuizIds camelCase; audioUrl full URL.
         let json = #"""
         {"type":"stream_end","stepIndex":7,"data":{
-          "text":"Bye","audioUrl":"ai-core-tts/20260518/xyz.mp3",
-          "is_finished":true,"selected_quiz_ids":["quiz.001","quiz.002"]
+          "text":"Bye","audioUrl":"https://static.apero.vn/ai-core-tts/20260518/xyz.mp3",
+          "isFinished":true,"selectedQuizIds":["quiz.001","quiz.002"]
         }}
         """#
         let e = try decodeOne(json)
         XCTAssertEqual(e, .streamEnd(
             text: "Bye",
-            audioUrl: "ai-core-tts/20260518/xyz.mp3",
+            audioUrl: "https://static.apero.vn/ai-core-tts/20260518/xyz.mp3",
             isFinished: true,
-            selectedQuizIds: ["quiz.001", "quiz.002"]
+            selectedQuizIds: ["quiz.001", "quiz.002"],
+            reason: nil
         ))
     }
 
     func testStreamEndOptionalFieldsAbsent() throws {
         let json = #"""
-        {"type":"stream_end","data":{"is_finished":false,"selected_quiz_ids":[]}}
+        {"type":"stream_end","data":{"isFinished":false,"selectedQuizIds":[]}}
         """#
         let e = try decodeOne(json)
-        XCTAssertEqual(e, .streamEnd(text: nil, audioUrl: nil, isFinished: false, selectedQuizIds: []))
+        XCTAssertEqual(e, .streamEnd(text: nil, audioUrl: nil, isFinished: false, selectedQuizIds: [], reason: nil))
+    }
+
+    func testStreamEndTimeoutReason() throws {
+        // API v2: stream_end có thể kèm `reason: "timeout"` khi timeTalk hết hạn.
+        let json = #"""
+        {"type":"stream_end","data":{
+          "isFinished":true,"selectedQuizIds":["quiz.001"],"reason":"timeout"
+        }}
+        """#
+        let e = try decodeOne(json)
+        XCTAssertEqual(e, .streamEnd(
+            text: nil,
+            audioUrl: nil,
+            isFinished: true,
+            selectedQuizIds: ["quiz.001"],
+            reason: "timeout"
+        ))
     }
 
     func testFatalError() throws {

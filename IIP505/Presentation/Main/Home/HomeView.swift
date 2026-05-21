@@ -83,12 +83,15 @@ struct HomeView: View {
                     isPro: viewModel.isPro,
                     title: "Home"
                 )
+                .background(.ultraThinMaterial)
+                
                 PersonalTargetCardView(
-                    target: viewModel.personalTarget
+                    target: viewModel.personalTarget,
+                    targetLessons: 3,
+                    completedLessons: 2
                 )
+                .padding(.horizontal, 24)
             }
-            .padding(.bottom, 8)
-            .background(.ultraThinMaterial)
         }
         .background(
             Image(
@@ -132,7 +135,7 @@ struct HomeView: View {
             // minY is the topEdge of the LessonNode
             
             // below the top of the screen 170 unit adn above the screen height
-            isCurrentItemVisible = frame.maxY > 170 && frame.minY < screenHeight
+            isCurrentItemVisible = frame.maxY > 0 && frame.minY < screenHeight
         }
     }
 }

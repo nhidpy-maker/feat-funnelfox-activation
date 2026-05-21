@@ -23,7 +23,7 @@ extension Container {
     }
 
     var speakingViewModel: Factory<SpeakingViewModel> {
-        self { SpeakingViewModel() }
+        self { SpeakingViewModel(speakingUseCase: self.speakingUseCase()) }
     }
 
     var scenarioDetailViewModel: ParameterFactory<String, ScenarioDetailViewModel> {
@@ -32,6 +32,7 @@ extension Container {
         }
     }
 
+    // todo 
     var quizViewModel: ParameterFactory<AudioSource?, QuizViewModel> {
         self { introAudio in
             QuizViewModel(

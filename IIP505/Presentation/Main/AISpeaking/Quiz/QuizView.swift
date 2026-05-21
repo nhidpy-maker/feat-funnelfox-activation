@@ -37,7 +37,9 @@ struct QuizView: View {
 
                 Spacer()
 
-                if viewModel.hasStarted, let question = viewModel.currentQuestion {
+                if viewModel.hasStarted,
+                    let question = viewModel.currentQuestion
+                {
                     answerArea(for: question)
                         .padding(.horizontal, 20)
                         .padding(.bottom, 57)
@@ -85,7 +87,7 @@ struct QuizView: View {
             stops: [
                 .init(color: .black.opacity(0.6), location: 0.0),
                 .init(color: .black.opacity(0.6), location: 0.251),
-                .init(color: .clear,              location: 1.0)
+                .init(color: .clear, location: 1.0),
             ],
             startPoint: .top,
             endPoint: .bottom
@@ -107,7 +109,9 @@ struct QuizView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             LinearGradient(
-                colors: [Color.black.opacity(0.6), .clear, Color.black.opacity(0.6)],
+                colors: [
+                    Color.black.opacity(0.6), .clear, Color.black.opacity(0.6),
+                ],
                 startPoint: .top,
                 endPoint: .bottom
             )
@@ -117,7 +121,9 @@ struct QuizView: View {
 
     private var introTextBlock: some View {
         Text("That's a wrap on the roleplay! Now let's see how you did.")
-            .font(AppFont.custom(size: 20, weight: .medium, relativeTo: .title3))
+            .font(
+                AppFont.custom(size: 20, weight: .medium, relativeTo: .title3)
+            )
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity, alignment: .leading)
             .shadow(color: .black.opacity(0.35), radius: 24, y: 2)
@@ -127,15 +133,25 @@ struct QuizView: View {
     private var feedbackBlock: some View {
         switch viewModel.answerState {
         case .none:
-            if let question = viewModel.currentQuestion, let prompt = question.prompt {
+            if let question = viewModel.currentQuestion,
+                let prompt = question.prompt
+            {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(prompt)
-                        .font(AppFont.custom(size: 20, weight: .medium, relativeTo: .title3))
+                        .font(
+                            AppFont.custom(
+                                size: 20,
+                                weight: .medium,
+                                relativeTo: .title3
+                            )
+                        )
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .shadow(color: .black.opacity(0.35), radius: 24, y: 2)
 
-                    if question.type == .listenPickMeaning, viewModel.hasFinishedQuestionAudio {
+                    if question.type == .listenPickMeaning,
+                        viewModel.hasFinishedQuestionAudio
+                    {
                         repeatButton
                     }
                 }
@@ -145,32 +161,53 @@ struct QuizView: View {
                 iconColor: AppColor.Quiz.correctAccent,
                 iconName: "checkmark.circle.fill",
                 label: "Correct",
-                detail: viewModel.currentQuestion.map { "Nice! \"\($0.word)\" means \"\(viewModel.correctAnswerText ?? "")\"" }
+                detail: viewModel.currentQuestion.map {
+                    "Nice! \"\($0.word)\" means \"\(viewModel.correctAnswerText ?? "")\""
+                }
             )
         case .incorrect:
             statusBlock(
                 iconColor: AppColor.Quiz.incorrectLabel,
                 iconName: "xmark.circle.fill",
                 label: "Incorrect",
-                detail: viewModel.currentQuestion.map { "Almost! The word \"\($0.word)\" means \"\(viewModel.correctAnswerText ?? "")\"" }
+                detail: viewModel.currentQuestion.map {
+                    "Almost! The word \"\($0.word)\" means \"\(viewModel.correctAnswerText ?? "")\""
+                }
             )
         }
     }
 
     @ViewBuilder
-    private func statusBlock(iconColor: Color, iconName: String, label: String, detail: String?) -> some View {
+    private func statusBlock(
+        iconColor: Color,
+        iconName: String,
+        label: String,
+        detail: String?
+    ) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 4) {
                 Image(systemName: iconName)
                     .font(.system(size: 20))
                     .foregroundStyle(iconColor)
                 Text(label)
-                    .font(AppFont.custom(size: 18, weight: .medium, relativeTo: .headline))
+                    .font(
+                        AppFont.custom(
+                            size: 18,
+                            weight: .medium,
+                            relativeTo: .headline
+                        )
+                    )
                     .foregroundStyle(iconColor)
             }
             if let detail {
                 Text(detail)
-                    .font(AppFont.custom(size: 20, weight: .medium, relativeTo: .title3))
+                    .font(
+                        AppFont.custom(
+                            size: 20,
+                            weight: .medium,
+                            relativeTo: .title3
+                        )
+                    )
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -196,7 +233,13 @@ struct QuizView: View {
                     .foregroundStyle(.white)
                     .frame(width: 16, height: 16)
                 Text("Repeat")
-                    .font(AppFont.custom(size: 14, weight: .regular, relativeTo: .footnote))
+                    .font(
+                        AppFont.custom(
+                            size: 14,
+                            weight: .regular,
+                            relativeTo: .footnote
+                        )
+                    )
                     .tracking(-0.4)
                     .foregroundStyle(.white)
             }
@@ -204,7 +247,10 @@ struct QuizView: View {
             .padding(.vertical, 8)
             .background {
                 Capsule()
-                    .fill(Color(red: 118/255, green: 118/255, blue: 118/255).opacity(0.6))
+                    .fill(
+                        Color(red: 118 / 255, green: 118 / 255, blue: 118 / 255)
+                            .opacity(0.6)
+                    )
                     .background(.ultraThinMaterial, in: Capsule())
             }
             .overlay {
@@ -215,19 +261,20 @@ struct QuizView: View {
     }
 
     private var micButton: some View {
-        let bg: Color = viewModel.isHoldingMic
+        let bg: Color =
+            viewModel.isHoldingMic
             ? AppColor.Quiz.micActive
             : AppColor.Quiz.micIdle
 
         return ShadowedButton(
             background: bg,
             cornerRadius: 40,
-            onPressingChanged: { isPressing in
-                if isPressing {
-                    viewModel.micPressDown()
-                } else {
-                    viewModel.micPressUp()
-                }
+            onClick: { viewModel.micPressDown() },
+            onLongPress: {
+                viewModel.micPressDown()
+            },
+            onLongPressRelease: {
+                viewModel.micPressUp()
             }
         ) {
             Image("ic_micro")
@@ -237,7 +284,10 @@ struct QuizView: View {
     @ViewBuilder
     private func optionsGrid(for question: Quiz) -> some View {
         LazyVGrid(
-            columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)],
+            columns: [
+                GridItem(.flexible(), spacing: 12),
+                GridItem(.flexible(), spacing: 12),
+            ],
             spacing: 10
         ) {
             ForEach(question.options) { option in
@@ -250,7 +300,9 @@ struct QuizView: View {
         }
     }
 
-    private func style(for option: QuizOption, in question: Quiz) -> QuizItem.Style {
+    private func style(for option: QuizOption, in question: Quiz)
+        -> QuizItem.Style
+    {
         switch viewModel.answerState {
         case .none:
             return .default
@@ -263,9 +315,11 @@ struct QuizView: View {
 }
 
 #Preview {
-    QuizView(viewModel: QuizViewModel(
-        questions: Quiz.previewSamples,
-        introAudio: nil,
-        audioPlayer: SilentAudioPlayer()
-    ))
+    QuizView(
+        viewModel: QuizViewModel(
+            questions: Quiz.previewSamples,
+            introAudio: nil,
+            audioPlayer: SilentAudioPlayer()
+        )
+    )
 }

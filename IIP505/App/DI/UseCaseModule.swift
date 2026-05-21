@@ -17,3 +17,12 @@ extension Container {
         self { GetLessonsUseCase(repository: self.lessonRepository()) }
     }
 }
+
+@MainActor
+extension Container {
+    var speakingUseCase: Factory<any SpeakingUseCase> {
+        self {
+            SpeakingUseCaseImpl(sttRepo: self.sttRepository(), ttsRepo: self.ttsRepository())
+        }
+    }
+}

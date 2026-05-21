@@ -63,7 +63,8 @@ struct BaseBottomSheetModifier<SheetContent: View>: ViewModifier {
                     if let buttons { buttonColumn(buttons) }
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.bottom, 20)
+                .padding(.bottom, 10)
+                .padding(.horizontal, 15)
                 .background(
                     GeometryReader { proxy in
                         Color.clear
@@ -88,7 +89,7 @@ struct BaseBottomSheetModifier<SheetContent: View>: ViewModifier {
                     ? [.fraction(fraction!)] : [.height(measuredHeight)]
             )
             .presentationDragIndicator(.hidden)
-            .presentationCornerRadius(20)
+            .presentationCornerRadius(30)
         }
 
     }
@@ -119,11 +120,11 @@ struct BaseBottomSheetModifier<SheetContent: View>: ViewModifier {
         -> some View
     {
         VStack {
-            if let secondary = buttons.secondary {
-                makeButton(secondary, isPrimary: false)
-            }
             if let primary = buttons.primary {
                 makeButton(primary, isPrimary: true)
+            }
+            if let secondary = buttons.secondary {
+                makeButton(secondary, isPrimary: false)
             }
         }
     }

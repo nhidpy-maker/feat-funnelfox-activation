@@ -5,15 +5,32 @@
 //  Created by Đoàn Quang on 16/5/26.
 //
 
-import Foundation
 import FactoryKit
+import Foundation
 
 extension Container {
-    var contextConversationRepository: Factory<any ContextConversationRepository> {
+    var contextConversationRepository:
+        Factory<any ContextConversationRepository>
+    {
         self { FakeContextConversationRepository() }
     }
 
     var lessonRepository: Factory<any LessonRepository> {
-        self { LessonRepositoryImpl(remoteDataSource: FakeLessonRemoteDataSource()) }
+        self {
+            LessonRepositoryImpl(remoteDataSource: FakeLessonRemoteDataSource())
+        }
+    }
+}
+
+@MainActor
+extension Container {
+    var sttRepository: Factory<any STTRepository> {
+        self {
+            STTRepositoryImpl(sttService: self.sttService())
+        }
+    }
+    
+    var ttsRepository: Factory<any TTSRepository> {
+        self { TTSRepositoryImpl(ttsService: self.ttsService()) }
     }
 }

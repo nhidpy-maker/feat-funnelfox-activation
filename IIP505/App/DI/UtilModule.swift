@@ -28,4 +28,8 @@ extension Container {
     var ttsService: Factory<any TTSService> {
         self { AVSpeechSynthesizerService() }.singleton
     }
+
+    var networkMonitor: Factory<NetworkMonitor> {
+        self { NetworkMonitor.shared }.singleton
+    }
 }

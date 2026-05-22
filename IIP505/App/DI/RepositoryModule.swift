@@ -17,8 +17,12 @@ extension Container {
 
     var lessonRepository: Factory<any LessonRepository> {
         self {
-            LessonRepositoryImpl(remoteDataSource: FakeLessonRemoteDataSource())
+            LessonRepositoryImpl(sdk: self.apeClient())
         }
+    }
+    
+    var authRepository: Factory<any AuthRepository> {
+        self { AuthRepositoryImpl(sdk: self.apeClient(), tokenStore: self.tokenStore()) }
     }
 }
 

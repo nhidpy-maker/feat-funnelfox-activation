@@ -13,8 +13,8 @@ extension Lesson {
             id: "lesson-001",
             lessonRef: "lesson.001",
             missions: [
-                LessonMission(id: "mission-001", title: "Introduce yourself and describe your experience", intro: nil),
-                LessonMission(id: "mission-002", title: "Discuss your strengths", intro: nil)
+                LessonMission(id: "mission-001", title: "Introduce yourself and describe your experience", intro: nil, order: 1),
+                LessonMission(id: "mission-002", title: "Discuss your strengths", intro: nil, order: 2)
             ],
             status: .completed,
             unlockedAt: Date(timeIntervalSinceNow: -86400 * 10),
@@ -43,7 +43,7 @@ extension Lesson {
             id: "lesson-002",
             lessonRef: "lesson.002",
             missions: [
-                LessonMission(id: "mission-003", title: "Negotiate your salary confidently", intro: nil)
+                LessonMission(id: "mission-003", title: "Negotiate your salary confidently", intro: nil, order: 1)
             ],
             status: .available,
             unlockedAt: Date(timeIntervalSinceNow: -86400 * 4),
@@ -63,7 +63,7 @@ extension Lesson {
             id: "lesson-003",
             lessonRef: "lesson.003",
             missions: [
-                LessonMission(id: "mission-004", title: "Make small talk with a colleague", intro: nil)
+                LessonMission(id: "mission-004", title: "Make small talk with a colleague", intro: nil, order: 1)
             ],
             status: .locked,
             unlockedAt: nil,
@@ -83,8 +83,8 @@ extension Lesson {
             id: "lesson-004",
             lessonRef: "lesson.004",
             missions: [
-                LessonMission(id: "mission-005", title: "Present your project update", intro: nil),
-                LessonMission(id: "mission-006", title: "Handle questions from the team", intro: nil)
+                LessonMission(id: "mission-005", title: "Present your project update", intro: nil, order: 1),
+                LessonMission(id: "mission-006", title: "Handle questions from the team", intro: nil, order: 2)
             ],
             status: .locked,
             unlockedAt: nil,
@@ -104,7 +104,7 @@ extension Lesson {
             id: "lesson-005",
             lessonRef: "lesson.005",
             missions: [
-                LessonMission(id: "mission-007", title: "Check in and describe your room", intro: nil)
+                LessonMission(id: "mission-007", title: "Check in and describe your room", intro: nil, order: 1)
             ],
             status: .locked,
             unlockedAt: nil,

@@ -7,11 +7,15 @@
 
 import Foundation
 import FactoryKit
+import AperoServiceKitSwift
 
-@MainActor
+
 extension Container {
-    var apiClient: Factory<any APIClientProtocol> {
-        self { APIClient(baseURL: URL(string: "https://dummyjson.com")!) }.singleton
+    var tokenStore: Factory<TokenStore> {
+        self { TokenStore() }.singleton
     }
-
+    
+    var apeClient: Factory<ApeClient> {
+        self { SDKContainer.makeClient(tokenStore: self.tokenStore()) }.singleton
+    }
 }

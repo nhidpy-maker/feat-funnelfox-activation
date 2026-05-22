@@ -24,6 +24,9 @@ struct HomeCoordinatorView: View {
             return AnyView(
                 ScenarioDetailView(
                     viewModel: viewModel,
+                    onBack: {
+                        router.pop()
+                    },
                     onStartConversation: {
                         router.push(.toSpeaking(id: id))
                     }

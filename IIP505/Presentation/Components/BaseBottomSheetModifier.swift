@@ -59,6 +59,7 @@ struct BaseBottomSheetModifier<SheetContent: View>: ViewModifier {
     let title: String?
     let subtitle: String?
     let showDragHandler: Bool
+    let interactiveDismissDisabled: Bool
     let buttons: BottomSheetFunctionButtons?
     let sheetContent: SheetContent
 
@@ -104,6 +105,7 @@ struct BaseBottomSheetModifier<SheetContent: View>: ViewModifier {
             )
             .presentationDragIndicator(.hidden)
             .IOS26BottomSheet()
+            .interactiveDismissDisabled(interactiveDismissDisabled)
         }
 
     }
@@ -194,6 +196,7 @@ extension View {
         title: String? = nil,
         subtitle: String? = nil,
         showDragHandler: Bool = true,
+        interactiveDismissDisabled: Bool = false,
         buttons: BottomSheetFunctionButtons? = nil,
         @ViewBuilder content: @escaping () -> SheetContent
     ) -> some View {
@@ -204,6 +207,7 @@ extension View {
                 title: title,
                 subtitle: subtitle,
                 showDragHandler: showDragHandler,
+                interactiveDismissDisabled: interactiveDismissDisabled,
                 buttons: buttons,
                 sheetContent: content()
             )

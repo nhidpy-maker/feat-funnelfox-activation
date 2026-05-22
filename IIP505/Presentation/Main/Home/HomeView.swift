@@ -14,6 +14,7 @@ struct HomeView: View {
     @State private var showAdaptivePath = false
     @State private var sheetHeight: CGFloat = 0
     @State private var isCurrentItemVisible = false
+    @State private var selectedLessonId: String?
     @Environment(Router<HomeRoute>.self) private var router
 
     var body: some View {
@@ -31,7 +32,8 @@ struct HomeView: View {
                 LearningPathView(items: items) { item in
                     switch item.state {
                     case .current:
-                        showWelcomeBack.toggle()
+                        selectedLessonId = item.id
+                        showWelcomeBack = true
                     case .completed, .locked:
                         return
                     }
@@ -106,11 +108,13 @@ struct HomeView: View {
             WelcomeBackSheetContent(
                 onResume: {
                     showWelcomeBack = false
-                    router.push(.toSpeaking(id: "id"))
+                    guard let id = selectedLessonId else { return }
+                    router.push(.toSpeaking(id: id))
                 },
                 onStartOver: {
                     showWelcomeBack = false
-                    router.push(.toScenarioDetail(id: "id"))
+                    guard let id = selectedLessonId else { return }
+                    router.push(.toScenarioDetail(id: id))
                 }
             )
             .presentationDragIndicator(.hidden)

@@ -120,7 +120,7 @@ private extension LessonStatus {
             return .completed(AssessmentLevel(score: score ?? 0))
         case .available:
             return .current
-        case .locked, .Upcoming:
+        case .locked, .upcoming:
             return .locked
         }
     }

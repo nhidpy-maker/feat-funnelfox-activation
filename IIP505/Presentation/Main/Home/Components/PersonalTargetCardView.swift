@@ -158,53 +158,6 @@ struct PersonalTargetCardView: View {
     }
 }
 
-struct LiquidGlassCardModifier: ViewModifier {
-    var cornerRadius: CGFloat
-    var opacity: Double
-
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content
-                .glassEffect(.clear, in: .rect(cornerRadius: cornerRadius))
-        } else {
-            content
-                .background(Color.white.opacity(opacity))
-                .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
-                .overlay(
-                    RoundedRectangle(cornerRadius: cornerRadius)
-                        .stroke(
-                            LinearGradient(
-                                stops: [
-                                    .init(
-                                        color: .white,
-                                        location: 0.0
-                                    ),
-                                    .init(
-                                        color: .white.opacity(0.0),
-                                        location: 0.5
-                                    ),
-                                    .init(
-                                        color: .white,
-                                        location: 1.0
-                                    ),
-                                ],
-                                startPoint: UnitPoint(x: 0.2, y: 0),
-                                endPoint: UnitPoint(x: 0.8, y: 1)
-                            ),
-                            lineWidth: 1
-                        )
-                )
-                .shadow(color: Color.black.opacity(0.05), radius: 8, x: 0, y: 4)
-        }
-    }
-}
-
-extension View {
-    func liquidGlassCardModifier(cornerRadius: CGFloat, opacity: Double) -> some View {
-        self.modifier(LiquidGlassCardModifier(cornerRadius: cornerRadius, opacity: opacity))
-    }
-}
-
 #Preview {
     PersonalTargetCardView(
         target:

@@ -28,7 +28,7 @@ extension Container {
 
     var scenarioDetailViewModel: ParameterFactory<String, ScenarioDetailViewModel> {
         self { id in
-            ScenarioDetailViewModel(id: id)
+            ScenarioDetailViewModel(id: id, getLessonDetailUseCase: self.getLessonDetailUseCase())
         }
     }
 

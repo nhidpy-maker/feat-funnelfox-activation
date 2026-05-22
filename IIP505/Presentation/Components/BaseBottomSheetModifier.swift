@@ -7,6 +7,20 @@
 
 import SwiftUI
 
+
+extension View {
+   @ViewBuilder
+    func IOS26BottomSheet() -> some View {
+        if #available(iOS 26.0, *) {
+            self
+        } else {
+            self
+                .presentationCornerRadius(33.5)
+                .presentationBackground(Color(hex: "EDF2F8"))
+        }
+    }
+}
+
 struct BottomSheetButton {
     let title: String
     var icon: String? = nil
@@ -89,7 +103,7 @@ struct BaseBottomSheetModifier<SheetContent: View>: ViewModifier {
                     ? [.fraction(fraction!)] : [.height(measuredHeight)]
             )
             .presentationDragIndicator(.hidden)
-            .presentationCornerRadius(30)
+            .IOS26BottomSheet()
         }
 
     }

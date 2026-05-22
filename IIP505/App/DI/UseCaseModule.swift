@@ -16,6 +16,14 @@ extension Container {
     var getLessonsUseCase: Factory<GetLessonsUseCase> {
         self { GetLessonsUseCase(repository: self.lessonRepository()) }
     }
+
+    var getLessonDetailUseCase: Factory<GetLessonDetailUseCase> {
+        self { GetLessonDetailUseCase(repository: self.lessonRepository()) }
+    }
+    
+    var loginUseCase: Factory<LoginUseCase> {
+        self { LoginUseCase(repository: self.authRepository()) }
+    }
 }
 
 @MainActor

@@ -2,21 +2,27 @@ import SwiftUI
 
 struct ScenarioDetailView: View {
     @State private var viewModel: ScenarioDetailViewModel
-    @Environment(\.dismiss) private var dismiss
+    private let onBack: () -> Void
     private let onStartConversation: () -> Void
 
     init(
         viewModel: ScenarioDetailViewModel,
+        onBack: @escaping () -> Void = {},
         onStartConversation: @escaping () -> Void = {}
     ) {
         _viewModel = State(initialValue: viewModel)
+        self.onBack = onBack
         self.onStartConversation = onStartConversation
     }
 
     private var continueButtonTitle: String {
         switch viewModel.step {
         case .situation, .mission, .quickLook: return "Continue"
-        case .summary: return "I'm ready — start now!"
+        case .summary:
+            if let count = viewModel.autoStartCountdown {
+                return "I'm ready — start now! (\(count))"
+            }
+            return "I'm ready — start now!"
         }
     }
 
@@ -46,22 +52,6 @@ struct ScenarioDetailView: View {
                     .tint(.white)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-
-            HStack {
-                Button {
-                    dismiss()
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundStyle(.white)
-                }
-                .ios26Button()
-                .safeAreaPadding(.top)
-
-                Spacer()
-            }
-            .padding(.horizontal, 20)
-            .safeAreaPadding(.top)
 
             if viewModel.detail != nil {
                 VStack {
@@ -113,15 +103,31 @@ struct ScenarioDetailView: View {
                     }
             }
         }
+        .overlay(alignment: .topLeading) {
+            if !viewModel.isStartingLesson {
+                Button {
+                    onBack()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 28, height: 28)
+                }
+                .ios26Button()
+                .padding(.horizontal, 20)
+                .padding(.top, 10)
+                .safeAreaPadding(.top)
+            }
+        }
         .task { await viewModel.loadDetail() }
-        .dynamicHeightSheet(
+        .baseBottomSheet(
             isPresented: Binding(
                 get: { viewModel.activeSheet != nil },
                 set: { newValue in
                     if !newValue { viewModel.dismissSheet() }
                 }
             ),
-            showsDragHandle: false
+            showDragHandler: false
         ) {
             Group {
                 switch viewModel.activeSheet {
@@ -133,8 +139,26 @@ struct ScenarioDetailView: View {
                     EmptyView()
                 }
             }
-            .presentationDragIndicator(.hidden)
-            .presentationBackground(.white)
+        }
+        .baseBottomSheet(
+            isPresented: Binding(
+                get: {
+                    if case .error = viewModel.state { return true }
+                    return false
+                },
+                set: { _ in }
+            ),
+            showDragHandler: false,
+            interactiveDismissDisabled: true
+        ) {
+            NoLessonSheetContent(
+                onTryAgain: {
+                    Task { await viewModel.loadDetail() }
+                },
+                onBackToHome: {
+                    onBack()
+                }
+            )
         }
     }
 

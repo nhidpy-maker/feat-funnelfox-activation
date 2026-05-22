@@ -47,7 +47,6 @@
 
             let (transcriber, analyzer, preferredFormat) = try await setupSpeechComponents()
             try setupAudioSession()
-            try setupAudioFile(format: preferredFormat)
             
             let (inputStream, inputCont) = AsyncStream<AnalyzerInput>.makeStream()
             self.inputContinuation = inputCont
@@ -166,6 +165,8 @@
             }
             self.audioConverter = converter
             
+            try setupAudioFile(format: hwFormat)
+            
             let hwFmt = hwFormat
             engine.inputNode.installTap(onBus: 0, bufferSize: 4096, format: hwFormat) { [weak self] inBuf, _ in
                 guard let self else { return }
@@ -178,7 +179,7 @@
                 }
                 if err == nil, outBuf.frameLength > 0 {
                     self.inputContinuation?.yield(AnalyzerInput(buffer: outBuf))
-                    try? self.audioFileWriter?.write(from: outBuf)
+                    try? self.audioFileWriter?.write(from: inBuf)
                 }
             }
             

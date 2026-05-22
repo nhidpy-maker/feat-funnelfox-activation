@@ -55,7 +55,10 @@ public actor AuthService {
         return resp
     }
 
-    /// `GET /auth/me`.
+    /// `GET /auth/me` — full user profile.
+    ///
+    /// Trả full `User` bao gồm `onboardingData`, `learningPath`, `weeklyLessonsCompleted`,
+    /// `lwRequired`, ... Các field này nil nếu user chưa hoàn tất onboarding.
     public func me() async throws -> User {
         let endpoint = Endpoint(path: "auth/me", method: .get)
         return try await http.sendUnwrapped(endpoint, decode: User.self)

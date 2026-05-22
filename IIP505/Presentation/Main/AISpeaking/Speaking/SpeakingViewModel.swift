@@ -43,15 +43,21 @@ final class SpeakingViewModel: BaseViewModel {
     private var controlsAutoHideTask: Task<Void, Never>?
 
     private let speakingUseCase: any SpeakingUseCase
+    private let speakingSessionUseCase: any SpeakingSessionUseCase
+    private let audioPlayer: any AudioPlayer
 
     private(set) var liveTranscript: String = ""
     private(set) var sessionTranscript: String = ""
+    private(set) var botText: String = ""
+    private(set) var sessionScore: SessionScore?
+    private(set) var completedQuizIds: [String] = []
     private(set) var isSpeechAvailable: Bool = false
     private(set) var isRecording: Bool = false
     private var sessionStartTime: Date?
     private var collectedRecordingOutput: [RecordingOutput] = []
     private var recordingTask: Task<Void, Never>?
-    private var lessonId: String = ""
+    private var sessionStreamTask: Task<Void, Never>?
+    private let lessonId: String
 
     var isHintBubbleVisible: Bool {
         !isSessionEnded && isTimerVisible && areControlsVisible
@@ -61,9 +67,18 @@ final class SpeakingViewModel: BaseViewModel {
         isRecording ? liveTranscript : sessionTranscript
     }
 
-    init(level: CEFRLevel = .a1, speakingUseCase: any SpeakingUseCase) {
+    init(
+        lessonId: String,
+        level: CEFRLevel = .a1,
+        speakingUseCase: any SpeakingUseCase,
+        speakingSessionUseCase: any SpeakingSessionUseCase,
+        audioPlayer: any AudioPlayer
+    ) {
+        self.lessonId = lessonId
         self.level = level
         self.speakingUseCase = speakingUseCase
+        self.speakingSessionUseCase = speakingSessionUseCase
+        self.audioPlayer = audioPlayer
     }
 
     func startSession() {
@@ -76,6 +91,10 @@ final class SpeakingViewModel: BaseViewModel {
 
         Task {
             isSpeechAvailable = await speakingUseCase.requestPermission()
+        }
+
+        sessionStreamTask = Task {
+            await beginConversation()
         }
     }
 
@@ -190,7 +209,7 @@ final class SpeakingViewModel: BaseViewModel {
 
             let output = RecordingOutput(
                 audioFileUrl: audioUrl,
-                transcript: committed,
+                transcript: committed
             )
             collectedRecordingOutput.append(output)
 
@@ -199,6 +218,18 @@ final class SpeakingViewModel: BaseViewModel {
             AppLogger.app.info(
                 "STT session transcript: \"\(self.sessionTranscript)\", audio: \(audioUrl?.lastPathComponent ?? "nil")"
             )
+
+            // Kick off user turn SSE stream
+            guard let cid = self.conversationId else { return }
+            self.sessionStreamTask?.cancel()
+            self.sessionStreamTask = Task {
+                let stream = self.speakingSessionUseCase.streamUserTurn(
+                    conversationId: cid,
+                    transcript: committed,
+                    audioFileURL: audioUrl
+                )
+                await self.handleStream(stream)
+            }
         }
     }
 
@@ -314,6 +345,9 @@ final class SpeakingViewModel: BaseViewModel {
     }
 
     private func endSession() {
+        sessionStreamTask?.cancel()
+        sessionStreamTask = nil
+
         if isRecording {
             recordingTask?.cancel()
             recordingTask = nil
@@ -330,7 +364,7 @@ final class SpeakingViewModel: BaseViewModel {
         currentHintSource = nil
 
         let recordingOutput = collectedRecordingOutput
-        let duration = 5
+        let duration = Int(-(sessionStartTime?.timeIntervalSinceNow ?? 0))
         Task {
             let fullTranscript = recordingOutput.map(\.transcript).joined(separator: " ")
             let result = SpeakingSessionResult(
@@ -342,14 +376,88 @@ final class SpeakingViewModel: BaseViewModel {
             )
             try? await speakingUseCase.saveSession(result)
         }
-        
+
         AppLogger.app.info("Ended speaking session: \(recordingOutput)")
     }
-    
+
+    // MARK: - SSE Session Flow
+
+    private var conversationId: String?
+
+    private func beginConversation() async {
+        do {
+            let cid = try await speakingSessionUseCase.createConversation(lessonId: lessonId)
+            conversationId = cid
+            AppLogger.app.info("Conversation created: \(cid)")
+            let stream = speakingSessionUseCase.streamOpeningTurn(conversationId: cid)
+            await handleStream(stream)
+        } catch {
+            AppLogger.app.error("beginConversation failed: \(error.localizedDescription)")
+        }
+    }
+
+    private func handleStream(_ stream: AsyncThrowingStream<SpeakingSessionEvent, Error>) async {
+        do {
+            for try await event in stream {
+                try Task.checkCancellation()
+                await handleEvent(event)
+            }
+        } catch is CancellationError {
+            // Normal exit — task was cancelled
+        } catch {
+            AppLogger.app.error("Stream error: \(error.localizedDescription)")
+        }
+    }
+
+    private func handleEvent(_ event: SpeakingSessionEvent) async {
+        switch event {
+        case .textChunk(let chunk):
+            botText += chunk
+
+        case .turnComplete(let text, let hint, _):
+            if let text { botText = text }
+            if let hint { hintContent = hint }
+            mascotDidFinishSpeaking()
+
+        case .ttsReady(let url):
+            mascotDidStartSpeaking()
+            try? await audioPlayer.play(.remote(url))
+            mascotDidFinishSpeaking()
+
+        case .ttsUnavailable:
+            let text = botText
+            guard !text.isEmpty else { return }
+            mascotDidStartSpeaking()
+            try? await speakingUseCase.speak(text)
+            mascotDidFinishSpeaking()
+
+        case .sessionFinished(let quizIds):
+            AppLogger.app.info("Session finished — quizIds: \(quizIds)")
+            await scoreAndFinish(quizIds: quizIds)
+
+        case .error(let msg):
+            AppLogger.app.error("Session event error: \(msg)")
+        }
+    }
+
+    private func scoreAndFinish(quizIds: [String]) async {
+        guard let cid = conversationId else { return }
+        do {
+            let score = try await speakingSessionUseCase.scoreLesson(conversationId: cid)
+            sessionScore = score
+            AppLogger.app.info("Session scored — overall: \(score.overallScore)")
+        } catch {
+            AppLogger.app.error("scoreLesson failed: \(error.localizedDescription)")
+        }
+        completedQuizIds = quizIds  // triggers navigation in the View
+        endSession()
+    }
+
     func testTTS() {
         Task {
-            try? await speakingUseCase.speak("Oh hey — you must be the new dev! I'm Jamie, and I'm really excited to have you on board. Welcome to the madness here; it's a wild ride but a lot of fun. If you need anything or have questions, just shout.")
+            try? await speakingUseCase.speak(
+                "Oh hey — you must be the new dev! I'm Jamie, and I'm really excited to have you on board."
+            )
         }
-
     }
 }

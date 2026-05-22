@@ -9,7 +9,6 @@ import SwiftUI
 
 struct SpeakingView: View {
     @State private var viewModel: SpeakingViewModel
-    @State private var navigationTask: Task<Void, Never>?
     @State private var showExitConfirm: Bool = false
     @Environment(ToastManager.self) private var toast
     private let onBack: () -> Void
@@ -42,9 +41,7 @@ struct SpeakingView: View {
                 )
                 ConversationView(
                     type: SpeakerType.chatbot,
-                    text: .constant(
-                        "Oh hey — you must be the new dev! I'm Jamie, and I'm really excited to have you on board. Welcome to the madness here; it's a wild ride but a lot of fun. If you need anything or have questions, just shout. "
-                    )
+                    text: .constant(viewModel.botText)
                 )
                 HintView(
                     content: viewModel.hintContent,
@@ -57,7 +54,7 @@ struct SpeakingView: View {
                     text: .constant(viewModel.userDisplayText)
                 )
                 RecordView(
-                    onClick: { viewModel.testTTS() },
+                    onClick: {},
                     onLongPress: { viewModel.userDidStartRecording() },
                     onLongPressRelease: { viewModel.userDidStopRecording() },
                 )
@@ -66,11 +63,12 @@ struct SpeakingView: View {
             .frame(maxWidth: windowWidth(), maxHeight: windowHeight())
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onDisappear { navigationTask?.cancel() }
         .environment(viewModel)
         .task {
             viewModel.startSession()
-            viewModel.mascotDidFinishSpeaking()  // temp để chạy timer khi preview, xóa sau
+        }
+        .onChange(of: viewModel.completedQuizIds) { _, ids in
+            if !ids.isEmpty { onNavigateToQuiz() }
         }
         .baseBottomSheet(
             isPresented: $showExitConfirm,
@@ -96,18 +94,6 @@ struct SpeakingView: View {
             )
         ) {
             EmptyView()
-        }
-    }
-
-    //todo: Code mock để demo UI
-    private func scheduleQuizNavigation() {
-        navigationTask?.cancel()
-        navigationTask = Task {
-            let toastDuration: TimeInterval = 3
-            let postToastDelay: TimeInterval = 2
-            try? await Task.sleep(for: .seconds(toastDuration + postToastDelay))
-            guard !Task.isCancelled else { return }
-            onNavigateToQuiz()
         }
     }
 }

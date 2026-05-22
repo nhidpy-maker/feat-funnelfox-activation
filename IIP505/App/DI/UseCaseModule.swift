@@ -24,6 +24,10 @@ extension Container {
     var loginUseCase: Factory<LoginUseCase> {
         self { LoginUseCase(repository: self.authRepository()) }
     }
+
+    var speakingSessionUseCase: Factory<any SpeakingSessionUseCase> {
+        self { SpeakingSessionUseCaseImpl(repo: self.speakingSessionRepository()) }
+    }
 }
 
 @MainActor

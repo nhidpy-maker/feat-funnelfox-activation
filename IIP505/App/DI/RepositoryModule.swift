@@ -24,6 +24,10 @@ extension Container {
     var authRepository: Factory<any AuthRepository> {
         self { AuthRepositoryImpl(sdk: self.apeClient(), tokenStore: self.tokenStore()) }
     }
+
+    var speakingSessionRepository: Factory<any SpeakingSessionRepository> {
+        self { SpeakingSessionRepositoryImpl(sdk: self.apeClient()) }
+    }
 }
 
 @MainActor

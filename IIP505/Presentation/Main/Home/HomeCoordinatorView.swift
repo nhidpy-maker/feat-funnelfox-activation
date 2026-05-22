@@ -7,6 +7,7 @@
 
 import FactoryKit
 import SwiftUI
+import os
 
 struct HomeCoordinatorView: View {
     @Injected(\.homeRouter) private var router
@@ -31,7 +32,8 @@ struct HomeCoordinatorView: View {
             )
 
         case .toSpeaking(let id):
-            let viewModel = Container.shared.speakingViewModel()
+            AppLogger.app.info("Lesson id: \(id)")
+            let viewModel = Container.shared.speakingViewModel(id)
             return AnyView(
                 SpeakingView(
                     viewModel: viewModel,

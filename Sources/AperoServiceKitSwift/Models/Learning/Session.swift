@@ -23,6 +23,55 @@ public struct CreateConversationRequest: Codable, Sendable, Equatable {
     }
 }
 
+/// 1 message trong transcript của conversation. Trả bởi `GET /conversations/:id/messages`.
+///
+/// - `role`: `"user"` hoặc `"assistant"`.
+/// - `audioUrl`: với user → S3 key từ presigned upload; với assistant → full HTTPS URL TTS.
+///   `nil` khi message không có audio.
+/// - `providerMessageId`: ID nội bộ của AI provider — caller mobile thường không cần.
+public struct ConversationMessage: Codable, Sendable, Equatable {
+    public let id: String
+    public let role: String
+    public let content: String?
+    public let audioUrl: String?
+    public let createdAt: String?
+    public let providerMessageId: String?
+
+    public init(
+        id: String,
+        role: String,
+        content: String? = nil,
+        audioUrl: String? = nil,
+        createdAt: String? = nil,
+        providerMessageId: String? = nil
+    ) {
+        self.id = id
+        self.role = role
+        self.content = content
+        self.audioUrl = audioUrl
+        self.createdAt = createdAt
+        self.providerMessageId = providerMessageId
+    }
+}
+
+/// Page wrapper cho `GET /conversations/:id/messages`.
+///
+/// Server bao `data: { items, total, page, limit }`. SDK expose nguyên block để caller
+/// biết tổng số message và cursor pagination.
+public struct PaginatedMessages: Codable, Sendable, Equatable {
+    public let items: [ConversationMessage]
+    public let total: Int
+    public let page: Int
+    public let limit: Int
+
+    public init(items: [ConversationMessage], total: Int, page: Int, limit: Int) {
+        self.items = items
+        self.total = total
+        self.page = page
+        self.limit = limit
+    }
+}
+
 /// Response `POST /conversations` (HTTP 201 ở v2).
 ///
 /// SDK expose `id` để dùng làm `conversationId`; các field còn lại giữ để caller
@@ -61,15 +110,25 @@ public struct CreateConversationResponse: Codable, Sendable, Equatable {
 ///
 /// `justCompleted` là **array các mission ID vừa hoàn thành ở turn này** (rỗng `[]` khi
 /// chưa có mission nào complete). Trước đây docs ghi là `Bool` nhưng server thực tế trả array.
+///
+/// Ở terminal `lesson_turn` (session-end variant), server chỉ gửi `isFinished` — các field
+/// còn lại default `false`/`[]` để client không phải nil-check.
 public struct LessonTurnFlags: Codable, Sendable, Equatable {
     public let isFinished: Bool
     public let missionMoment: Bool
     public let justCompleted: [String]
 
-    public init(isFinished: Bool, missionMoment: Bool, justCompleted: [String]) {
+    public init(isFinished: Bool, missionMoment: Bool = false, justCompleted: [String] = []) {
         self.isFinished = isFinished
         self.missionMoment = missionMoment
         self.justCompleted = justCompleted
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        isFinished = try c.decode(Bool.self, forKey: .isFinished)
+        missionMoment = try c.decodeIfPresent(Bool.self, forKey: .missionMoment) ?? false
+        justCompleted = try c.decodeIfPresent([String].self, forKey: .justCompleted) ?? []
     }
 }
 
@@ -105,28 +164,35 @@ public struct NpcLine: Codable, Sendable, Equatable {
     }
 }
 
-/// Payload của SSE event `lesson_turn` (AI turn fully complete).
-/// JSON key camelCase theo API v2.
+/// Payload của SSE event `lesson_turn`. JSON key camelCase theo API v2.
+///
+/// Có **2 variant** server gửi cùng `type: "lesson_turn"`:
+/// - **Bot-turn thường**: đầy đủ `botText`, `npcLines`, `hint`, `progress`, `phase`, ...
+/// - **Terminal turn** (session timeout/end): chỉ có `flags.isFinished=true`,
+///   `selectedQuizIds`, `reason` — các field khác bị omit. Client nhận diện bằng
+///   `flags.isFinished == true` và/hoặc `reason != nil`.
 ///
 /// `displayMissions` là **array các mission ID cần hiển thị ở UI** (rỗng `[]` khi không show).
-/// Trước đây docs ghi `Bool` nhưng server thực tế trả array.
 public struct LessonTurnPayload: Codable, Sendable, Equatable {
-    public let botText: String
+    public let botText: String?
     public let situation: String?
     public let npcLines: [NpcLine]
     public let correction: String?
     public let hint: String?
     public let displayMissions: [String]
     public let flags: LessonTurnFlags
-    public let progress: LessonTurnProgress
+    public let progress: LessonTurnProgress?
     public let selectedQuizIds: [String]
     public let phase: LessonTurnPhase?
+    /// Lý do server kết thúc session ở terminal turn (vd: `"timeout"`). `nil` ở turn thường.
+    public let reason: String?
 
     public init(
-        botText: String, situation: String?, npcLines: [NpcLine],
+        botText: String?, situation: String?, npcLines: [NpcLine],
         correction: String?, hint: String?, displayMissions: [String],
-        flags: LessonTurnFlags, progress: LessonTurnProgress,
-        selectedQuizIds: [String], phase: LessonTurnPhase?
+        flags: LessonTurnFlags, progress: LessonTurnProgress?,
+        selectedQuizIds: [String], phase: LessonTurnPhase?,
+        reason: String? = nil
     ) {
         self.botText = botText
         self.situation = situation
@@ -138,5 +204,21 @@ public struct LessonTurnPayload: Codable, Sendable, Equatable {
         self.progress = progress
         self.selectedQuizIds = selectedQuizIds
         self.phase = phase
+        self.reason = reason
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        botText = try c.decodeIfPresent(String.self, forKey: .botText)
+        situation = try c.decodeIfPresent(String.self, forKey: .situation)
+        npcLines = try c.decodeIfPresent([NpcLine].self, forKey: .npcLines) ?? []
+        correction = try c.decodeIfPresent(String.self, forKey: .correction)
+        hint = try c.decodeIfPresent(String.self, forKey: .hint)
+        displayMissions = try c.decodeIfPresent([String].self, forKey: .displayMissions) ?? []
+        flags = try c.decode(LessonTurnFlags.self, forKey: .flags)
+        progress = try c.decodeIfPresent(LessonTurnProgress.self, forKey: .progress)
+        selectedQuizIds = try c.decodeIfPresent([String].self, forKey: .selectedQuizIds) ?? []
+        phase = try c.decodeIfPresent(LessonTurnPhase.self, forKey: .phase)
+        reason = try c.decodeIfPresent(String.self, forKey: .reason)
     }
 }

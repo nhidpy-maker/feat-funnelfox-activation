@@ -208,6 +208,26 @@ public final class LearningService: @unchecked Sendable {
         return try await http.sendUnwrapped(endpoint, decode: CreateConversationResponse.self)
     }
 
+    /// `GET /conversations/:conversationId/messages?page=&limit=` (API v2, paginated).
+    ///
+    /// Lịch sử tin nhắn của 1 conversation (cả user + assistant). Dùng để hiển thị
+    /// transcript sau khi session kết thúc. Server cap `limit` ở 100.
+    public func listMessages(
+        conversationId: String,
+        page: Int = 1,
+        limit: Int = 20
+    ) async throws -> PaginatedMessages {
+        let endpoint = Endpoint(
+            path: "conversations/\(conversationId)/messages",
+            method: .get,
+            queryItems: [
+                URLQueryItem(name: "page", value: String(page)),
+                URLQueryItem(name: "limit", value: String(limit))
+            ]
+        )
+        return try await http.sendUnwrapped(endpoint, decode: PaginatedMessages.self)
+    }
+
     // MARK: - Quiz + scoring
 
     /// `GET /learning/session/:convId/quizzes` (API v2).

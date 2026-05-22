@@ -72,13 +72,16 @@ public struct DimensionScoreMap: Codable, Sendable, Equatable {
 }
 
 /// Score summary của lesson (V/P/M/LScore — API v2).
+///
+/// Server có thể trả decimal (vd `MScore: 83.33`, `LScore: 69.17`) — dùng `Double` để
+/// nhận cả int và float từ AI engine scoring.
 public struct LessonScoreSummary: Codable, Sendable, Equatable {
-    public let vScore: Int
-    public let pScore: Int
-    public let mScore: Int
-    public let lScore: Int
+    public let vScore: Double
+    public let pScore: Double
+    public let mScore: Double
+    public let lScore: Double
 
-    public init(vScore: Int, pScore: Int, mScore: Int, lScore: Int) {
+    public init(vScore: Double, pScore: Double, mScore: Double, lScore: Double) {
         self.vScore = vScore
         self.pScore = pScore
         self.mScore = mScore

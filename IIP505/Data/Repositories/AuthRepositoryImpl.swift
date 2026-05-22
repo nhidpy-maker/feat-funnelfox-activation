@@ -6,6 +6,7 @@
 //
 import Foundation
 import AperoServiceKitSwift
+import os
 
 nonisolated struct AuthRepositoryImpl: AuthRepository {
     private let sdk: ApeClient
@@ -19,6 +20,7 @@ nonisolated struct AuthRepositoryImpl: AuthRepository {
     func login() async throws -> AuthSession {
         let deviceId = DeviceIdProvider.getDeviceId()
         let response = try await sdk.auth.login(deviceId: deviceId)
+        print("Device id: \(deviceId)")
         await tokenStore.update(access: response.accessToken, refresh: response.refreshToken)
         TokenStorage.save(access: response.accessToken, refresh: response.refreshToken)
         return AuthMapper.toDomain(response)

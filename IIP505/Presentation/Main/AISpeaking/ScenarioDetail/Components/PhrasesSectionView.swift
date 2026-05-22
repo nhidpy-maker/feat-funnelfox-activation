@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct PhraseItemView: View {
-    let phrase: PracticePhrase
+    let phrase: LessonPhrase
 
     var body: some View {
         GlassContainer(
@@ -13,48 +13,26 @@ struct PhraseItemView: View {
                 SpeakerButton(action: {})
 
                 VStack(alignment: .leading, spacing: 4) {
-                    buildHighlightedText(phrase.english, highlights: phrase.highlightedParts)
+                    Text(phrase.text)
                         .font(AppFont.custom(size: 14, weight: .medium, relativeTo: .body))
+                        .foregroundStyle(.white)
 
-                    Text(phrase.vietnamese)
-                        .font(AppFont.custom(size: 12, weight: .regular, relativeTo: .caption))
-                        .foregroundStyle(AppColor.textTertiary)
+                    if let meaning = phrase.meaningNative {
+                        Text(meaning)
+                            .font(AppFont.custom(size: 12, weight: .regular, relativeTo: .caption))
+                            .foregroundStyle(AppColor.textTertiary)
+                    }
                 }
-                
+
                 Spacer()
             }
         }
     }
-
-    private func buildHighlightedText(_ text: String, highlights: [String]) -> Text {
-        var result = Text("")
-        var remaining = text
-
-        while !remaining.isEmpty {
-            var foundHighlight = false
-            for highlight in highlights {
-                if remaining.hasPrefix(highlight) {
-                    result = result + Text(highlight)
-                        .foregroundStyle(Color(hex: "7AC7FF"))
-                    remaining = String(remaining.dropFirst(highlight.count))
-                    foundHighlight = true
-                    break
-                }
-            }
-            if !foundHighlight {
-                let nextChar = String(remaining.removeFirst())
-                result = result + Text(nextChar)
-                    .foregroundStyle(.white)
-            }
-        }
-
-        return result
-    }
 }
 
 struct PhrasesSectionView: View {
-    let phrases: [PracticePhrase]
-    var onPhraseTap: ((PracticePhrase) -> Void)?
+    let phrases: [LessonPhrase]
+    var onPhraseTap: ((LessonPhrase) -> Void)?
 
     var body: some View {
         GlassContainer {
@@ -62,13 +40,11 @@ struct PhrasesSectionView: View {
                 Text("Phrases")
                     .font(AppFont.custom(size: 16, weight: .semibold, relativeTo: .headline))
                     .foregroundStyle(.white)
-                
+
                 VStack(alignment: .leading, spacing: 14) {
                     ForEach(phrases) { phrase in
                         PhraseItemView(phrase: phrase)
-                            .onTapGesture {
-                                onPhraseTap?(phrase)
-                            }
+                            .onTapGesture { onPhraseTap?(phrase) }
                     }
                 }
             }
@@ -78,65 +54,14 @@ struct PhrasesSectionView: View {
 }
 
 #Preview {
-    let phrases: [PracticePhrase] = [
-        PracticePhrase(
-            english: "Hi, I'm [name] — nice to meet you!",
-            highlightedParts: ["[name]"],
-            vietnamese: "Chào bạn, mình là [tên] — rất vui được gặp bạn!",
-            examples: []
-        ),
-        PracticePhrase(
-            english: "I'm originally from [place].",
-            highlightedParts: ["[place]"],
-            vietnamese: "Mình đến từ [nơi].",
-            examples: []
-        ),
-        PracticePhrase(
-            english: "How long have you been with [company]?",
-            highlightedParts: ["[company]"],
-            vietnamese: "Bạn đã làm việc ở [công ty] bao lâu rồi?",
-            examples: []
-        ),
-    ]
-
-    return ZStack {
+    ZStack {
         Color(hex: "1B2A3A").ignoresSafeArea()
 
         PhrasesSectionView(
-            phrases: phrases,
-            onPhraseTap: { _ in }
-        )
-        .padding(.horizontal, 20)
-    }
-}
-
-#Preview {
-    let phrases: [PracticePhrase] = [
-        PracticePhrase(
-            english: "Hi, I'm [name] — nice to meet you!",
-            highlightedParts: ["[name]"],
-            vietnamese: "Chào bạn, mình là [tên] — rất vui được gặp bạn!",
-            examples: []
-        ),
-        PracticePhrase(
-            english: "I'm originally from [place].",
-            highlightedParts: ["[place]"],
-            vietnamese: "Mình đến từ [nơi].",
-            examples: []
-        ),
-        PracticePhrase(
-            english: "How long have you been with [company]?",
-            highlightedParts: ["[company]"],
-            vietnamese: "Bạn đã làm việc ở [công ty] bao lâu rồi?",
-            examples: []
-        ),
-    ]
-
-    return ZStack {
-        Color(hex: "1B2A3A").ignoresSafeArea()
-
-        PhrasesSectionView(
-            phrases: phrases,
+            phrases: [
+                LessonPhrase(id: "p1", text: "Hi, I'm [name] — nice to meet you!", meaningNative: "Chào bạn, mình là [tên] — rất vui được gặp bạn!", audioUrl: nil, order: 1),
+                LessonPhrase(id: "p2", text: "I'm originally from [place].", meaningNative: "Mình đến từ [nơi].", audioUrl: nil, order: 2)
+            ],
             onPhraseTap: { _ in }
         )
         .padding(.horizontal, 20)

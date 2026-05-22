@@ -64,7 +64,7 @@ private struct SkillProgressRow: View {
 
 #Preview {
     SkillProgressListView(skills: [
-        SkillProgress(name: "Pronounciation", value: 20, color: Color(hex: "9272F2")),
+        SkillProgress(name: "Pronunciation", value: 20, color: Color(hex: "9272F2")),
         SkillProgress(name: "Fluency", value: 50, color: Color(hex: "F46906")),
         SkillProgress(name: "Grammar", value: 100, color: Color(hex: "18CFD6")),
         SkillProgress(name: "Vocabulary", value: 70, color: Color(hex: "F66BA7")),

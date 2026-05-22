@@ -1,4 +1,7 @@
+import FactoryKit
 import Foundation
+import AperoServiceKitSwift
+import os
 
 // Quản lý flow của navigation toàn app: splash - onboarding - main
 @MainActor
@@ -27,9 +30,36 @@ final class AppCoordinator: BaseViewModel {
     // }
 
     func start() async {
-        try? await Task.sleep(for: .seconds(1.5))
+        async let minDelay: Void =
+            (try? await Task.sleep(for: .seconds(1.5))) ?? ()
+        await silentLogin()
+        _ = await minDelay
         // stage = onboardingStore.hasCompleted ? .main : .onboarding
         stage = .main
+    }
+
+    // Auto-login ngầm trong splash để có token cho các call về sau.
+    // Ưu tiên token đã persist trong Keychain — chỉ gọi /auth/login khi
+    // chưa có token nào (lần đầu cài app hoặc sau khi refresh fail).
+    private func silentLogin() async {
+        let container = Container.shared
+
+        if let cached = TokenStorage.load() {
+            await container.tokenStore().update(
+                access: cached.accessToken,
+                refresh: cached.refreshToken
+            )
+            AppLogger.network.info("Restored tokens from Keychain — skipping login")
+            return
+        }
+
+        do {
+            _ = try await container.loginUseCase().execute()
+        } catch {
+            AppLogger.network.error(
+                "Silent login failed: \(String(describing: error), privacy: .public)"
+            )
+        }
     }
 
     func present(_ modal: AppModal, as style: PresentationStyle = .cover) {

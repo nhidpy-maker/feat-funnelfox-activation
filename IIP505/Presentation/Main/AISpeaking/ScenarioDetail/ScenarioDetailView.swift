@@ -39,87 +39,13 @@ struct ScenarioDetailView: View {
                     )
             }
 
-            ScrollViewReader { proxy in
-                ScrollView(.vertical) {
-                    VStack(spacing: 24) {
-                        Text(viewModel.scenario.title)
-                            .font(AppFont.custom(size: 28, weight: .bold, relativeTo: .largeTitle))
-                            .foregroundStyle(.white)
-                            .multilineTextAlignment(.center)
-                            .frame(maxWidth: .infinity, alignment: .center)
-                            .padding(.top, 100)
-
-                        SituationSectionView(text: viewModel.scenario.situation)
-                            .id(ScenarioStep.situation)
-
-                        if viewModel.step != .situation {
-                            MissionSectionView(missions: viewModel.scenario.missions)
-                                .id(ScenarioStep.mission)
-                        }
-
-                        if viewModel.step == .quickLook {
-                            Text("Almost ready! Want a quick look at this lession's words and phrases first?")
-                                .font(AppFont.custom(size: 20, weight: .medium, relativeTo: .largeTitle))
-                                .foregroundStyle(.white)
-                                .multilineTextAlignment(.center)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .id(ScenarioStep.quickLook)
-                        }
-                    }
-                    .padding(.horizontal, 20)
-                }
-                .scrollDisabled(viewModel.step == .situation)
-                .scrollIndicators(.hidden)
-                .defaultScrollAnchor(.bottom)
-                .containerRelativeFrame(.vertical, count: 17, span: 8, spacing: 0)
-                .mask(
-                    LinearGradient(
-                        stops: [
-                            .init(color: .clear, location: 0.0),
-                            .init(color: .black.opacity(0.3), location: 0.2),
-                            .init(color: .black, location: 0.3),
-                            .init(color: .black, location: 1.0),
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-                .onChange(of: viewModel.step) { _, newStep in
-                    withAnimation(.easeInOut(duration: 0.4)) {
-                        proxy.scrollTo(newStep, anchor: .bottom)
-                    }
-                }
+            if let detail = viewModel.detail {
+                contentView(detail: detail)
+            } else {
+                ProgressView()
+                    .tint(.white)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .opacity(viewModel.step == .summary ? 0 : 1)
-            .allowsHitTesting(viewModel.step != .summary)
-
-            ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text("Good call! Here are your words and phrases today:")
-                        .font(AppFont.custom(size: 20, weight: .medium, relativeTo: .title))
-                        .foregroundStyle(.white)
-
-                    WordsToPracticeSectionView(
-                        words: viewModel.scenario.wordsToPractice,
-                        onWordTap: { word in
-                            viewModel.showWordDetail(word)
-                        }
-                    )
-
-                    PhrasesSectionView(
-                        phrases: viewModel.scenario.phrases,
-                        onPhraseTap: { phrase in
-                            viewModel.showPhraseDetail(phrase)
-                        }
-                    )
-                }
-                .padding(.horizontal, 20)
-                .padding(.top, 80)
-                .padding(.bottom, 120)
-            }
-            .scrollIndicators(.hidden)
-            .opacity(viewModel.step == .summary ? 1 : 0)
-            .allowsHitTesting(viewModel.step == .summary)
 
             HStack {
                 Button {
@@ -137,44 +63,46 @@ struct ScenarioDetailView: View {
             .padding(.horizontal, 20)
             .safeAreaPadding(.top)
 
-            VStack {
-                Spacer()
+            if viewModel.detail != nil {
+                VStack {
+                    Spacer()
 
-                MainButton(
-                    action: {
-                        withAnimation(.easeInOut(duration: 0.4)) {
-                            viewModel.continueButtonTapped()
+                    MainButton(
+                        action: {
+                            withAnimation(.easeInOut(duration: 0.4)) {
+                                viewModel.continueButtonTapped()
+                            }
+                        }
+                    ) {
+                        HStack(spacing: 10) {
+                            Text(continueButtonTitle)
+                                .font(AppFont.custom(size: 16, weight: .bold, relativeTo: .headline))
+                                .foregroundStyle(Color.white)
+
+                            if viewModel.step != .summary {
+                                Image(systemName: "arrow.forward")
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .foregroundStyle(.white)
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+
+                    if viewModel.step == .quickLook {
+                        SecondButton(action: {
+                            withAnimation(.easeInOut(duration: 0.4)) {
+                                viewModel.beginStartingLesson()
+                            }
+                        }) {
+                            Text("No, let's go!")
+                                .frame(maxWidth: .infinity)
                         }
                     }
-                ) {
-                    HStack(spacing: 10) {
-                        Text(continueButtonTitle)
-                            .font(AppFont.custom(size: 16, weight: .bold, relativeTo: .headline))
-                            .foregroundStyle(Color.white)
-
-                        if viewModel.step != .summary {
-                            Image(systemName: "arrow.forward")
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(.white)
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
                 }
-
-                if viewModel.step == .quickLook {
-                    SecondButton(action: {
-                        withAnimation(.easeInOut(duration: 0.4)) {
-                            viewModel.beginStartingLesson()
-                        }
-                    }) {
-                        Text("No, let's go!")
-                            .frame(maxWidth: .infinity)
-                    }
-                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 20)
+                .safeAreaPadding(.bottom)
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 20)
-            .safeAreaPadding(.bottom)
 
             if viewModel.isStartingLesson {
                 LessonLoadingView()
@@ -185,6 +113,7 @@ struct ScenarioDetailView: View {
                     }
             }
         }
+        .task { await viewModel.loadDetail() }
         .dynamicHeightSheet(
             isPresented: Binding(
                 get: { viewModel.activeSheet != nil },
@@ -208,6 +137,91 @@ struct ScenarioDetailView: View {
             .presentationBackground(.white)
         }
     }
+
+    @ViewBuilder
+    private func contentView(detail: LessonDetail) -> some View {
+        ScrollViewReader { proxy in
+            ScrollView(.vertical) {
+                VStack(spacing: 24) {
+                    Text(detail.scenario.title)
+                        .font(AppFont.custom(size: 28, weight: .bold, relativeTo: .largeTitle))
+                        .foregroundStyle(.white)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(.top, 100)
+
+                    SituationSectionView(text: detail.intro ?? detail.scenario.description ?? "")
+                        .id(ScenarioStep.situation)
+
+                    if viewModel.step != .situation {
+                        MissionSectionView(missions: detail.missions)
+                            .id(ScenarioStep.mission)
+                    }
+
+                    if viewModel.step == .quickLook {
+                        Text("Almost ready! Want a quick look at this lesson's words and phrases first?")
+                            .font(AppFont.custom(size: 20, weight: .medium, relativeTo: .largeTitle))
+                            .foregroundStyle(.white)
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .id(ScenarioStep.quickLook)
+                    }
+                }
+                .padding(.horizontal, 20)
+            }
+            .scrollDisabled(viewModel.step == .situation)
+            .scrollIndicators(.hidden)
+            .defaultScrollAnchor(.bottom)
+            .containerRelativeFrame(.vertical, count: 17, span: 8, spacing: 0)
+            .mask(
+                LinearGradient(
+                    stops: [
+                        .init(color: .clear, location: 0.0),
+                        .init(color: .black.opacity(0.3), location: 0.2),
+                        .init(color: .black, location: 0.3),
+                        .init(color: .black, location: 1.0),
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            )
+            .onChange(of: viewModel.step) { _, newStep in
+                withAnimation(.easeInOut(duration: 0.4)) {
+                    proxy.scrollTo(newStep, anchor: .bottom)
+                }
+            }
+        }
+        .opacity(viewModel.step == .summary ? 0 : 1)
+        .allowsHitTesting(viewModel.step != .summary)
+
+        ScrollView(.vertical) {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Good call! Here are your words and phrases today:")
+                    .font(AppFont.custom(size: 20, weight: .medium, relativeTo: .title))
+                    .foregroundStyle(.white)
+
+                WordsToPracticeSectionView(
+                    words: detail.vocabulary,
+                    onWordTap: { word in
+                        viewModel.showWordDetail(word)
+                    }
+                )
+
+                PhrasesSectionView(
+                    phrases: detail.phrases,
+                    onPhraseTap: { phrase in
+                        viewModel.showPhraseDetail(phrase)
+                    }
+                )
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 80)
+            .padding(.bottom, 120)
+        }
+        .scrollIndicators(.hidden)
+        .opacity(viewModel.step == .summary ? 1 : 0)
+        .allowsHitTesting(viewModel.step == .summary)
+    }
 }
 
 struct Ios26Button: ViewModifier {
@@ -222,7 +236,6 @@ struct Ios26Button: ViewModifier {
     }
 }
 
-
 extension View {
     func ios26Button() -> some View {
         self.modifier(Ios26Button())
@@ -230,5 +243,37 @@ extension View {
 }
 
 #Preview {
-    ScenarioDetailView(viewModel: ScenarioDetailViewModel(id: ""))
+    ScenarioDetailView(viewModel: ScenarioDetailViewModel(
+        id: "preview",
+        getLessonDetailUseCase: GetLessonDetailUseCase(repository: PreviewLessonRepository())
+    ))
+}
+
+private struct PreviewLessonRepository: LessonRepository {
+    func fetchLessons() async throws -> [Lesson] { Lesson.previewSamples }
+    func fetchLessonDetail(id: String) async throws -> LessonDetail {
+        LessonDetail(
+            id: id,
+            lessonRef: "lesson.001",
+            intro: "You're starting a new job at a tech company. It's 9am, Monday. You're standing by the coffee machine when your colleague — Jamie, a product manager — walks over.",
+            timeTalk: 300,
+            timeQuiz: 150,
+            scenario: LessonScenario(id: "scn-1", title: "First Day at the Office", description: "Your first day at a new company.", backgroundImageUrl: nil),
+            level: .a1,
+            missions: [
+                LessonMission(id: "m1", title: "Introduce your name and your role", intro: nil, order: 1),
+                LessonMission(id: "m2", title: "Say one thing about where you're from", intro: nil, order: 2),
+                LessonMission(id: "m3", title: "Ask Jamie at least one question back", intro: nil, order: 3)
+            ],
+            vocabulary: [
+                LessonVocabulary(id: "v1", display: "share", wordType: "verb", definition: "to have or use something at the same time as someone else", phonetic: "/ʃer/", order: 1),
+                LessonVocabulary(id: "v2", display: "catch up", wordType: "phrasal verb", definition: "to reach the same level as someone", phonetic: "/kætʃ ʌp/", order: 2)
+            ],
+            phrases: [
+                LessonPhrase(id: "p1", text: "Hi, I'm [name] — nice to meet you!", meaningNative: "Chào bạn, mình là [tên] — rất vui được gặp bạn!", audioUrl: nil, order: 1),
+                LessonPhrase(id: "p2", text: "I'm originally from [place].", meaningNative: "Mình đến từ [nơi].", audioUrl: nil, order: 2)
+            ],
+            questions: []
+        )
+    }
 }

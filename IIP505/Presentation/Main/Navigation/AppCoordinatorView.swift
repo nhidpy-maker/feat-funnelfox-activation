@@ -3,6 +3,7 @@ import SwiftUI
 
 struct AppCoordinatorView: View {
     @State private var coordinator = Container.shared.appCoordinator()
+    @Injected(\.networkMonitor) private var networkMonitor
 
     var body: some View {
         @Bindable var bindable = coordinator
@@ -23,6 +24,15 @@ struct AppCoordinatorView: View {
         }
         .fullScreenCover(item: $bindable.cover) { modal in
             modalDestination(for: modal)
+        }
+        .baseBottomSheet(
+            isPresented: Binding(
+                get: { !networkMonitor.isConnected },
+                set: { _ in }
+            ),
+            showDragHandler: true
+        ) {
+            NoInternetSheetContent(onTryAgain: {})
         }
         .task { await coordinator.start() }
     }

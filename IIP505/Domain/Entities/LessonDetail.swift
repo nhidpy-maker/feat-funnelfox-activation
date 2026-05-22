@@ -10,7 +10,8 @@ import Foundation
 public nonisolated struct LessonDetail: Identifiable, Sendable, Hashable {
     public let id: String
     public let lessonRef: String
-    public let intro: String
+    public let intro: String?
+    public let introAudioUrl: String?
     /// Total seconds for the conversation phase. `nil` means no limit.
     public let timeTalk: Int?
     /// Total seconds for the quiz phase. `nil` means no limit.
@@ -25,7 +26,8 @@ public nonisolated struct LessonDetail: Identifiable, Sendable, Hashable {
     public init(
         id: String,
         lessonRef: String,
-        intro: String,
+        intro: String?,
+        introAudioUrl: String? = nil,
         timeTalk: Int?,
         timeQuiz: Int?,
         scenario: LessonScenario,
@@ -38,6 +40,7 @@ public nonisolated struct LessonDetail: Identifiable, Sendable, Hashable {
         self.id = id
         self.lessonRef = lessonRef
         self.intro = intro
+        self.introAudioUrl = introAudioUrl
         self.timeTalk = timeTalk
         self.timeQuiz = timeQuiz
         self.scenario = scenario
@@ -75,24 +78,30 @@ public nonisolated enum CEFRLevel: String, Sendable, Hashable, CaseIterable {
 public nonisolated struct LessonVocabulary: Identifiable, Sendable, Hashable {
     public let id: String
     public let display: String
-    public let wordType: String
-    public let definition: String
-    public let phonetic: String
+    public let wordType: String?
+    public let definition: String?
+    public let definitionNative: String?
+    public let phonetic: String?
+    public let audioUrl: String?
     public let order: Int
 
     public init(
         id: String,
         display: String,
-        wordType: String,
-        definition: String,
-        phonetic: String,
+        wordType: String?,
+        definition: String?,
+        definitionNative: String? = nil,
+        phonetic: String?,
+        audioUrl: String? = nil,
         order: Int
     ) {
         self.id = id
         self.display = display
         self.wordType = wordType
         self.definition = definition
+        self.definitionNative = definitionNative
         self.phonetic = phonetic
+        self.audioUrl = audioUrl
         self.order = order
     }
 }
@@ -100,12 +109,16 @@ public nonisolated struct LessonVocabulary: Identifiable, Sendable, Hashable {
 public nonisolated struct LessonPhrase: Identifiable, Sendable, Hashable {
     public let id: String
     public let text: String
+    public let meaningTarget: String?
+    public let meaningNative: String?
     public let audioUrl: String?
     public let order: Int
 
-    public init(id: String, text: String, audioUrl: String?, order: Int) {
+    public init(id: String, text: String, meaningTarget: String? = nil, meaningNative: String? = nil, audioUrl: String?, order: Int) {
         self.id = id
         self.text = text
+        self.meaningTarget = meaningTarget
+        self.meaningNative = meaningNative
         self.audioUrl = audioUrl
         self.order = order
     }
@@ -127,7 +140,7 @@ public nonisolated struct LessonQuestion: Identifiable, Sendable, Hashable {
     public let id: String
     public let type: LessonQuestionType
     public let order: Int
-    public let prompt: String
+    public let prompt: String?
     /// Per-question time limit in seconds. `nil` means no limit.
     public let quizTime: Int?
     public let payload: LessonQuizPayload
@@ -136,7 +149,7 @@ public nonisolated struct LessonQuestion: Identifiable, Sendable, Hashable {
         id: String,
         type: LessonQuestionType,
         order: Int,
-        prompt: String,
+        prompt: String?,
         quizTime: Int?,
         payload: LessonQuizPayload
     ) {

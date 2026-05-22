@@ -188,7 +188,7 @@ final class DTOTests: XCTestCase {
         XCTAssertEqual(p.flags.missionMoment, true)
         XCTAssertEqual(p.flags.isFinished, false)
         XCTAssertEqual(p.flags.justCompleted, ["mission.001"])
-        XCTAssertEqual(p.progress.completed, 1)
+        XCTAssertEqual(p.progress?.completed, 1)
         XCTAssertEqual(p.phase, "lesson")
         XCTAssertEqual(p.selectedQuizIds, [])
         XCTAssertEqual(p.displayMissions, ["mission.001"])
@@ -317,6 +317,142 @@ final class DTOTests: XCTestCase {
     }
 
     // MARK: - PaginatedLessons
+
+    // MARK: - Rich User profile từ /auth/me (Section 10)
+
+    func testUserDecodingRichAuthMeProfile() throws {
+        // Payload tối giản hoá theo Section 10 — chứa tất cả block mới:
+        // onboardingData (snake_case), learningPath, weeklyLessonsCompleted, pathVersion, ...
+        let json = #"""
+        {
+          "id":"u1","deviceId":"d1","email":null,"displayName":"Alex","avatar":null,
+          "nativeLocale":"vi","timezone":null,"lwRequired":22,
+          "targetLanguageId":"tl1","currentLevelId":"cl1",
+          "onboardingCompletedAt":"2026-05-22T04:39:04.566Z",
+          "weeklyLessonsCompleted":2,
+          "onboardingData":{
+            "age":28,"accent":"british","topics":["technology","startup"],
+            "persona":"motivational","user_name":"Alex","l1_language":"vi",
+            "target_cefr":"C1","current_cefr":"A2","resolvedCefr":"A2",
+            "deadline_weeks":16,"feedback_style":"constructive","targetLanguage":"en",
+            "specific_target":"Improve English","lessons_per_week":12,"study_days_per_week":6
+          },
+          "metadata":null,
+          "learningPath":{
+            "pace":"aggressive","target":"Improve English for interviews",
+            "lwRequired":22,"totalLessonsToTarget":30,"totalLessonsJourney":350,
+            "lessonsPerDay":4,"selectedContexts":["Work"],
+            "levelDistribution":{"A2":2,"B1":8},
+            "user":{
+              "name":"Alex","goal":"Improve English","l1Language":"vi",
+              "lwRequired":22,"targetCefr":"C1","currentCefr":"A2",
+              "deadlineWeeks":16,"targetLanguage":"en","studyDaysPerWeek":6
+            },
+            "lessons":[
+              {"level":"A2","order":1,"phase":"Warm-up","topic":"HR","context":"Work",
+               "lessonId":"l1","lessonRef":"lesson.002",
+               "scenarioTitle":"HR phone screen","backgroundScenario":null}
+            ],
+            "checkpoints":[
+              {"type":"phase_start","message":"Begin","atLesson":1}
+            ],
+            "first3Details":[]
+          },
+          "overallScoreCache":null,
+          "pathVersion":8,"tokenVersion":0,
+          "isActive":true,
+          "createdAt":"2026-05-20T04:51:49.616Z",
+          "updatedAt":"2026-05-22T04:39:04.567Z",
+          "deletedAt":null
+        }
+        """#
+        let user = try JSONDecoder().decode(User.self, from: Data(json.utf8))
+        XCTAssertEqual(user.id, "u1")
+        XCTAssertEqual(user.displayName, "Alex")
+        XCTAssertEqual(user.lwRequired, 22)
+        XCTAssertEqual(user.weeklyLessonsCompleted, 2)
+        XCTAssertEqual(user.pathVersion, 8)
+        XCTAssertEqual(user.tokenVersion, 0)
+        XCTAssertNil(user.deletedAt)
+
+        // onboardingData — snake_case keys decoded
+        XCTAssertEqual(user.onboardingData?.userName, "Alex")
+        XCTAssertEqual(user.onboardingData?.currentCEFR, "A2")
+        XCTAssertEqual(user.onboardingData?.targetCEFR, "C1")
+        XCTAssertEqual(user.onboardingData?.resolvedCEFR, "A2")
+        XCTAssertEqual(user.onboardingData?.studyDaysPerWeek, 6)
+        XCTAssertEqual(user.onboardingData?.lessonsPerWeek, 12)
+        XCTAssertEqual(user.onboardingData?.l1Language, "vi")
+        XCTAssertEqual(user.onboardingData?.targetLanguage, "en")
+
+        // learningPath — sanity check
+        let path = try XCTUnwrap(user.learningPath)
+        XCTAssertEqual(path.pace, "aggressive")
+        XCTAssertEqual(path.target, "Improve English for interviews")
+        XCTAssertEqual(path.lwRequired, 22)
+        XCTAssertEqual(path.totalLessonsToTarget, 30)
+        XCTAssertEqual(path.totalLessonsJourney, 350)
+        XCTAssertEqual(path.levelDistribution?["A2"], 2)
+        XCTAssertEqual(path.user?.name, "Alex")
+        XCTAssertEqual(path.user?.currentCefr, "A2")
+        XCTAssertEqual(path.lessons?.first?.lessonRef, "lesson.002")
+        XCTAssertEqual(path.checkpoints?.first?.atLesson, 1)
+        XCTAssertEqual(path.first3Details?.count, 0)
+    }
+
+    func testUserDecodingThinLoginResponseStillWorks() throws {
+        // /auth/login response không có các block mới — phải decode được không lỗi.
+        let json = #"""
+        {
+          "id":"u2","deviceId":"d2","displayName":null,"nativeLocale":null,
+          "targetLanguageId":null,"currentLevelId":null,"onboardingCompletedAt":null,
+          "isActive":true,"createdAt":"2026-05-18T00:00:00.000Z"
+        }
+        """#
+        let user = try JSONDecoder().decode(User.self, from: Data(json.utf8))
+        XCTAssertEqual(user.id, "u2")
+        XCTAssertNil(user.email)
+        XCTAssertNil(user.lwRequired)
+        XCTAssertNil(user.weeklyLessonsCompleted)
+        XCTAssertNil(user.onboardingData)
+        XCTAssertNil(user.learningPath)
+    }
+
+    func testPaginatedMessagesDecode() throws {
+        let json = #"""
+        {
+          "items":[
+            {"id":"m1","role":"user","content":"Hello, nice to meet you.",
+             "audioUrl":"uploads/recording_001.mp3","createdAt":"2026-05-20T08:01:00.000Z",
+             "providerMessageId":"msg_abc123"},
+            {"id":"m2","role":"assistant",
+             "content":"Nice to meet you too! Could you tell me a bit about your background?",
+             "audioUrl":"https://static.apero.vn/ai-core-tts/20260520/abc123_0.mp3",
+             "createdAt":"2026-05-20T08:01:05.000Z","providerMessageId":"msg_def456"}
+          ],
+          "total":12,"page":1,"limit":20
+        }
+        """#
+        let p = try JSONDecoder().decode(PaginatedMessages.self, from: Data(json.utf8))
+        XCTAssertEqual(p.total, 12)
+        XCTAssertEqual(p.page, 1)
+        XCTAssertEqual(p.limit, 20)
+        XCTAssertEqual(p.items.count, 2)
+        XCTAssertEqual(p.items[0].role, "user")
+        XCTAssertEqual(p.items[0].audioUrl, "uploads/recording_001.mp3")
+        XCTAssertEqual(p.items[1].role, "assistant")
+        XCTAssertEqual(p.items[1].content, "Nice to meet you too! Could you tell me a bit about your background?")
+    }
+
+    func testConversationMessageNullableFields() throws {
+        // Server có thể omit audioUrl / providerMessageId — phải decode được không lỗi.
+        let json = #"{"id":"m1","role":"assistant","content":"Hi","audioUrl":null,"createdAt":null,"providerMessageId":null}"#
+        let m = try JSONDecoder().decode(ConversationMessage.self, from: Data(json.utf8))
+        XCTAssertEqual(m.id, "m1")
+        XCTAssertEqual(m.role, "assistant")
+        XCTAssertNil(m.audioUrl)
+        XCTAssertNil(m.providerMessageId)
+    }
 
     func testPaginatedLessonsDecode() throws {
         let json = #"""

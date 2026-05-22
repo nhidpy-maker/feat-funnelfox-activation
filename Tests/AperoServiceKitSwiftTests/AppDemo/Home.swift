@@ -21,7 +21,7 @@ final class HomeIntegrationTests: XCTestCase {
         client = ApeClient(config: config)
         
         // Login trước để lấy token, tự động lưu vào tokenStore
-        let resp = try await client.auth.login(deviceId: "device-12345")
+        let resp = try await client.auth.login(deviceId: "quanta")
         print("Logged in: \(resp.user.displayName ?? resp.user.id)")
     }
 
@@ -31,7 +31,7 @@ final class HomeIntegrationTests: XCTestCase {
             "Set RUN_INTEGRATION=1 để chạy test này (gọi server thật)"
         )
 
-        let resp = try await client.auth.login(deviceId: "device-12345")
+        let resp = try await client.auth.login(deviceId: "quanta")
         
         print("=== User Info ===")
         print("ID: \(resp.user.id)")
@@ -237,16 +237,18 @@ final class HomeIntegrationTests: XCTestCase {
                 let npcSummary = payload.npcLines
                     .map { "[\($0.emotion ?? "?")/\($0.action ?? "?")/pace=\($0.pace ?? "?")/emphasis=\(($0.emphasis ?? []).joined(separator: ","))]" }
                     .joined(separator: " ")
+                let progressDesc = payload.progress.map { "\($0.completed)/\($0.total)" } ?? "nil"
                 print("""
 
                     [lesson_turn]
-                      botText: \(payload.botText)
+                      botText: \(payload.botText ?? "nil")
                       situation: \(payload.situation ?? "nil")
                       hint: \(payload.hint ?? "nil")
                       phase: \(payload.phase ?? "nil")
+                      reason: \(payload.reason ?? "nil")
                       displayMissions: [\(payload.displayMissions.joined(separator: ", "))]
                       flags: isFinished=\(payload.flags.isFinished) missionMoment=\(payload.flags.missionMoment) justCompleted=[\(payload.flags.justCompleted.joined(separator: ", "))]
-                      progress: \(payload.progress.completed)/\(payload.progress.total)
+                      progress: \(progressDesc)
                       npcLines (\(payload.npcLines.count)): \(npcSummary)
                       selectedQuizIds: \(payload.selectedQuizIds.joined(separator: ", "))
                     """)
@@ -337,14 +339,16 @@ final class HomeIntegrationTests: XCTestCase {
 
                 case .lessonTurn(let payload):
                     thisTurnHint = payload.hint
-                    thisTurnProgress = (payload.progress.completed, payload.progress.total)
+                    thisTurnProgress = (payload.progress?.completed ?? 0, payload.progress?.total ?? 0)
                     thisTurnQuizIds = payload.selectedQuizIds
                     if payload.flags.isFinished { thisTurnFinished = true }
+                    let progressDesc = payload.progress.map { "\($0.completed)/\($0.total)" } ?? "nil"
                     print("""
-                        [lesson_turn] botText: \(payload.botText)
+                        [lesson_turn] botText: \(payload.botText ?? "nil")
                           hint: \(payload.hint ?? "nil")
-                          progress: \(payload.progress.completed)/\(payload.progress.total)
+                          progress: \(progressDesc)
                           flags: isFinished=\(payload.flags.isFinished) justCompleted=\(payload.flags.justCompleted)
+                          reason: \(payload.reason ?? "nil")
                           npcLines: \(payload.npcLines.count) line(s)
                           selectedQuizIds: \(payload.selectedQuizIds.count)
                         """)
@@ -507,17 +511,44 @@ final class HomeIntegrationTests: XCTestCase {
         // do bug trong `AiCoreService.scoreLesson` (server-side, AI Core validation).
         // SDK gọi đúng (POST no body) — verify bằng raw URLSession trả y hệt response.
         // Skip thay vì fail để CI/integration không bị block bởi backend bug.
+        print("\n=== Calling POST /learning/session/\(conv.id)/score ===")
         let score: LessonScore
         do {
             score = try await client.learning.scoreLesson(conversationId: conv.id)
-        } catch ApeError.api(502, "ERR19", let message, let correlationId) {
-            throw XCTSkip("""
-                Backend bug: scoreLesson trả 502 ERR19 cho mọi conversation.
-                Message: \(message ?? "nil")
-                CorrelationId: \(correlationId ?? "nil")
-                → Root cause ở AiCoreService.scoreLesson (server-side, AI Core validation).
-                → SDK đã verify gọi đúng spec (POST, no body, đúng path).
-                """)
+            print("→ scoreLesson SUCCESS (lessonId=\(score.lessonId))")
+        } catch let error as ApeError {
+            switch error {
+            case .api(let statusCode, let errorCode, let message, let correlationId):
+                print("""
+                    ❌ scoreLesson FAILED — ApeError.api
+                        HTTP status: \(statusCode)
+                        Error code:  \(errorCode)
+                        Message:     \(message ?? "nil")
+                        Correlation: \(correlationId ?? "nil")
+                    """)
+                if statusCode == 502 && errorCode == "ERR19" {
+                    throw XCTSkip("""
+                        Backend bug: scoreLesson trả 502 ERR19 cho mọi conversation.
+                        Message: \(message ?? "nil")
+                        CorrelationId: \(correlationId ?? "nil")
+                        → Root cause ở AiCoreService.scoreLesson (server-side, AI Core validation).
+                        → SDK đã verify gọi đúng spec (POST, no body, đúng path).
+                        """)
+                }
+                throw error
+            case .decodingFailed(let underlying):
+                print("❌ scoreLesson FAILED — decodingFailed: \(underlying)")
+                throw error
+            case .transport(let underlying):
+                print("❌ scoreLesson FAILED — transport: \(underlying)")
+                throw error
+            default:
+                print("❌ scoreLesson FAILED — ApeError: \(error)")
+                throw error
+            }
+        } catch {
+            print("❌ scoreLesson FAILED — unknown error: \(error)")
+            throw error
         }
 
         print("=== Lesson Score (lessonId=\(score.lessonId)) ===")
@@ -556,7 +587,8 @@ final class HomeIntegrationTests: XCTestCase {
         }
 
         // Assertions
-        XCTAssertEqual(score.lessonId, lesson.id, "lessonId trong score phải match")
+        // Server return `lessonId` chứa giá trị `lessonRef` (vd "lesson.037"), không phải UUID.
+        XCTAssertEqual(score.lessonId, lesson.lessonRef, "score.lessonId phải match lesson.lessonRef")
         XCTAssertGreaterThan(score.scores.lScore, 0, "LScore phải > 0 khi user answer correct")
         XCTAssertEqual(score.dims.d1.subScores.count, 3, "D1 phải có 3 sub-scores (D1a/b/c)")
         XCTAssertEqual(score.dims.d3.subScores.count, 2, "D3 phải có 2 sub-scores (D3a/b)")

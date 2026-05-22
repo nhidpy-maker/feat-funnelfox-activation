@@ -32,13 +32,41 @@ final class SSEParserTests: XCTestCase {
         let e = try decodeOne(json)
         if case .lessonTurn(let p) = e {
             XCTAssertEqual(p.botText, "Hi")
-            XCTAssertEqual(p.progress.total, 3)
+            XCTAssertEqual(p.progress?.total, 3)
             XCTAssertEqual(p.flags.isFinished, false)
             XCTAssertEqual(p.displayMissions, [])
             XCTAssertNil(p.phase)
         } else {
             XCTFail("expected .lessonTurn, got \(String(describing: e))")
         }
+    }
+
+    func testLessonTurnTerminalVariantOmitsBotText() throws {
+        // Server gửi cùng `type:"lesson_turn"` ở session-end (timeout/finished) nhưng lược
+        // bỏ `botText`/`npcLines`/`hint`/`progress`/`displayMissions`/`phase`, chỉ giữ
+        // `flags.isFinished`, `selectedQuizIds`, `reason`. Phải decode được mà không throw.
+        let json = #"""
+        {"type":"lesson_turn","stepIndex":0,"data":{
+          "flags":{"isFinished":true},
+          "selectedQuizIds":["quiz.236","quiz.8304"],
+          "reason":"timeout"
+        }}
+        """#
+        let e = try decodeOne(json)
+        guard case .lessonTurn(let p) = e else {
+            XCTFail("expected .lessonTurn, got \(String(describing: e))")
+            return
+        }
+        XCTAssertNil(p.botText)
+        XCTAssertNil(p.progress)
+        XCTAssertNil(p.phase)
+        XCTAssertEqual(p.npcLines, [])
+        XCTAssertEqual(p.displayMissions, [])
+        XCTAssertTrue(p.flags.isFinished)
+        XCTAssertFalse(p.flags.missionMoment)
+        XCTAssertEqual(p.flags.justCompleted, [])
+        XCTAssertEqual(p.selectedQuizIds, ["quiz.236", "quiz.8304"])
+        XCTAssertEqual(p.reason, "timeout")
     }
 
     func testTtsReadyFullHttpsUrl() throws {

@@ -7,17 +7,16 @@
 
 import SwiftUI
 
-// Nút close + next mission + counter
+// Nút close + counter
 struct SpeakingHeaderView: View {
     @Environment(SpeakingViewModel.self) private var speakingViewModel
 
     let onBack: () -> Void
-    @Binding var missionContent: String
 
     var body: some View {
         VStack(alignment: .center) {
             HStack {
-                if speakingViewModel.areControlsVisible {
+                if speakingViewModel.controlManager.areControlsVisible {
                     LiquidGlassContainer {
                         Button(action: onBack) {
                             Image(systemName: "xmark")
@@ -28,43 +27,33 @@ struct SpeakingHeaderView: View {
                     .transition(.opacity)
                 }
                 Spacer()
-                if speakingViewModel.isTimerVisible, speakingViewModel.areControlsVisible {
-                    CountdownTimerView(
-                        totalDuration: speakingViewModel.talkDurationSec,
-                        isRunning: speakingViewModel.isTimerRunning
-                    ) {
-                        print("Finished")
-                        speakingViewModel.handleTimesUp()
-                    }
-                    .transition(.opacity)
+
+                CountdownTimerView(
+                    totalDuration: speakingViewModel.level.talkDurationInSec,
+                    isRunning: !speakingViewModel.timerManager.isPaused,
+                ) {
+                    print("Finished")
+                    speakingViewModel.tapFinishEarly()
                 }
+                .opacity(
+                    (speakingViewModel.timerManager.displayMode != .hidden
+                        && speakingViewModel.controlManager.areControlsVisible)
+                        ? 1.0 : 0.0
+                )
+                .animation(
+                    .easeInOut(duration: 0.25),
+                    value: speakingViewModel.controlManager.areControlsVisible
+                )
 
             }
-            .animation(.easeInOut(duration: 0.25), value: speakingViewModel.areControlsVisible)
+            .animation(
+                .easeInOut(duration: 0.25),
+                value: speakingViewModel.controlManager.areControlsVisible
+            )
         }.frame(maxWidth: .infinity)
     }
 }
 
-private struct NextMission: View {
-    let missionContent: String
-
-    var body: some View {
-        VStack(alignment: .center) {
-            Text("Next mission")
-                .font(
-                    Font.system(size: 16, weight: .semibold, design: .rounded)
-                )
-                .foregroundColor(Color.white)
-                .multilineTextAlignment(.center)
-            Text(missionContent)
-                .font(Font.system(size: 13, weight: .light, design: .rounded))
-                .foregroundColor(Color(hex: "EAEAEA"))
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
-                .truncationMode(.tail)
-        }.padding(.horizontal, 20)
-    }
-}
 //
 //#Preview() {
 //    let vm = SpeakingViewModel()

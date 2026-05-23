@@ -26,38 +26,19 @@ struct SpeakingView: View {
 
     var body: some View {
         ZStack {
-            // Placeholder, sau thay bằng custom chatbot view
+            // Placeholder, sau thay bằng model 3D chatbot
             Image("img_chatbot").resizable().scaledToFill().ignoresSafeArea()
                 .edgeBlurBackground()
                 .contentShape(Rectangle())
                 .onTapGesture { viewModel.userDidTapScreen() }
 
             VStack {
-                SpeakingHeaderView(
-                    onBack: { showExitConfirm = true },
-                    missionContent: .constant(
-                        "Say one thing about where you're from or your background"
-                    )
-                )
-                ConversationView(
-                    type: SpeakerType.chatbot,
-                    text: .constant(viewModel.botText)
-                )
-                HintView(
-                    content: viewModel.hintContent,
-                    isVisible: viewModel.isHintBubbleVisible,
-                    onTap: { viewModel.didTapHintBubble() }
-                )
+                SpeakingHeaderView( onBack: { showExitConfirm = true } )
+                ConversationView(type: SpeakerType.chatbot)
+                HintView()
                 Spacer()
-                ConversationView(
-                    type: SpeakerType.user,
-                    text: .constant(viewModel.userDisplayText)
-                )
-                RecordView(
-                    onClick: {},
-                    onLongPress: { viewModel.userDidStartRecording() },
-                    onLongPressRelease: { viewModel.userDidStopRecording() },
-                )
+                ConversationView(type: SpeakerType.user)
+                RecordView()
             }
             .padding(10)
             .frame(maxWidth: windowWidth(), maxHeight: windowHeight())
@@ -67,8 +48,18 @@ struct SpeakingView: View {
         .task {
             viewModel.startSession()
         }
-        .onChange(of: viewModel.completedQuizIds) { _, ids in
-            if !ids.isEmpty { onNavigateToQuiz() }
+        .onAppear {
+            viewModel.onDisplayToast = { toastModel in toast.show(toastModel) }
+        }
+        .onChange(of: showExitConfirm) { _, isShowing in
+            if(isShowing) {
+                viewModel.pauseSession()
+            } else {
+                viewModel.resumeSession()
+            }
+        }
+        .onChange(of: viewModel.sessionManager.completedQuizIds) { _, ids in
+            if(!ids.isEmpty) { onNavigateToQuiz() }
         }
         .baseBottomSheet(
             isPresented: $showExitConfirm,

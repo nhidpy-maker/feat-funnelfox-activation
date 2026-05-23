@@ -9,7 +9,7 @@ import Foundation
 
 enum SpeakingSessionEvent: Sendable {
     case textChunk(String)
-    case turnComplete(botText: String?, hint: String?, completedMissions: [String])
+    case turnComplete(botText: String?, hint: String?, missionMoment: Bool, completedMissions: [String])
     case ttsReady(URL)
     case ttsUnavailable
     case sessionFinished(quizIds: [String])

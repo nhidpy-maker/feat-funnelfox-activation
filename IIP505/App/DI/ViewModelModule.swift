@@ -25,10 +25,10 @@ extension Container {
     var speakingViewModel: ParameterFactory<String, SpeakingViewModel> {
         self { lessonId in
             SpeakingViewModel(
-                lessonId: lessonId,
-                speakingUseCase: self.speakingUseCase(),
+                lessionId: lessonId,
+                recordingUseCase: self.recordingUseCase(),
                 speakingSessionUseCase: self.speakingSessionUseCase(),
-                audioPlayer: self.audioPlayer()
+                audioPLayer: self.audioPlayer()
             )
         }
     }

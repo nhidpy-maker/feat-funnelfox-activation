@@ -9,454 +9,336 @@ import FactoryKit
 import Foundation
 import os
 
-enum HintSource: Sendable {
-    case manual
-    case auto
-}
-
-enum HintDismissReason: Sendable {
-    case autoTimeout
-    case micPressed
-    case userTap
-    case mascotStartedTTS
+enum SessionEndReason {
+    case timeout, userFinishedEarly, streamFinished, userExited
 }
 
 @MainActor
 @Observable
 final class SpeakingViewModel: BaseViewModel {
+    let sessionManager = SessionManager()
+    let controlManager = ControlManager()
+    let hintManager = HintManager()
+    let missionManager = MisionManager()
+    let timerManager: TimerManager
+    let recordingManager: RecordingManager
 
-    private(set) var level: CEFRLevel
-    private(set) var isTimerVisible: Bool = false
-    private(set) var isTimerRunning: Bool = false
-    private(set) var isMascotSpeaking: Bool = false
-    private(set) var isSessionEnded: Bool = false
-    private(set) var areControlsVisible: Bool = false
-    var talkDurationSec: Int { level.talkDurationInSec }
-
-    private(set) var hintContent: String? = nil
-    private(set) var scaffoldCounter: Int = 0
-    private(set) var isHintCooldownActive: Bool = false
-    private var currentHintSource: HintSource?
-    private var hintAutoFadeTask: Task<Void, Never>?
-    private var hintCooldownTask: Task<Void, Never>?
-    private var idleWatcherTask: Task<Void, Never>?
-    private var controlsAutoHideTask: Task<Void, Never>?
-
-    private let speakingUseCase: any SpeakingUseCase
+    let level: CEFRLevel
+    private let lessionId: String
+    private let recordingUseCase: any RecordingUseCase
     private let speakingSessionUseCase: any SpeakingSessionUseCase
     private let audioPlayer: any AudioPlayer
 
-    private(set) var liveTranscript: String = ""
-    private(set) var sessionTranscript: String = ""
-    private(set) var botText: String = ""
-    private(set) var sessionScore: SessionScore?
-    private(set) var completedQuizIds: [String] = []
-    private(set) var isSpeechAvailable: Bool = false
-    private(set) var isRecording: Bool = false
-    private var sessionStartTime: Date?
-    private var collectedRecordingOutput: [RecordingOutput] = []
-    private var recordingTask: Task<Void, Never>?
-    private var sessionStreamTask: Task<Void, Never>?
-    private let lessonId: String
-
-    var isHintBubbleVisible: Bool {
-        !isSessionEnded && isTimerVisible && areControlsVisible
-    }
+    var onDisplayToast: ((ToastModel) -> Void)?
 
     var userDisplayText: String {
-        isRecording ? liveTranscript : sessionTranscript
+        recordingManager.isRecording
+            ? recordingManager.liveTranscript : sessionManager.userTranscript
     }
 
     init(
-        lessonId: String,
+        lessionId: String,
         level: CEFRLevel = .a1,
-        speakingUseCase: any SpeakingUseCase,
+        recordingUseCase: any RecordingUseCase,
         speakingSessionUseCase: any SpeakingSessionUseCase,
-        audioPlayer: any AudioPlayer
+        audioPLayer: any AudioPlayer
     ) {
-        self.lessonId = lessonId
+        self.lessionId = lessionId
         self.level = level
-        self.speakingUseCase = speakingUseCase
+        self.recordingUseCase = recordingUseCase
         self.speakingSessionUseCase = speakingSessionUseCase
-        self.audioPlayer = audioPlayer
+        self.audioPlayer = audioPLayer
+
+        self.timerManager = TimerManager(
+            durationInSeconds: level.talkDurationInSec
+        )
+        self.recordingManager = RecordingManager(
+            recordingUseCase: recordingUseCase
+        )
+
+        setupBinding()
+    }
+
+    private func setupBinding() {
+        hintManager.isMicPressed = { [weak self] in
+            self?.recordingManager.isRecording ?? false
+        }
+
+        hintManager.isTTSPlaying = { [weak self] in
+            self?.sessionManager.isMascotSpeaking ?? false
+        }
+
+        timerManager.onTimeUp = { [weak self] in
+            self?.handleSessionEnd(reason: .timeout)
+        }
+
+        recordingManager.onBargeIn = { [weak self] in
+            self?.mascotDidFinishSpeaking()
+        }
+
+        recordingManager.onRecordingTooShort = { [weak self] in
+            self?.onDisplayToast?(
+                ToastModel(
+                    message: "Speaking too short. Try again",
+                    type: ToastType.warning
+                )
+            )
+        }
+
+        recordingManager.onSpeechNotRecognized = { [weak self] in
+            self?.onDisplayToast?(
+                ToastModel(
+                    message: "Please speak clearly. Try again.",
+                    type: ToastType.warning
+                )
+            )
+        }
+
+        missionManager.onMissionMoment = { [weak self] in
+            self?.onDisplayToast?(
+                ToastModel(
+                    message: "Your mission moment",
+                    type: ToastType.info
+                )
+            )
+        }
+
+        missionManager.onMissionCompleted = { [weak self] in
+            self?.onDisplayToast?(
+                ToastModel(
+                    message: "Mission completed",
+                    type: ToastType.success
+                )
+            )
+        }
+
+        recordingManager.onRecordingFinished = {
+            [weak self] transcript, audioUrl in
+            self?.sessionManager.setUserTranscript(transcript)
+            self?.sessionManager.addRecordingOutput(
+                audioUrl: audioUrl,
+                transcript: transcript
+            )
+            self?.sendUserTurn(transcript: transcript, audioFileUrl: audioUrl)
+        }
     }
 
     func startSession() {
-        isTimerVisible = true
-        isTimerRunning = false
-        isSessionEnded = false
-        scaffoldCounter = 0
-        areControlsVisible = true
-        scheduleControlsAutoHide()
-
-        Task {
-            isSpeechAvailable = await speakingUseCase.requestPermission()
-        }
-
-        sessionStreamTask = Task {
-            await beginConversation()
-        }
+        controlManager.showControls(for: 5.0)
+        Task { await recordingManager.requestPermission() }
+        sessionManager.sessionStreamTask = Task { await beginConversation() }
     }
 
-    func userDidTapScreen() {
-        guard !isSessionEnded else { return }
-        areControlsVisible = true
-        // Pause auto-hide khi hint bubble đang hiện; hint dismiss sẽ resume
-        if hintContent == nil {
-            scheduleControlsAutoHide()
-        } else {
-            cancelControlsAutoHide()
-        }
+    func pauseSession() {
+        timerManager.pause()
+        sessionManager.setMascotSpeaking(false)
+        //        audioPlayer.stop()
     }
 
-    private func scheduleControlsAutoHide() {
-        cancelControlsAutoHide()
-        controlsAutoHideTask = Task { @MainActor in
-            try? await Task.sleep(for: .seconds(5))
-            guard !Task.isCancelled, !isSessionEnded else { return }
-            areControlsVisible = false
-        }
+    func resumeSession() {
+        timerManager.resume()
+        controlManager.showControls(for: 5.0)
     }
-
-    private func cancelControlsAutoHide() {
-        controlsAutoHideTask?.cancel()
-        controlsAutoHideTask = nil
-    }
-
-    func mascotDidStartSpeaking() {
-        isMascotSpeaking = true
-        isTimerRunning = false
-        if hintContent != nil {
-            dismissHint(reason: .mascotStartedTTS)
-        }
-        cancelIdleWatcher()
-    }
-
-    func mascotDidFinishSpeaking() {
-        isMascotSpeaking = false
-        guard !isSessionEnded, isTimerVisible else { return }
-        isTimerRunning = true
-        startIdleWatcher()
-    }
-
-    func userDidPressMic() {
-        cancelIdleWatcher()
-        if hintContent != nil {
-            dismissHint(reason: .micPressed)
-        }
-        cancelHintCooldown()
-    }
-
-    func userDidStartRecording() {
-        AppLogger.app.info(
-            "Start recording — sessionEnded=\(self.isSessionEnded) speechAvailable=\(self.isSpeechAvailable)"
-        )
-        guard !isSessionEnded, isSpeechAvailable else {
-            AppLogger.app.warning(
-                "userDidStartRecording: guard failed, recording blocked"
-            )
-            return
-        }
-
-        userDidPressMic()
-
-        stopRecordingTask?.cancel()
-        recordingTask?.cancel()
-        liveTranscript = ""
-        isRecording = true
-
-        recordingTask = Task {
-            do {
-                let stream = try await speakingUseCase.startListening()
-                for await transcript in stream {
-                    guard !Task.isCancelled else { break }
-                    liveTranscript = transcript.text
-                }
-            } catch {
-                AppLogger.app.error(
-                    "STT start listening failed: \(error.localizedDescription)"
-                )
-                isRecording = false
-            }
-        }
-    }
-
-    private var stopRecordingTask: Task<Void, Never>?
-
-    func userDidStopRecording() {
-        AppLogger.app.info("Stop recording")
-        guard isRecording else { return }
-
-        sessionTranscript = ""
-        isRecording = false
-
-        stopRecordingTask = Task {
-            try? await Task.sleep(for: .seconds(1.0))
-            guard !Task.isCancelled else { return }
-
-            let audioUrl = await speakingUseCase.stopListening()
-
-            _ = await recordingTask?.value
-            recordingTask = nil
-
-            let committed = liveTranscript.trimmingCharacters(
-                in: .whitespacesAndNewlines
-            )
-            guard !committed.isEmpty else {
-                AppLogger.app.warning("STT: no text detected in this recording")
-                return
-            }
-
-            let output = RecordingOutput(
-                audioFileUrl: audioUrl,
-                transcript: committed
-            )
-            collectedRecordingOutput.append(output)
-
-            AppLogger.app.info("STT committed: \"\(committed)\"")
-            sessionTranscript = committed
-            AppLogger.app.info(
-                "STT session transcript: \"\(self.sessionTranscript)\", audio: \(audioUrl?.lastPathComponent ?? "nil")"
-            )
-
-            // Kick off user turn SSE stream
-            guard let cid = self.conversationId else { return }
-            self.sessionStreamTask?.cancel()
-            self.sessionStreamTask = Task {
-                let stream = self.speakingSessionUseCase.streamUserTurn(
-                    conversationId: cid,
-                    transcript: committed,
-                    audioFileURL: audioUrl
-                )
-                await self.handleStream(stream)
-            }
-        }
-    }
-
-    func didTapHintBubble() {
-        if hintContent == nil {
-            requestHint(source: .manual)
-        } else {
-            dismissHint(reason: .userTap)
-        }
-    }
-
-    func handleTimesUp() {
-        endSession()
-    }
-
-    func tapFinishEarly() {
-        endSession()
-    }
-
-    func confirmExit() {
-        endSession()
-    }
-
-    func requestHint(source: HintSource) {
-        guard !isSessionEnded else { return }
-
-        switch source {
-        case .manual:
-            guard !isMascotSpeaking else { return }
-            showHint(source: .manual)
-
-        case .auto:
-            // US-03 AC2(b)
-            guard !isMascotSpeaking,
-                hintContent == nil,
-                !isHintCooldownActive
-            else { return }
-            showHint(source: .auto)
-        }
-    }
-
-    private func showHint(source: HintSource) {
-        hintContent = "Try: Nice to meet you too, Jamie."
-
-        currentHintSource = source
-        scaffoldCounter += 1
-
-        // Khi hint bubble hiện, force show controls & pause auto-hide
-        areControlsVisible = true
-        cancelControlsAutoHide()
-
-        cancelIdleWatcher()
-
-        hintAutoFadeTask?.cancel()
-        hintAutoFadeTask = Task { @MainActor in
-            try? await Task.sleep(for: .seconds(10))
-            guard !Task.isCancelled, hintContent != nil else { return }
-            dismissHint(reason: .autoTimeout)
-        }
-    }
-
-    func dismissHint(reason: HintDismissReason) {
-        guard hintContent != nil else { return }
-        let wasAuto = (currentHintSource == .auto)
-
-        hintContent = nil
-        currentHintSource = nil
-        hintAutoFadeTask?.cancel()
-
-        // BR11:
-        if wasAuto, reason != .micPressed {
-            startHintCooldown()
-        }
-
-        if !isMascotSpeaking, !isSessionEnded, isTimerVisible {
-            startIdleWatcher()
-        }
-
-        // Resume auto-hide controls sau khi hint dismiss
-        if !isSessionEnded, areControlsVisible {
-            scheduleControlsAutoHide()
-        }
-    }
-
-    private func startIdleWatcher() {
-        cancelIdleWatcher()
-        idleWatcherTask = Task { @MainActor in
-            try? await Task.sleep(for: .seconds(5))
-            guard !Task.isCancelled else { return }
-            requestHint(source: .auto)
-        }
-    }
-
-    private func cancelIdleWatcher() {
-        idleWatcherTask?.cancel()
-        idleWatcherTask = nil
-    }
-
-    private func startHintCooldown() {
-        cancelHintCooldown()
-        isHintCooldownActive = true
-        hintCooldownTask = Task { @MainActor in
-            try? await Task.sleep(for: .seconds(15))
-            guard !Task.isCancelled else { return }
-            isHintCooldownActive = false
-        }
-    }
-
-    private func cancelHintCooldown() {
-        hintCooldownTask?.cancel()
-        hintCooldownTask = nil
-        isHintCooldownActive = false
-    }
-
-    private func endSession() {
-        sessionStreamTask?.cancel()
-        sessionStreamTask = nil
-
-        if isRecording {
-            recordingTask?.cancel()
-            recordingTask = nil
-            isRecording = false
-        }
-
-        isTimerRunning = false
-        isSessionEnded = true
-        cancelIdleWatcher()
-        cancelHintCooldown()
-        cancelControlsAutoHide()
-        hintAutoFadeTask?.cancel()
-        hintContent = nil
-        currentHintSource = nil
-
-        let recordingOutput = collectedRecordingOutput
-        let duration = Int(-(sessionStartTime?.timeIntervalSinceNow ?? 0))
-        Task {
-            let fullTranscript = recordingOutput.map(\.transcript).joined(separator: " ")
-            let result = SpeakingSessionResult(
-                sessionId: UUID().uuidString,
-                recordingOutputs: recordingOutput,
-                fullTranscript: fullTranscript,
-                durationSeconds: duration,
-                completedAt: Date()
-            )
-            try? await speakingUseCase.saveSession(result)
-        }
-
-        AppLogger.app.info("Ended speaking session: \(recordingOutput)")
-    }
-
-    // MARK: - SSE Session Flow
-
-    private var conversationId: String?
 
     private func beginConversation() async {
         do {
-            let cid = try await speakingSessionUseCase.createConversation(lessonId: lessonId)
-            conversationId = cid
-            AppLogger.app.info("Conversation created: \(cid)")
-            let stream = speakingSessionUseCase.streamOpeningTurn(conversationId: cid)
-            await handleStream(stream)
+            let conversationId =
+                try await speakingSessionUseCase.createConversation(
+                    lessonId: lessionId
+                )
+            sessionManager.startSession(conversationId: conversationId)
+            timerManager.start()
+
+            let stream = speakingSessionUseCase.streamOpeningTurn(
+                conversationId: conversationId
+            )
+            for try await event in stream {
+                try Task.checkCancellation()
+                await handleEvent(for: event)
+            }
         } catch {
-            AppLogger.app.error("beginConversation failed: \(error.localizedDescription)")
+            AppLogger.app.error("Failed to start conversation: \(error)")
+        }
+
+    }
+
+    private func handleSessionEnd(reason: SessionEndReason) {
+        guard !sessionManager.isEnded else { return }
+
+        sessionManager.endSession()
+        timerManager.pause()
+        hintManager.cancelIdle()
+        recordingManager.cancelAll()
+        controlManager.hideControls()
+
+        if reason == .userExited { return }
+
+        Task {
+            await sessionManager.saveSession(usecase: recordingUseCase)
+
+            // AC 11.4
+            if sessionManager.turnCount > 2 {
+                await scoreAndFinish()
+            } else {
+                AppLogger.app.info(
+                    "Session <= 2 turns. Skipping Quiz API. Ready to navigate to Summary."
+                )
+                // Navigation to summary observed by UI based on `sessionManager.isEnded`
+            }
         }
     }
 
-    private func handleStream(_ stream: AsyncThrowingStream<SpeakingSessionEvent, Error>) async {
+    private func sendUserTurn(transcript: String, audioFileUrl: URL?) {
+        guard let conversationId = sessionManager.conversationId else { return }
+        sessionManager.increaseTurnCount()
+
+        sessionManager.sessionStreamTask?.cancel()
+        sessionManager.sessionStreamTask = Task {
+            // AC2.8
+            let maxRetries = 3
+            let delays: [UInt64] = [1, 2, 4]
+
+            for attempt in 0...maxRetries {
+                do {
+                    let stream = speakingSessionUseCase.streamUserTurn(
+                        conversationId: conversationId,
+                        transcript: transcript,
+                        audioFileURL: audioFileUrl
+                    )
+
+                    for try await event in stream {
+                        try Task.checkCancellation()
+                        await handleEvent(for: event)
+                    }
+                    
+                    return
+                } catch {
+                    if attempt < maxRetries {
+                        AppLogger.app.warning(
+                            "Upload failed. Retrying in \(delays[attempt])s"
+                        )
+                        try? await Task.sleep(for: .seconds(delays[attempt]))
+                    } else {
+                        AppLogger.app.error(
+                            "Upload failed after retrying: \(error)"
+                        )
+                        onDisplayToast?(
+                            ToastModel(
+                                message:
+                                    "Error while uploading your response. Please try again.",
+                                type: ToastType.error,
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private func handleStream(
+        _ stream: AsyncThrowingStream<SpeakingSessionEvent, Error>
+    ) async {
         do {
             for try await event in stream {
                 try Task.checkCancellation()
-                await handleEvent(event)
+                await handleEvent(for: event)
             }
-        } catch is CancellationError {
-            // Normal exit — task was cancelled
         } catch {
-            AppLogger.app.error("Stream error: \(error.localizedDescription)")
+            AppLogger.app.error(
+                "handleStream failed: \(error.localizedDescription)"
+            )
         }
     }
 
-    private func handleEvent(_ event: SpeakingSessionEvent) async {
+    private func handleEvent(for event: SpeakingSessionEvent) async {
         switch event {
-        case .textChunk(let chunk):
-            botText += chunk
+        case .textChunk(let chunk): sessionManager.appendBotText(chunk)
+        case .turnComplete(
+            let text,
+            let hint,
+            let missionMoment,
+            let completedMission
+        ):
+            if let text { sessionManager.setBotTranscript(text) }
+            hintManager.updateCachedHint(hint ?? "")
 
-        case .turnComplete(let text, let hint, _):
-            if let text { botText = text }
-            if let hint { hintContent = hint }
-            mascotDidFinishSpeaking()
+            if !completedMission.isEmpty {
+                missionManager.completeMission()
+            }
 
+            if missionMoment {
+                missionManager.triggerMissionMoment()
+            }
         case .ttsReady(let url):
             mascotDidStartSpeaking()
             try? await audioPlayer.play(.remote(url))
             mascotDidFinishSpeaking()
-
         case .ttsUnavailable:
-            let text = botText
-            guard !text.isEmpty else { return }
             mascotDidStartSpeaking()
-            try? await speakingUseCase.speak(text)
+            try? await recordingUseCase.speak(sessionManager.botTranscript)
             mascotDidFinishSpeaking()
-
         case .sessionFinished(let quizIds):
-            AppLogger.app.info("Session finished — quizIds: \(quizIds)")
-            await scoreAndFinish(quizIds: quizIds)
-
+            sessionManager.setCompletedQuizIds(quizIds)
+            handleSessionEnd(reason: .streamFinished)
         case .error(let msg):
-            AppLogger.app.error("Session event error: \(msg)")
+            AppLogger.app.error("SSE error: \(msg)")
         }
     }
 
-    private func scoreAndFinish(quizIds: [String]) async {
-        guard let cid = conversationId else { return }
+    func userDidTapScreen() {
+        controlManager.showControls(for: 5.0)
+        timerManager.forceShowForControls()
+    }
+
+    func userDidPressMic() {
+        guard !sessionManager.isEnded, recordingManager.isSpeechAvailable else {
+            return
+        }
+        controlManager.hideControls()
+        hintManager.resetLoopCount()
+        hintManager.dismissHint(isMicPressed: true)
+        recordingManager.holdMic(isTTSPLaying: sessionManager.isMascotSpeaking)
+    }
+
+    func userDidReleaseMic() { recordingManager.releaseMic() }
+
+    func didTapHintBubble() {
+        if hintManager.isHintBubbleVisible {
+            hintManager.dismissHint(isMicPressed: false)
+        } else {
+            hintManager.triggerManualHint()
+        }
+    }
+
+    func tapFinishEarly() { handleSessionEnd(reason: .userFinishedEarly) }
+
+    func confirmExit() { handleSessionEnd(reason: .userExited) }
+
+    func mascotDidStartSpeaking() {
+        sessionManager.setMascotSpeaking(true)
+        timerManager.pause()
+        hintManager.cancelIdle()
+        hintManager.dismissHint(isMicPressed: false)
+    }
+
+    func mascotDidFinishSpeaking() {
+        sessionManager.setMascotSpeaking(false)
+        timerManager.resume()
+        hintManager.startIdleCounter()
+    }
+
+    private func scoreAndFinish() async {
+        guard let conversationId = sessionManager.conversationId else { return }
         do {
-            let score = try await speakingSessionUseCase.scoreLesson(conversationId: cid)
-            sessionScore = score
-            AppLogger.app.info("Session scored — overall: \(score.overallScore)")
+            let score = try await speakingSessionUseCase.scoreLesson(
+                conversationId: conversationId
+            )
+            AppLogger.app.info(
+                "Session scored — overall: \(score.overallScore)"
+            )
         } catch {
-            AppLogger.app.error("scoreLesson failed: \(error.localizedDescription)")
-        }
-        completedQuizIds = quizIds  // triggers navigation in the View
-        endSession()
-    }
-
-    func testTTS() {
-        Task {
-            try? await speakingUseCase.speak(
-                "Oh hey — you must be the new dev! I'm Jamie, and I'm really excited to have you on board."
+            AppLogger.app.error(
+                "scoreLesson failed: \(error.localizedDescription)"
             )
         }
     }

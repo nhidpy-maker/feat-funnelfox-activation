@@ -32,9 +32,9 @@ extension Container {
 
 @MainActor
 extension Container {
-    var speakingUseCase: Factory<any SpeakingUseCase> {
+    var recordingUseCase: Factory<any RecordingUseCase> {
         self {
-            SpeakingUseCaseImpl(sttRepo: self.sttRepository(), ttsRepo: self.ttsRepository())
+            RecordingUseCaseImpl(sttRepo: self.sttRepository(), ttsRepo: self.ttsRepository())
         }
     }
 }

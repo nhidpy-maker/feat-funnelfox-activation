@@ -192,6 +192,7 @@ final class SpeakingViewModel: BaseViewModel {
         guard let conversationId = sessionManager.conversationId else { return }
         sessionManager.increaseTurnCount()
 
+        sessionManager.setBotTranscript("")
         sessionManager.sessionStreamTask?.cancel()
         sessionManager.sessionStreamTask = Task {
             // AC2.8
@@ -271,7 +272,11 @@ final class SpeakingViewModel: BaseViewModel {
             }
         case .ttsReady(let url):
             mascotDidStartSpeaking()
-            try? await audioPlayer.play(.remote(url))
+            
+            Task {
+                try? await audioPlayer.play(.remote(url))
+                mascotDidFinishSpeaking()
+            }
             mascotDidFinishSpeaking()
         case .ttsUnavailable:
             mascotDidStartSpeaking()

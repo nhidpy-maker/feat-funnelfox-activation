@@ -31,6 +31,7 @@ struct SpeakingHeaderView: View {
                 CountdownTimerView(
                     totalDuration: speakingViewModel.level.talkDurationInSec,
                     isRunning: !speakingViewModel.timerManager.isPaused,
+                    remainingSeconds: speakingViewModel.timerManager.remainingSeconds
                 ) {
                     print("Finished")
                     speakingViewModel.tapFinishEarly()

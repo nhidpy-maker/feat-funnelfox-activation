@@ -18,28 +18,30 @@ final class TimerManager {
     private(set) var displayMode: TimerDisplayMode = .hidden
     private(set) var isPaused: Bool = false
 
-    private let totalDuration: Int
-    private var timerTask: Task<Void, Never>?
-
     var onTimeUp: (() -> Void)?
+    
+    private var timer: Timer?
+    private var hideTask: Task<Void, Never>?
 
     init(durationInSeconds: Int) {
-        self.totalDuration = durationInSeconds
         self.remainingSeconds = durationInSeconds
     }
 
     func start() {
-        isPaused = true
-        timerTask?.cancel()
-        timerTask = Task {
-            while remainingSeconds > 0 && !isPaused {
-                try? await Task.sleep(for: .seconds(1))
-                guard !Task.isCancelled else { return }
-                remainingSeconds -= 1
-                updateDisplayLogic()
-                if remainingSeconds <= 0 {
-                    onTimeUp?()
-                    break
+        isPaused = false
+        timer?.invalidate()
+        
+        timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+            guard let manager = self else { return }
+            
+            Task { @MainActor in
+                guard !manager.isPaused, manager.remainingSeconds > 0 else { return }
+                manager.remainingSeconds -= 1
+                manager.updateDisplayLogic()
+                
+                if manager.remainingSeconds <= 0 {
+                    manager.timer?.invalidate()
+                    manager.onTimeUp?()
                 }
             }
         }
@@ -47,16 +49,16 @@ final class TimerManager {
 
     func pause() {
         isPaused = true
-        timerTask?.cancel()
+        timer?.invalidate()
     }
 
     func resume() { start() }
 
     func forceShowForControls() {
-        guard displayMode == .hidden else { return }
         displayMode = .peeking
-        Task {
-            try? await Task.sleep(for: .seconds(5))
+        hideTask?.cancel()
+        hideTask = Task {
+            try? await Task.sleep(for: .seconds(5.0))
             guard !Task.isCancelled, remainingSeconds > 30 else { return }
             displayMode = .hidden
         }
@@ -66,12 +68,7 @@ final class TimerManager {
         if remainingSeconds <= 30 {
             displayMode = .persistent
         } else if remainingSeconds == 120 || remainingSeconds == 60 {
-            displayMode = .peeking
-            Task {
-                try? await Task.sleep(for: .seconds(5.0))
-                guard !Task.isCancelled, remainingSeconds > 30 else { return }
-                displayMode = .hidden
-            }
+            forceShowForControls()
         }
     }
 }

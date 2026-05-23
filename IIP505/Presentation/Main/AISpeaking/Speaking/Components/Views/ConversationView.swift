@@ -24,6 +24,13 @@ struct ConversationView: View {
         )
         .font(.system(size: 18, weight: .regular))
         .foregroundStyle(type.color)
+        .contentTransition(.interpolate)
+        .animation(
+            .easeOut(duration: 0.2),
+            value: type == .chatbot
+                ? viewModel.sessionManager.botTranscript
+                : viewModel.userDisplayText
+        )
     }
 }
 

@@ -18,7 +18,7 @@ nonisolated enum SpeakingSessionMapper {
             return .turnComplete(
                 botText: payload.botText,
                 hint: payload.hint,
-                missionMoment: !payload.displayMissions.isEmpty,
+                missionMoment: payload.flags.missionMoment,
                 completedMissions: payload.flags.justCompleted
             )
         case .ttsReady(audioUrl: let urlString):

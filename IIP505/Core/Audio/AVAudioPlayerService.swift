@@ -181,7 +181,7 @@ final class TTSFileRenderer: NSObject, AVSpeechSynthesizerDelegate {
 
     func render(text: String) async throws -> URL {
         let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
+        utterance.voice = await MainActor.run { AVSpeechSynthesisVoice.setVoice() }
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate
 
         return try await withCheckedThrowingContinuation { cont in

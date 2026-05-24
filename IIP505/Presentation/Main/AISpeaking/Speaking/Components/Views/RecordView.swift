@@ -36,6 +36,9 @@ struct RecordView: View {
                 cornerRadius: 40,
                 onClick: {},
                 onLongPress: {
+                    guard !viewModel.sessionManager.isMascotSpeaking else {
+                        return
+                    }
                     isPressing = true
                     viewModel.userDidPressMic()
                 },
@@ -47,8 +50,10 @@ struct RecordView: View {
             ) {
                 Image("ic_micro")
             }.frame(width: 100, height: 100)
+                .opacity(viewModel.sessionManager.isMascotSpeaking ? 0.6 : 1.0)
+                .disabled(viewModel.sessionManager.isMascotSpeaking)
 
-            if(!isPressing && viewModel.recordingManager.showMicLabel) {
+            if !isPressing && viewModel.recordingManager.showMicLabel {
                 Text("Hold to talk")
                     .font(
                         Font.system(

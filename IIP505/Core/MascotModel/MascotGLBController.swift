@@ -101,11 +101,17 @@ final class MascotGLBController: NSObject, ObservableObject,
     /// 1.0 = unchanged. >1 boosts saturation, <1 desaturates.
     @Published var saturation: CGFloat = 0.96 { didSet { applySaturation() } }
 
+    private lazy var lipSsyncDriver = MascotLipSyncDriver(controller: self)
+
     private var ambientLightNode: SCNNode?
     private var keyLightNode: SCNNode?
     private var fillLightNode: SCNNode?
     private var rimLightNode: SCNNode?
     private weak var sceneRef: SCNScene?
+
+    func startLipsync(text: String, audioPlayer: any AudioPlayer) {
+        lipSsyncDriver.startSyncing(text: text, with: audioPlayer)
+    }
 
     private func applyAmbient() {
         guard let n = ambientLightNode else { return }
@@ -314,6 +320,19 @@ final class MascotGLBController: NSObject, ObservableObject,
 
     func attach(scnView: SCNView) {
         self.scnView = scnView
+
+        if let existingScene = self.scene {
+            struct SendableScene: @unchecked Sendable { let obj: SCNScene }
+            let safeScene = SendableScene(obj: existingScene)
+
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 500_000_000)
+                scnView.scene = safeScene.obj
+            }
+
+            return
+        }
+
         guard
             let url = Bundle.main.url(
                 forResource: "mascot_arkit8",
@@ -324,26 +343,31 @@ final class MascotGLBController: NSObject, ObservableObject,
             return
         }
         NSLog("[MascotGLB] loading %@", url.lastPathComponent)
-        GLTFAsset.load(with: url, options: [:]) {
-            [weak self] _, status, asset, error, _ in
-            guard let self else { return }
-            if let error {
-                NSLog("[MascotGLB] error %@", "\(error)")
-                return
-            }
-            guard status == .complete, let asset else {
-                if status != .complete {
-                    NSLog("[MascotGLB] status = %d", status.rawValue)
+        
+        DispatchQueue.global(qos: .userInitiated).async {
+            GLTFAsset.load(with: url, options: [:]) {
+                [weak self] _, status, asset, error, _ in
+                guard let self else { return }
+                if let error {
+                    NSLog("[MascotGLB] error %@", "\(error)")
+                    return
                 }
-                return
-            }
-            let source = GLTFSCNSceneSource(asset: asset)
-            DispatchQueue.main.async {
-                Task { @MainActor in
-                    self.installLoaded(source: source)
+                guard status == .complete, let asset else {
+                    if status != .complete {
+                        NSLog("[MascotGLB] status = %d", status.rawValue)
+                    }
+                    return
+                }
+
+                Task.detached {
+                    let source = GLTFSCNSceneSource(asset: asset)
+                    await MainActor.run {
+                        self.installLoaded(source: source)
+                    }
                 }
             }
         }
+        
     }
 
     @MainActor
@@ -962,7 +986,8 @@ final class MascotGLBController: NSObject, ObservableObject,
         _ renderer: any SCNSceneRenderer,
         updateAtTime time: TimeInterval
     ) {
-        Task { @MainActor in
+        Task { @MainActor [weak self] in
+            guard let self = self, self.scnView != nil else { return }
             self.tick(time: time)
         }
     }

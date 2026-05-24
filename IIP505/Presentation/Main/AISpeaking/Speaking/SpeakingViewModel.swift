@@ -24,7 +24,8 @@ final class SpeakingViewModel: BaseViewModel {
     let recordingManager: RecordingManager
 
     private(set) var lessonDetail: LessonDetail?
-    
+    private var audioPlaybackTask: Task<Void, Never>?
+
     let level: CEFRLevel
     private let lessionId: String
     private let recordingUseCase: any RecordingUseCase
@@ -129,18 +130,26 @@ final class SpeakingViewModel: BaseViewModel {
     }
 
     func startSession() {
-        Task { await fetchLessionDetail() }
         controlManager.showControls(for: 5.0)
-        Task { await recordingManager.requestPermission() }
-        sessionManager.sessionStreamTask = Task { await beginConversation() }
+
+        sessionManager.sessionStreamTask = Task {
+            async let fetchTask: () = fetchLessionDetail()
+            async let permissionTask: () = recordingManager.requestPermission()
+
+            await fetchTask
+            await permissionTask
+            await beginConversation()
+        }
     }
 
     func pauseSession() {
         timerManager.pause()
         sessionManager.setMascotSpeaking(false)
-        //        audioPlayer.stop()
+        audioPlaybackTask?.cancel()
+        audioPlayer.stop()
     }
 
+    // AC4.2: Tap "Keep going" trong popup -> Reset timer, resume countdown + TTS
     func resumeSession() {
         timerManager.resume()
         controlManager.showControls(for: 5.0)
@@ -155,13 +164,11 @@ final class SpeakingViewModel: BaseViewModel {
             sessionManager.startSession(conversationId: conversationId)
             timerManager.start()
 
+            // AC1.2: Mascot intro TTS
             let stream = speakingSessionUseCase.streamOpeningTurn(
                 conversationId: conversationId
             )
-            for try await event in stream {
-                try Task.checkCancellation()
-                await handleEvent(for: event)
-            }
+            try await handleStream(stream)
         } catch {
             AppLogger.app.error("Failed to start conversation: \(error)")
         }
@@ -176,19 +183,26 @@ final class SpeakingViewModel: BaseViewModel {
         hintManager.cancelIdle()
         recordingManager.cancelAll()
         controlManager.hideControls()
+        audioPlaybackTask?.cancel()
+        audioPlayer.stop()
 
         if reason == .userExited { return }
 
-        Task {
-            await sessionManager.saveSession(usecase: recordingUseCase)
+        let useCase = self.recordingUseCase
+        let isEnoughTurns = sessionManager.turnCount > 2
 
-            // AC11.4
-            if sessionManager.turnCount > 2 {
-                await scoreAndFinish()
+        Task.detached { [weak self] in
+            await self?.sessionManager.saveSession(usecase: useCase)
+
+            // AC11.4: Session <= 2 turn -> Skip Quiz. Navigate Summary.
+            if isEnoughTurns {
+                await self?.scoreAndFinish()
             } else {
-                AppLogger.app.info(
-                    "Session <= 2 turns. Skipping Quiz API. Ready to navigate to Summary."
-                )
+                await MainActor.run {
+                    AppLogger.app.info(
+                        "Session <= 2 turns. Skipping Quiz API. Ready to navigate to Summary."
+                    )
+                }
             }
         }
     }
@@ -199,8 +213,9 @@ final class SpeakingViewModel: BaseViewModel {
 
         sessionManager.setMascotTranscript("")
         sessionManager.sessionStreamTask?.cancel()
+        // AC11.5: Turn user đang upload khi end -> Đợi turn cuối complete rồi mới end
         sessionManager.sessionStreamTask = Task {
-            // AC2.8
+            // AC2.8 & AC12.4: Network drop khi upload audio -> Retry exponential 1s/2s/4s
             let maxRetries = 3
             let delays: [UInt64] = [1, 2, 4]
 
@@ -212,11 +227,7 @@ final class SpeakingViewModel: BaseViewModel {
                         audioFileURL: audioFileUrl
                     )
 
-                    for try await event in stream {
-                        try Task.checkCancellation()
-                        await handleEvent(for: event)
-                    }
-
+                    try await handleStream(stream)
                     return
                 } catch {
                     if attempt < maxRetries {
@@ -243,55 +254,63 @@ final class SpeakingViewModel: BaseViewModel {
 
     private func handleStream(
         _ stream: AsyncThrowingStream<SpeakingSessionEvent, Error>
-    ) async {
-        do {
-            for try await event in stream {
-                try Task.checkCancellation()
-                await handleEvent(for: event)
-            }
-        } catch {
-            AppLogger.app.error(
-                "handleStream failed: \(error.localizedDescription)"
-            )
+    ) async throws {
+        for try await event in stream {
+            try Task.checkCancellation()
+            handleEvent(for: event)
         }
     }
 
-    private func handleEvent(for event: SpeakingSessionEvent) async {
+    private func handleEvent(for event: SpeakingSessionEvent) {
+        guard !sessionManager.isEnded else { return }
+        
         switch event {
-        case .textChunk(let chunk):
-            AppLogger.app.info("Received chunk event")
-            sessionManager.appendMascotText(chunk)
+        case .textChunk(let chunk): sessionManager.appendMascotText(chunk)
         case .turnComplete(
             let text,
             let hint,
             let missionMoment,
             let completedMission
         ):
-            AppLogger.app.info("Received turn event")
             if let text { sessionManager.setMascotTranscript(text) }
             hintManager.updateCachedHint(hint ?? "")
 
             if !completedMission.isEmpty {
+                // AC8.4 & AC11.5.2: Mission completed (full)
                 missionManager.completeMission()
+                // TODO (AC11.2): 3/3 missions completed (full) -> Trigger end Talk ngay (không đợi hết time)
             }
 
             if missionMoment {
+                // AC8.3 & AC11.5.1: Mission moment detected -> Hiển thị banner
                 missionManager.triggerMissionMoment()
             }
+        // TODO (AC8.5 & AC11.5.3): Mission partial -> Banner mờ "Keep going", mở thêm 1-2 turn
         case .ttsReady(let url):
-            AppLogger.app.info("Received ttsReady event")
             mascotDidStartSpeaking()
 
-            Task {
-                try? await audioPlayer.play(.remote(url))
-                mascotDidFinishSpeaking()
+            // AC8.2: Render mascot response -> Mascot TTS + lip-sync
+            audioPlaybackTask?.cancel()
+            audioPlaybackTask = Task { @MainActor [weak self] in
+                guard let self else { return }
+                try? await self.audioPlayer.play(.remote(url))
+
+                guard !Task.isCancelled else { return }
+                self.mascotDidFinishSpeaking()
             }
         case .ttsUnavailable:
-            AppLogger.app.info("Received ttsUnavailable event")
+            // AC12.1: TTS service fail -> Subtitle text-only render (no voice). MIC vẫn enable.
             mascotDidStartSpeaking()
-            //            try? await recordingUseCase.speak(sessionManager.mascotTranscript)
-            try? await audioPlayer.play(.tts(sessionManager.mascotTranscript))
-            mascotDidFinishSpeaking()
+            let text = sessionManager.mascotTranscript
+
+            audioPlaybackTask?.cancel()
+            audioPlaybackTask = Task { @MainActor [weak self] in
+                guard let self else { return }
+                try? await self.audioPlayer.play(.tts(text))
+
+                guard !Task.isCancelled else { return }
+                self.mascotDidFinishSpeaking()
+            }
         case .sessionFinished(let quizIds):
             AppLogger.app.info("Received sessionFinished event")
             sessionManager.setCompletedQuizIds(quizIds)
@@ -302,20 +321,25 @@ final class SpeakingViewModel: BaseViewModel {
     }
 
     func userDidTapScreen() {
+        // AC3.1: Tap màn hình -> Hiển thị controls
         controlManager.showControls(for: 5.0)
         timerManager.forceShowForControls()
     }
 
     func userDidPressMic() {
+        // AC1.3: Tap MIC khi mascot đang nói -> MIC bị chặn interaction
         guard !sessionManager.isEnded, recordingManager.isSpeechAvailable else {
             return
         }
+
+        // AC3.4: Press MIC trong 5s controls -> Controls ẩn ngay
         controlManager.hideControls()
         hintManager.resetLoopCount()
         hintManager.dismissHint(isMicPressed: true)
         recordingManager.holdMic(isTTSPLaying: sessionManager.isMascotSpeaking)
     }
 
+    // AC2.2: Release MIC -> Upload audio. Xử lý turn
     func userDidReleaseMic() { recordingManager.releaseMic() }
 
     func didTapHintBubble() {
@@ -326,23 +350,28 @@ final class SpeakingViewModel: BaseViewModel {
         }
     }
 
+    // AC4.1: Tap X button -> Leaving popup (pause session, wait for Keep going/Leave anyway)
     func tapFinishEarly() { handleSessionEnd(reason: .userFinishedEarly) }
 
+    // AC4.3: Tap "Leave anyway" -> Navigate back (KHÔNG về Home, KHÔNG vào Quiz)
     func confirmExit() { handleSessionEnd(reason: .userExited) }
 
     func mascotDidStartSpeaking() {
         sessionManager.setMascotSpeaking(true)
+        // AC10.6: Pause countdown khi mascot đang nói
         timerManager.pause()
         hintManager.cancelIdle()
         hintManager.dismissHint(isMicPressed: false)
     }
 
+    // AC1.4: Mascot done -> Enable MIC, Start countdown timer ngầm
     func mascotDidFinishSpeaking() {
         sessionManager.setMascotSpeaking(false)
         timerManager.resume()
+        // AC5.1: Start idle counter
         hintManager.startIdleCounter()
     }
-    
+
     private func fetchLessionDetail() async {
         do {
             lessonDetail = try await lessionDetailUseCase.execute(lessionId)

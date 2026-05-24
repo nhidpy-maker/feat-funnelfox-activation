@@ -15,7 +15,7 @@ final class HintManager {
     private(set) var isHintCooldownActive: Bool = false
     private(set) var idleLoopCount: Int = 0
     
-    var isAutoHintEnabled: Bool = true // sau set theo remote config
+    var isAutoHintEnabled: Bool = true // TODO: sau set theo remote config
     var isHintBubbleVisible: Bool { hintContent != nil }
     
     private var cachedHint: String? = nil
@@ -32,6 +32,7 @@ final class HintManager {
     
     func startIdleCounter() {
         cancelIdle()
+        // AC5.1: Start idle counter -> Đếm 5 giây. Reset khi user press MIC hoặc mascot start TTS
         guard idleLoopCount < 3, !isMicPressed(), !isTTSPlaying(), !isHintBubbleVisible, !isHintCooldownActive else { return }
         
         idleTask = Task {
@@ -42,6 +43,7 @@ final class HintManager {
     }
     
     func dismissHint(isAutoFade: Bool = false, isMicPressed: Bool = false) {
+        // AC5.6: User press MIC trong loop -> Reset idle counter
         hintContent = nil
         fadeTask?.cancel()
         
@@ -69,11 +71,14 @@ final class HintManager {
     
     private func triggerHint(isManual: Bool) {
         if(!isManual) {
+            // AC5.5: Idle expire lần 4 (n=4) -> STOP loop
             guard idleLoopCount < 3, !isMicPressed(), !isTTSPlaying(), !isHintBubbleVisible, !isHintCooldownActive else { return }
+            // AC5.2, AC5.3, AC5.4: Idle expire lần 1, 2, 3 -> Mascot follow-up utterance + show hint
             idleLoopCount += 1
         }
         cancelIdle()
         
+        // AC6.1 & AC6.2: auto_show_hint logic
         if(isAutoHintEnabled || isManual) {
             hintContent = cachedHint ?? "Try saying your name"
             fadeTask?.cancel()

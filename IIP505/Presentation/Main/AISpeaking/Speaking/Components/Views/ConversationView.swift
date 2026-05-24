@@ -20,7 +20,7 @@ struct ConversationView: View {
         Text(
             type == .mascot
                 ? viewModel.sessionManager.mascotTranscript
-                : viewModel.sessionManager.userTranscript
+                : viewModel.userDisplayText
         )
         .font(.system(size: 18, weight: .regular))
         .foregroundStyle(type.color)

@@ -14,7 +14,9 @@ final class MisionManager {
     var onMissionCompleted: (() -> Void)?
     var onMissionMoment: (() -> Void)?
     
+    // AC8.4: Mission completed (full) -> Flash "✅ Mission completed!"
     func completeMission() { onMissionCompleted?() }
     
+    // AC8.3: Mission moment detected -> Hiển thị banner "🎯 Your mission moment: {description}"
     func triggerMissionMoment() { onMissionMoment?() }
 }

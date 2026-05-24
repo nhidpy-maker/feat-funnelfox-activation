@@ -5,13 +5,14 @@
 //  Created by MacMini0054 on 11/5/26.
 //
 
+import FactoryKit
 import SwiftUI
 
 struct SpeakingView: View {
     @State private var viewModel: SpeakingViewModel
     @State private var showExitConfirm: Bool = false
-    @StateObject private var mascotController = MascotGLBController()
-    @StateObject private var lipsyncDriver: MascotLipSyncDriver
+    @StateObject private var mascotController = Container.shared
+        .mascotController()
 
     @Environment(ToastManager.self) private var toast
     private let onBack: () -> Void
@@ -25,12 +26,6 @@ struct SpeakingView: View {
         _viewModel = State(initialValue: viewModel)
         self.onBack = onBack
         self.onNavigateToQuiz = onNavigateToQuiz
-
-        let controller = MascotGLBController()
-        _mascotController = StateObject(wrappedValue: controller)
-        _lipsyncDriver = StateObject(
-            wrappedValue: MascotLipSyncDriver(controller: controller)
-        )
     }
 
     var body: some View {
@@ -38,7 +33,8 @@ struct SpeakingView: View {
             AsyncImage(
                 url: URL(
                     string:
-                        viewModel.lessonDetail?.scenario.backgroundImageUrl ?? ""
+                        viewModel.lessonDetail?.scenario.backgroundImageUrl
+                        ?? ""
                 )
             ) { phase in
                 switch phase {
@@ -97,9 +93,9 @@ struct SpeakingView: View {
             isSpeaking in
             mascotController.chatState = isSpeaking ? "speaking" : "idle"
             if isSpeaking {
-                lipsyncDriver.startSyncing(
+                mascotController.startLipsync(
                     text: viewModel.sessionManager.mascotTranscript,
-                    with: viewModel.audioPlayer
+                    audioPlayer: viewModel.audioPlayer,
                 )
             }
         }
@@ -111,6 +107,9 @@ struct SpeakingView: View {
             } else {
                 mascotController.chatState = "idle"
             }
+        }
+        .onDisappear {
+            if (!viewModel.sessionManager.isEnded) { viewModel.pauseSession() }
         }
         .baseBottomSheet(
             isPresented: $showExitConfirm,

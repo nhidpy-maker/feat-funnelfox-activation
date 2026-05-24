@@ -32,4 +32,8 @@ extension Container {
     var networkMonitor: Factory<NetworkMonitor> {
         self { NetworkMonitor.shared }.singleton
     }
+    
+    var mascotController: Factory<MascotGLBController> {
+        self { MascotGLBController() }.singleton
+    }
 }

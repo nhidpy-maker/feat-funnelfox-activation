@@ -26,6 +26,7 @@ final class RecordingManager {
     private var recordingTask: Task<Void, Never>?
     private var maxDurationTask: Task<Void, Never>?
     private var stopRecordingTask: Task<Void, Never>?
+    private var revealTask: Task<Void, Never>?
     
     var onBargeIn: (() -> Void)?
     var onRecordingTooShort: (() -> Void)?
@@ -38,10 +39,12 @@ final class RecordingManager {
         self.recordingUseCase = recordingUseCase
     }
     
+    // AC2.7: Mic permission chưa cấp -> Modal xin quyền
     func requestPermission() async {
         isSpeechAvailable = await recordingUseCase.requestPermission()
     }
     
+    // AC2.1: Press & hold MIC -> Start record audio
     func holdMic(isTTSPLaying: Bool) {
         if isTTSPLaying { onBargeIn?() }
         isRecording = true
@@ -55,7 +58,7 @@ final class RecordingManager {
                 let stream = try await recordingUseCase.startListening()
                 for await transcript in stream {
                     guard !Task.isCancelled else { break }
-                    liveTranscript = transcript.text
+                    revealTranscipt(target: transcript.text)
                 }
             } catch {
                 isRecording = false
@@ -71,13 +74,14 @@ final class RecordingManager {
         }
     }
     
+    // AC2.2: Release MIC -> Stop record. Upload audio
     func releaseMic() {
         guard isRecording else { return }
         isRecording = false
         maxDurationTask?.cancel()
         
         let duration = Date().timeIntervalSince(recordStartTimeStamp ?? Date())
-        //AC2.3
+        // AC2.3: Audio < 1s khi release -> Hold quá ngắn -> KHÔNG xử lý turn
         if(duration < 1.0) {
             Task { _ = await recordingUseCase.stopListening() }
             recordingTask?.cancel()
@@ -85,7 +89,7 @@ final class RecordingManager {
             return
         }
         
-        // AC2.4
+        // AC2.4: Hold >= 1s + có speech -> Tính 1 hold thành công. Increment hold_success_count
         holdSuccessCount += 1
         stopRecordingTask = Task {
             try? await Task.sleep(for: .seconds(1.0))
@@ -96,11 +100,47 @@ final class RecordingManager {
             recordingTask = nil
             
             let committedText = liveTranscript.trimmingCharacters(in: .whitespacesAndNewlines)
-            // AC7
+            // AC7.1 & AC7.2: ASR fail -> Show TOAST
+            // TODO (AC7.4): Đếm 3 lần liên tiếp ASR fail -> Toast extra "Hãy kiểm tra mic"
             if(committedText.isEmpty) {
                 onSpeechNotRecognized?()
             } else {
                 onRecordingFinished?(committedText, audioUrl)
+            }
+        }
+        revealTask?.cancel()
+    }
+    
+    private func revealTranscipt(target: String) {
+        if(!target.hasPrefix(liveTranscript)) {
+            liveTranscript = target
+            return
+        }
+        
+        let remaining = String(target.dropFirst(liveTranscript.count))
+        let words = remaining.split(separator: " ", omittingEmptySubsequences: false)
+        
+        guard !words.isEmpty else {
+            liveTranscript = target
+            return
+        }
+        
+        revealTask?.cancel()
+        revealTask = Task { @MainActor in
+            for word in words {
+                if Task.isCancelled { break }
+                
+                if(liveTranscript.isEmpty) {
+                    liveTranscript = String(word)
+                } else {
+                    liveTranscript += " " + String(word)
+                }
+                
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+            
+            if(!Task.isCancelled && liveTranscript.count < target.count) {
+                liveTranscript = target
             }
         }
     }
@@ -110,7 +150,6 @@ final class RecordingManager {
         recordingTask?.cancel()
         stopRecordingTask?.cancel()
         maxDurationTask?.cancel()
+        revealTask?.cancel()
     }
 }
-
-// AC 2.6

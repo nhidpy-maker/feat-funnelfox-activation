@@ -5,7 +5,7 @@ import Foundation
 @MainActor
 final class AVAudioPlayerService: AudioPlayer {
     private let engine = AVAudioEngine()
-    private let playerNode = AVAudioPlayerNode()
+    private var playerNode = AVAudioPlayerNode()
 
     // Combine Subjects act as an indestructible event bus for the Singleton
     private let progressSubject = PassthroughSubject<
@@ -68,6 +68,11 @@ final class AVAudioPlayerService: AudioPlayer {
             let url = try await resolveURL(for: source)
             let file = try AVAudioFile(forReading: url)
 
+            engine.detach(playerNode)
+            playerNode = AVAudioPlayerNode()
+            engine.attach(playerNode)
+            engine.connect(playerNode, to: engine.mainMixerNode, format: nil)
+            
             if !engine.isRunning {
                 try engine.start()
             }
@@ -93,8 +98,10 @@ final class AVAudioPlayerService: AudioPlayer {
         syncTask?.cancel()
         syncTask = nil
         if playerNode.isPlaying {
-            playerNode.stop()
+            playerNode.pause()
         }
+        engine.pause()
+        
         amplitudeSubject.send(0)
     }
 

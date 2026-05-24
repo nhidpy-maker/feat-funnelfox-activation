@@ -23,6 +23,7 @@ final class TimerManager {
     private var timer: Timer?
     private var hideTask: Task<Void, Never>?
 
+    // AC10.1: Default — timer ẩn
     init(durationInSeconds: Int) {
         self.remainingSeconds = durationInSeconds
     }
@@ -39,6 +40,7 @@ final class TimerManager {
                 manager.remainingSeconds -= 1
                 manager.updateDisplayLogic()
                 
+                // AC11.1: Countdown reach 0 -> Trigger end Talk
                 if manager.remainingSeconds <= 0 {
                     manager.timer?.invalidate()
                     manager.onTimeUp?()
@@ -54,6 +56,7 @@ final class TimerManager {
 
     func resume() { start() }
 
+    // AC10.5: User tap màn hình -> Timer hiển thị giá trị hiện tại trong 5s controls
     func forceShowForControls() {
         displayMode = .peeking
         hideTask?.cancel()
@@ -66,8 +69,10 @@ final class TimerManager {
 
     private func updateDisplayLogic() {
         if remainingSeconds <= 30 {
+            // AC10.4: Còn 30s — persistent -> Hiển thị timer persistent
             displayMode = .persistent
         } else if remainingSeconds == 120 || remainingSeconds == 60 {
+            // AC10.2 & AC10.3: Còn 2 phút / 1 phút — peek 5s
             forceShowForControls()
         }
     }

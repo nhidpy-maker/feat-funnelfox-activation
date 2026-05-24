@@ -28,6 +28,7 @@ extension Container {
                 lessionId: lessonId,
                 recordingUseCase: self.recordingUseCase(),
                 speakingSessionUseCase: self.speakingSessionUseCase(),
+                lessionDetailUseCase: self.getLessonDetailUseCase(),
                 audioPLayer: self.audioPlayer()
             )
         }

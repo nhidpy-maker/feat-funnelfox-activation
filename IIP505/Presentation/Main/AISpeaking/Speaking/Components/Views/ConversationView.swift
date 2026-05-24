@@ -18,8 +18,8 @@ struct ConversationView: View {
 
     var body: some View {
         Text(
-            type == .chatbot
-                ? viewModel.sessionManager.botTranscript
+            type == .mascot
+                ? viewModel.sessionManager.mascotTranscript
                 : viewModel.sessionManager.userTranscript
         )
         .font(.system(size: 18, weight: .regular))
@@ -27,8 +27,8 @@ struct ConversationView: View {
         .contentTransition(.interpolate)
         .animation(
             .easeOut(duration: 0.2),
-            value: type == .chatbot
-                ? viewModel.sessionManager.botTranscript
+            value: type == .mascot
+                ? viewModel.sessionManager.mascotTranscript
                 : viewModel.userDisplayText
         )
     }

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		043E565C2FC27D8C00024F99 /* GLTFKit2 in Frameworks */ = {isa = PBXBuildFile; productRef = 043E565B2FC27D8C00024F99 /* GLTFKit2 */; };
 		04C404AE2FB8CD6E00FEA210 /* FactoryKit in Frameworks */ = {isa = PBXBuildFile; productRef = 04C404AD2FB8CD6E00FEA210 /* FactoryKit */; };
 /* End PBXBuildFile section */
 
@@ -42,6 +43,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				04C404AE2FB8CD6E00FEA210 /* FactoryKit in Frameworks */,
+				043E565C2FC27D8C00024F99 /* GLTFKit2 in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -94,6 +96,7 @@
 			name = IIP505;
 			packageProductDependencies = (
 				04C404AD2FB8CD6E00FEA210 /* FactoryKit */,
+				043E565B2FC27D8C00024F99 /* GLTFKit2 */,
 			);
 			productName = IIP505;
 			productReference = CCF9AC912FAAE1D600BF265A /* IIP505.app */;
@@ -125,6 +128,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				04C404AC2FB8CD6E00FEA210 /* XCRemoteSwiftPackageReference "Factory" */,
+				043E565A2FC27D8C00024F99 /* XCRemoteSwiftPackageReference "GLTFKit2" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = CCF9AC922FAAE1D600BF265A /* Products */;
@@ -363,6 +367,14 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		043E565A2FC27D8C00024F99 /* XCRemoteSwiftPackageReference "GLTFKit2" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/warrenm/GLTFKit2";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.5.15;
+			};
+		};
 		04C404AC2FB8CD6E00FEA210 /* XCRemoteSwiftPackageReference "Factory" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/hmlongco/Factory";
@@ -374,6 +386,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		043E565B2FC27D8C00024F99 /* GLTFKit2 */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 043E565A2FC27D8C00024F99 /* XCRemoteSwiftPackageReference "GLTFKit2" */;
+			productName = GLTFKit2;
+		};
 		04C404AD2FB8CD6E00FEA210 /* FactoryKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 04C404AC2FB8CD6E00FEA210 /* XCRemoteSwiftPackageReference "Factory" */;

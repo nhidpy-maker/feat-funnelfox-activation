@@ -23,11 +23,14 @@ final class SpeakingViewModel: BaseViewModel {
     let timerManager: TimerManager
     let recordingManager: RecordingManager
 
+    private(set) var lessonDetail: LessonDetail?
+    
     let level: CEFRLevel
     private let lessionId: String
     private let recordingUseCase: any RecordingUseCase
     private let speakingSessionUseCase: any SpeakingSessionUseCase
-    private let audioPlayer: any AudioPlayer
+    private let lessionDetailUseCase: GetLessonDetailUseCase
+    let audioPlayer: any AudioPlayer
 
     var onDisplayToast: ((ToastModel) -> Void)?
 
@@ -41,12 +44,14 @@ final class SpeakingViewModel: BaseViewModel {
         level: CEFRLevel = .a1,
         recordingUseCase: any RecordingUseCase,
         speakingSessionUseCase: any SpeakingSessionUseCase,
+        lessionDetailUseCase: GetLessonDetailUseCase,
         audioPLayer: any AudioPlayer
     ) {
         self.lessionId = lessionId
         self.level = level
         self.recordingUseCase = recordingUseCase
         self.speakingSessionUseCase = speakingSessionUseCase
+        self.lessionDetailUseCase = lessionDetailUseCase
         self.audioPlayer = audioPLayer
 
         self.timerManager = TimerManager(
@@ -124,6 +129,7 @@ final class SpeakingViewModel: BaseViewModel {
     }
 
     func startSession() {
+        Task { await fetchLessionDetail() }
         controlManager.showControls(for: 5.0)
         Task { await recordingManager.requestPermission() }
         sessionManager.sessionStreamTask = Task { await beginConversation() }
@@ -176,14 +182,13 @@ final class SpeakingViewModel: BaseViewModel {
         Task {
             await sessionManager.saveSession(usecase: recordingUseCase)
 
-            // AC 11.4
+            // AC11.4
             if sessionManager.turnCount > 2 {
                 await scoreAndFinish()
             } else {
                 AppLogger.app.info(
                     "Session <= 2 turns. Skipping Quiz API. Ready to navigate to Summary."
                 )
-                // Navigation to summary observed by UI based on `sessionManager.isEnded`
             }
         }
     }
@@ -192,7 +197,7 @@ final class SpeakingViewModel: BaseViewModel {
         guard let conversationId = sessionManager.conversationId else { return }
         sessionManager.increaseTurnCount()
 
-        sessionManager.setBotTranscript("")
+        sessionManager.setMascotTranscript("")
         sessionManager.sessionStreamTask?.cancel()
         sessionManager.sessionStreamTask = Task {
             // AC2.8
@@ -211,7 +216,7 @@ final class SpeakingViewModel: BaseViewModel {
                         try Task.checkCancellation()
                         await handleEvent(for: event)
                     }
-                    
+
                     return
                 } catch {
                     if attempt < maxRetries {
@@ -253,14 +258,17 @@ final class SpeakingViewModel: BaseViewModel {
 
     private func handleEvent(for event: SpeakingSessionEvent) async {
         switch event {
-        case .textChunk(let chunk): sessionManager.appendBotText(chunk)
+        case .textChunk(let chunk):
+            AppLogger.app.info("Received chunk event")
+            sessionManager.appendMascotText(chunk)
         case .turnComplete(
             let text,
             let hint,
             let missionMoment,
             let completedMission
         ):
-            if let text { sessionManager.setBotTranscript(text) }
+            AppLogger.app.info("Received turn event")
+            if let text { sessionManager.setMascotTranscript(text) }
             hintManager.updateCachedHint(hint ?? "")
 
             if !completedMission.isEmpty {
@@ -271,18 +279,21 @@ final class SpeakingViewModel: BaseViewModel {
                 missionManager.triggerMissionMoment()
             }
         case .ttsReady(let url):
+            AppLogger.app.info("Received ttsReady event")
             mascotDidStartSpeaking()
-            
+
             Task {
                 try? await audioPlayer.play(.remote(url))
                 mascotDidFinishSpeaking()
             }
-            mascotDidFinishSpeaking()
         case .ttsUnavailable:
+            AppLogger.app.info("Received ttsUnavailable event")
             mascotDidStartSpeaking()
-            try? await recordingUseCase.speak(sessionManager.botTranscript)
+            //            try? await recordingUseCase.speak(sessionManager.mascotTranscript)
+            try? await audioPlayer.play(.tts(sessionManager.mascotTranscript))
             mascotDidFinishSpeaking()
         case .sessionFinished(let quizIds):
+            AppLogger.app.info("Received sessionFinished event")
             sessionManager.setCompletedQuizIds(quizIds)
             handleSessionEnd(reason: .streamFinished)
         case .error(let msg):
@@ -330,6 +341,14 @@ final class SpeakingViewModel: BaseViewModel {
         sessionManager.setMascotSpeaking(false)
         timerManager.resume()
         hintManager.startIdleCounter()
+    }
+    
+    private func fetchLessionDetail() async {
+        do {
+            lessonDetail = try await lessionDetailUseCase.execute(lessionId)
+        } catch {
+            AppLogger.app.error("Error fetching lesson detail: \(error)")
+        }
     }
 
     private func scoreAndFinish() async {

@@ -14,7 +14,7 @@ final class SessionManager {
     private(set) var isEnded: Bool = false
     private(set) var isMascotSpeaking: Bool = false
     private(set) var turnCount: Int = 0
-    private(set) var botTranscript: String = ""
+    private(set) var mascotTranscript: String = ""
     private(set) var userTranscript: String = ""
     private(set) var conversationId: String?
     private(set) var completedQuizIds: [String] = []
@@ -35,11 +35,11 @@ final class SessionManager {
         sessionStreamTask?.cancel()
     }
     
-    func appendBotText(_ text: String) { botTranscript.append(text) }
+    func appendMascotText(_ text: String) { mascotTranscript.append(text) }
     
     func setMascotSpeaking(_ isSpeaking: Bool) { isMascotSpeaking = isSpeaking }
     
-    func setBotTranscript(_ transcript: String) { botTranscript = transcript }
+    func setMascotTranscript(_ transcript: String) { mascotTranscript = transcript }
     
     func setUserTranscript(_ transcript: String) { userTranscript = transcript }
     

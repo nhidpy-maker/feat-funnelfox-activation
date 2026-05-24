@@ -8,12 +8,12 @@
 import SwiftUI
 
 enum SpeakerType {
-    case chatbot
+    case mascot
     case user
     
     var color: Color {
         switch self {
-        case .chatbot:
+        case .mascot:
             return Color.white
         case .user:
             return Color(hex: "ADDDFF")

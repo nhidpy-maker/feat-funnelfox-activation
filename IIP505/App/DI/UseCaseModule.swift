@@ -28,6 +28,18 @@ extension Container {
     var speakingSessionUseCase: Factory<any SpeakingSessionUseCase> {
         self { SpeakingSessionUseCaseImpl(repo: self.speakingSessionRepository()) }
     }
+
+    var getQuizListUseCase: Factory<GetQuizListUseCase> {
+        self { GetQuizListUseCase(repository: self.quizRepository()) }
+    }
+
+    var getQuizDetailUseCase: Factory<GetQuizDetailUseCase> {
+        self { GetQuizDetailUseCase(repository: self.quizRepository()) }
+    }
+
+    var evaluateQuizUseCase: Factory<EvaluateQuizUseCase> {
+        self { EvaluateQuizUseCase(repository: self.quizRepository()) }
+    }
 }
 
 @MainActor

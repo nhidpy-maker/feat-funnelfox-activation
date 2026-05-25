@@ -6,6 +6,7 @@
 //
 
 import Observation
+import OSLog
 import SwiftUI
 import FactoryKit
 
@@ -76,15 +77,18 @@ enum LearningPathItemState {
 class HomeViewModel: BaseViewModel {
     var streak: Int = 2
     var isPro: Bool = true
-    var personalTarget: String =
-        "I can join online discussions (Reddit, Discord, etc.) and express opinions clearly"
+    private(set) var weeklyTarget: WeeklyTarget?
     private(set) var state: ViewState<[LearningPathItem]> = .idle
 
     @ObservationIgnored
     @Injected(\.getLessonsUseCase) private var getLessonsUseCase
 
+    @ObservationIgnored
+    @Injected(\.getWeeklyTargetUseCase) private var getWeeklyTargetUseCase
+
     init() {
         Task { await loadLessons() }
+        Task { await loadWeeklyTarget() }
     }
 
     func loadLessons() async {
@@ -94,6 +98,14 @@ class HomeViewModel: BaseViewModel {
             state = .loaded(lessons.map { $0.toLearningPathItem() })
         } catch {
             state = .error(error.localizedDescription)
+        }
+    }
+
+    func loadWeeklyTarget() async {
+        do {
+            weeklyTarget = try await getWeeklyTargetUseCase.execute()
+        } catch {
+            AppLogger.app.error("Failed to load weekly target: \(error.localizedDescription)")
         }
     }
 }

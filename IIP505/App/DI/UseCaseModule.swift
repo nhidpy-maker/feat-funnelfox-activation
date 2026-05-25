@@ -25,6 +25,10 @@ extension Container {
         self { LoginUseCase(repository: self.authRepository()) }
     }
 
+    var getWeeklyTargetUseCase: Factory<GetWeeklyTargetUseCase> {
+        self { GetWeeklyTargetUseCase(repository: self.authRepository()) }
+    }
+
     var speakingSessionUseCase: Factory<any SpeakingSessionUseCase> {
         self { SpeakingSessionUseCaseImpl(repo: self.speakingSessionRepository()) }
     }

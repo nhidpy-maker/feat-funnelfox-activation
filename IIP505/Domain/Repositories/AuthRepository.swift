@@ -7,4 +7,5 @@
 
 public protocol AuthRepository: Sendable {
     func login() async throws -> AuthSession
+    func getWeeklyTarget() async throws -> WeeklyTarget
 }

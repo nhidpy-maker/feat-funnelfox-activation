@@ -7,7 +7,7 @@
 
 import Foundation
 
-nonisolated final class SpeakingUseCaseImpl: SpeakingUseCase {
+nonisolated final class RecordingUseCaseImpl: RecordingUseCase {
     private let sttRepo: any STTRepository
     private let ttsRepo: any TTSRepository
 

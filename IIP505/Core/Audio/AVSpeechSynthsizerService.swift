@@ -30,7 +30,7 @@ final class AVSpeechSynthesizerService: NSObject, TTSService {
 
         isSpeaking = true
         let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
+        utterance.voice = AVSpeechSynthesisVoice.setVoice()
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate
         utterance.pitchMultiplier = 1.0
 
@@ -74,5 +74,15 @@ extension AVSpeechSynthesizerService: AVSpeechSynthesizerDelegate {
         didCancel utterance: AVSpeechUtterance
     ) {
         Task { @MainActor in self.finish(with: .failure(TTSError.cancelled)) }
+    }
+}
+
+extension AVSpeechSynthesisVoice {
+    static func setVoice() -> AVSpeechSynthesisVoice? {
+        AVSpeechSynthesisVoice.speechVoices()
+            .filter { $0.gender == .male && $0.language.hasPrefix("en") }
+            .sorted { $0.quality.rawValue > $1.quality.rawValue }
+            .first
+            ?? AVSpeechSynthesisVoice(language: "en-US")
     }
 }

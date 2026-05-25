@@ -7,7 +7,7 @@
 
 import Foundation
 
-protocol SpeakingUseCase: Sendable {
+protocol RecordingUseCase: Sendable {
     func requestPermission() async -> Bool
     func startListening() async throws -> AsyncStream<SpeakingTranscript>
     func stopListening() async -> URL?

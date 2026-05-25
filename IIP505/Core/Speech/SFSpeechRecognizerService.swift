@@ -39,13 +39,25 @@
                 throw STTError.notAvailable
             }
 
-            try setupAudioSession()
-            let request = setupRecognitionRequest()
-            let engine = try setupEngine(request: request)
-            
+            // Offload the heavy AVFoundation setup to a background thread
+            let (request, engine, fileUrl, fileWriter) = try await Task.detached
+            {
+                try Self.setupAudioSession()
+                let request = Self.setupRecognitionRequest()
+                let (engine, fileUrl, fileWriter) = try Self.setupEngine(
+                    request: request
+                )
+
+                return (request, engine, fileUrl, fileWriter)
+            }.value
+
+            // Update state on the Main Actor
             self.audioEngine = engine
-            isRecording = true
-            
+            self.recognitionRequest = request
+            self.recordingFileURL = fileUrl
+            self.audioFileWriter = fileWriter
+            self.isRecording = true
+
             return extractResultStream(recognizer: recognizer, request: request)
         }
 
@@ -68,14 +80,14 @@
                 options: .notifyOthersOnDeactivation
             )
             isRecording = false
-            
+
             if let cafUrl = savedURL {
                 return await convertToM4A(from: cafUrl)
             }
             return nil
         }
-        
-        private func setupAudioSession() throws {
+
+        nonisolated private static func setupAudioSession() throws {
             let session = AVAudioSession.sharedInstance()
             do {
                 try session.setCategory(
@@ -88,28 +100,38 @@
                 throw STTError.audioSessionFailed(error)
             }
         }
-        
-        private func setupRecognitionRequest() -> SFSpeechAudioBufferRecognitionRequest {
+
+        nonisolated private static func setupRecognitionRequest()
+            -> SFSpeechAudioBufferRecognitionRequest
+        {
             let request = SFSpeechAudioBufferRecognitionRequest()
             request.shouldReportPartialResults = true
             request.requiresOnDeviceRecognition = false
-            self.recognitionRequest = request
             return request
         }
-        
-        private func setupEngine(request: SFSpeechAudioBufferRecognitionRequest) throws -> AVAudioEngine {
+
+        nonisolated private static func setupEngine(
+            request: SFSpeechAudioBufferRecognitionRequest
+        ) throws -> (AVAudioEngine, URL, AVAudioFile?) {
             let engine = AVAudioEngine()
             let hwFormat = engine.inputNode.outputFormat(forBus: 0)
-            
-            let fileUrl = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".caf")
-            recordingFileURL = fileUrl
-            audioFileWriter = try? AVAudioFile(forWriting: fileUrl, settings: hwFormat.settings)
-            
-            engine.inputNode.installTap(onBus: 0, bufferSize: 4096, format: hwFormat) { [weak self] buffer, _ in
+
+            let fileUrl = FileManager.default.temporaryDirectory
+                .appendingPathComponent(UUID().uuidString + ".caf")
+            let audioFileWriter = try? AVAudioFile(
+                forWriting: fileUrl,
+                settings: hwFormat.settings
+            )
+
+            engine.inputNode.installTap(
+                onBus: 0,
+                bufferSize: 4096,
+                format: hwFormat
+            ) { buffer, _ in
                 request.append(buffer)
-                try? self?.audioFileWriter?.write(from: buffer)
+                try? audioFileWriter?.write(from: buffer)
             }
-            
+
             engine.prepare()
             do {
                 try engine.start()
@@ -117,28 +139,36 @@
                 engine.inputNode.removeTap(onBus: 0)
                 throw STTError.engineFailed(error)
             }
-            
-            return engine
+
+            return (engine, fileUrl, audioFileWriter)
         }
-        
+
         private func extractResultStream(
             recognizer: SFSpeechRecognizer,
             request: SFSpeechAudioBufferRecognitionRequest,
         ) -> AsyncStream<STTResult> {
             let (stream, cont) = AsyncStream<STTResult>.makeStream()
-            let task = recognizer.recognitionTask(with: request) { [weak self] result, error in
+            let task = recognizer.recognitionTask(with: request) {
+                [weak self] result, error in
                 if let result {
-                    cont.yield(STTResult(
-                        text: result.bestTranscription.formattedString, isFinal: result.isFinal
-                    ))
-                    if(result.isFinal) { cont.finish() }
+                    cont.yield(
+                        STTResult(
+                            text: result.bestTranscription.formattedString,
+                            isFinal: result.isFinal
+                        )
+                    )
+                    if result.isFinal { cont.finish() }
                 }
                 if let error {
                     let nsError = error as NSError
-                    let isCancelled = nsError.domain == "kAFAssistantErrorDomain" && nsError.code == 1110
-                    
+                    let isCancelled =
+                        nsError.domain == "kAFAssistantErrorDomain"
+                        && nsError.code == 1110
+
                     if !isCancelled {
-                        AppLogger.app.error("SFSpeechRecognizer error: \(error)")
+                        AppLogger.app.error(
+                            "SFSpeechRecognizer error: \(error)"
+                        )
                     }
                     cont.finish()
                     Task { @MainActor [weak self] in
@@ -146,10 +176,10 @@
                     }
                 }
             }
-            
+
             self.recognitionTask = task
-            
+
             return stream
         }
-     }
+    }
 #endif

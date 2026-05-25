@@ -5,12 +5,15 @@
 //  Created by MacMini0054 on 11/5/26.
 //
 
+import FactoryKit
 import SwiftUI
 
 struct SpeakingView: View {
     @State private var viewModel: SpeakingViewModel
-    @State private var navigationTask: Task<Void, Never>?
     @State private var showExitConfirm: Bool = false
+    @StateObject private var mascotController = Container.shared
+        .mascotController()
+
     @Environment(ToastManager.self) private var toast
     private let onBack: () -> Void
     private let onNavigateToQuiz: () -> Void
@@ -27,50 +30,86 @@ struct SpeakingView: View {
 
     var body: some View {
         ZStack {
-            // Placeholder, sau thay bằng custom chatbot view
-            Image("img_chatbot").resizable().scaledToFill().ignoresSafeArea()
+            AsyncImage(
+                url: URL(
+                    string:
+                        viewModel.lessonDetail?.scenario.backgroundImageUrl
+                        ?? ""
+                )
+            ) { phase in
+                switch phase {
+                case .success(let image):
+                    image
+                        .resizable()
+                        .scaledToFill()
+                        .ignoresSafeArea()
+                case .failure:
+                    EmptyView()
+                case .empty:
+                    EmptyView()
+                @unknown default:
+                    EmptyView()
+                }
+            }
+            .edgeBlurBackground(darkness: 0.8)
+
+            MascotGLBView(controller: mascotController)
+                .ignoresSafeArea()
                 .edgeBlurBackground()
                 .contentShape(Rectangle())
                 .onTapGesture { viewModel.userDidTapScreen() }
 
             VStack {
-                SpeakingHeaderView(
-                    onBack: { showExitConfirm = true },
-                    missionContent: .constant(
-                        "Say one thing about where you're from or your background"
-                    )
-                )
-                ConversationView(
-                    type: SpeakerType.chatbot,
-                    text: .constant(
-                        "Oh hey — you must be the new dev! I'm Jamie, and I'm really excited to have you on board. Welcome to the madness here; it's a wild ride but a lot of fun. If you need anything or have questions, just shout. "
-                    )
-                )
-                HintView(
-                    content: viewModel.hintContent,
-                    isVisible: viewModel.isHintBubbleVisible,
-                    onTap: { viewModel.didTapHintBubble() }
-                )
+                SpeakingHeaderView(onBack: { showExitConfirm = true })
+                ConversationView(type: SpeakerType.mascot)
+                HintView()
                 Spacer()
-                ConversationView(
-                    type: SpeakerType.user,
-                    text: .constant(viewModel.userDisplayText)
-                )
-                RecordView(
-                    onClick: { viewModel.testTTS() },
-                    onLongPress: { viewModel.userDidStartRecording() },
-                    onLongPressRelease: { viewModel.userDidStopRecording() },
-                )
+                ConversationView(type: SpeakerType.user)
+                RecordView()
             }
             .padding(10)
             .frame(maxWidth: windowWidth(), maxHeight: windowHeight())
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onDisappear { navigationTask?.cancel() }
         .environment(viewModel)
         .task {
             viewModel.startSession()
-            viewModel.mascotDidFinishSpeaking()  // temp để chạy timer khi preview, xóa sau
+        }
+        .onAppear {
+            viewModel.onDisplayToast = { toastModel in toast.show(toastModel) }
+        }
+        .onChange(of: showExitConfirm) { _, isShowing in
+            if isShowing {
+                viewModel.pauseSession()
+            } else {
+                viewModel.resumeSession()
+            }
+        }
+        .onChange(of: viewModel.sessionManager.completedQuizIds) { _, ids in
+            if !ids.isEmpty { onNavigateToQuiz() }
+        }
+        .onChange(of: viewModel.sessionManager.isMascotSpeaking) {
+            _,
+            isSpeaking in
+            mascotController.chatState = isSpeaking ? "speaking" : "idle"
+            if isSpeaking {
+                mascotController.startLipsync(
+                    text: viewModel.sessionManager.mascotTranscript,
+                    audioPlayer: viewModel.audioPlayer,
+                )
+            }
+        }
+        .onChange(of: viewModel.recordingManager.isRecording) {
+            _,
+            isRecording in
+            if isRecording {
+                mascotController.chatState = "recording"
+            } else {
+                mascotController.chatState = "idle"
+            }
+        }
+        .onDisappear {
+            if (!viewModel.sessionManager.isEnded) { viewModel.pauseSession() }
         }
         .baseBottomSheet(
             isPresented: $showExitConfirm,
@@ -96,18 +135,6 @@ struct SpeakingView: View {
             )
         ) {
             EmptyView()
-        }
-    }
-
-    //todo: Code mock để demo UI
-    private func scheduleQuizNavigation() {
-        navigationTask?.cancel()
-        navigationTask = Task {
-            let toastDuration: TimeInterval = 3
-            let postToastDelay: TimeInterval = 2
-            try? await Task.sleep(for: .seconds(toastDuration + postToastDelay))
-            guard !Task.isCancelled else { return }
-            onNavigateToQuiz()
         }
     }
 }

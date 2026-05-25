@@ -44,5 +44,5 @@ extension View {
         maxHeight: .infinity
     )
     .ignoresSafeArea()
-    .edgeBlurBackground()
+    .edgeBlurBackground(darkness: 0.5)
 }

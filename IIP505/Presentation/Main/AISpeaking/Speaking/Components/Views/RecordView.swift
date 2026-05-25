@@ -8,10 +8,7 @@
 import SwiftUI
 
 struct RecordView: View {
-    let onClick: () -> Void
-    let onLongPress: () -> Void
-    let onLongPressRelease: () -> Void
-
+    @Environment(SpeakingViewModel.self) private var viewModel
     @State private var isPressing: Bool = false
 
     var body: some View {
@@ -37,21 +34,26 @@ struct RecordView: View {
             ShadowedButton(
                 background: Color(hex: "3EA5EF"),
                 cornerRadius: 40,
-                onClick: { onClick() },
+                onClick: {},
                 onLongPress: {
+                    guard !viewModel.sessionManager.isMascotSpeaking else {
+                        return
+                    }
                     isPressing = true
-                    onLongPress()
+                    viewModel.userDidPressMic()
                 },
                 onLongPressRelease: {
-                    onLongPressRelease()
+                    viewModel.userDidReleaseMic()
                     isPressing = false
                 },
                 holdingBackground: Color(hex: "3EEF5C")
             ) {
                 Image("ic_micro")
             }.frame(width: 100, height: 100)
+                .opacity(viewModel.sessionManager.isMascotSpeaking ? 0.6 : 1.0)
+                .disabled(viewModel.sessionManager.isMascotSpeaking)
 
-            if !isPressing {
+            if !isPressing && viewModel.recordingManager.showMicLabel {
                 Text("Hold to talk")
                     .font(
                         Font.system(
@@ -96,10 +98,10 @@ struct RecordView: View {
     }
 }
 
-#Preview {
-    RecordView(
-        onClick: {},
-        onLongPress: {},
-        onLongPressRelease: {}
-    )
-}
+//#Preview {
+//    RecordView(
+//        onClick: {},
+//        onLongPress: {},
+//        onLongPressRelease: {}
+//    )
+//}

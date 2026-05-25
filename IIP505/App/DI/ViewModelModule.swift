@@ -22,8 +22,16 @@ extension Container {
         self { ReportViewModel() }
     }
 
-    var speakingViewModel: Factory<SpeakingViewModel> {
-        self { SpeakingViewModel(speakingUseCase: self.speakingUseCase()) }
+    var speakingViewModel: ParameterFactory<String, SpeakingViewModel> {
+        self { lessonId in
+            SpeakingViewModel(
+                lessionId: lessonId,
+                recordingUseCase: self.recordingUseCase(),
+                speakingSessionUseCase: self.speakingSessionUseCase(),
+                lessionDetailUseCase: self.getLessonDetailUseCase(),
+                audioPLayer: self.audioPlayer()
+            )
+        }
     }
 
     var scenarioDetailViewModel: ParameterFactory<String, ScenarioDetailViewModel> {

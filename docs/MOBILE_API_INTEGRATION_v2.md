@@ -51,6 +51,12 @@
     - [9.5 Server Timestamp Endpoint (Clock Sync)](#95-server-timestamp-endpoint-clock-sync)
     - [9.6 Implementation Examples](#96-implementation-examples)
     - [9.7 Signature Error Codes](#97-signature-error-codes)
+  - [11. Explore Flow](#11-explore-flow)
+    - [Complete Flow Overview](#complete-flow-overview-1)
+    - [11.1 List Contexts](#111-list-contexts)
+    - [11.2 List Topics & Scenarios](#112-list-topics--scenarios)
+    - [11.3 Start Explore Session](#113-start-explore-session)
+    - [11.4 Reset Scenario Progress](#114-reset-scenario-progress)
 
 ---
 
@@ -139,7 +145,7 @@
 **No auth required.**
 
 ```
-POST /auth/login
+POST /v1/auth/login
 ```
 
 **Request body**
@@ -182,14 +188,20 @@ POST /auth/login
 
 ### 4.2 Refresh Token
 
-Send the **refresh token** in the `Authorization` header (not the access token).
+Send the **refresh token** in the **request body** (not in the Authorization header).
 
 ```
-POST /auth/refresh
-Authorization: Bearer <refreshToken>
+POST /v1/auth/refresh
+Content-Type: application/json
 ```
 
-No request body.
+**Request body**
+
+```json
+{ "refreshToken": "eyJhbGc..." }
+```
+
+> ⚠️ Note: The `refreshToken` must be sent as a JSON body field — **not** as an `Authorization: Bearer` header.
 
 **Success — HTTP 200**
 
@@ -214,7 +226,7 @@ No request body.
 ### 4.3 Get Current User
 
 ```
-GET /auth/me
+GET /v1/auth/me
 Authorization: Bearer <accessToken>
 ```
 
@@ -232,13 +244,21 @@ Authorization: Bearer <accessToken>
 ### 4.4 Logout
 
 ```
-POST /auth/logout
+POST /v1/auth/logout
 Authorization: Bearer <accessToken>
 ```
 
 No request body.
 
-**Success — HTTP 200** — `data: null`. Client must clear stored tokens immediately.
+**Success — HTTP 200** — Client must clear stored tokens immediately.
+
+```json
+{
+  "statusCode": 200,
+  "message": "Success",
+  "data": { "message": "Successfully logged out" }
+}
+```
 
 ---
 
@@ -246,7 +266,7 @@ No request body.
 
 ```
 Any request → response 401 + errorCode ERR108
-  ├─ Call POST /auth/refresh (with refreshToken)
+  ├─ Call POST /auth/refresh  body: { "refreshToken": "<storedRefreshToken>" }
   │   ├─ Success → store new accessToken + refreshToken → retry original request (once)
   │   └─ Failure (ERR108 / ERR109) → clear all tokens → redirect to login
   └─ errorCode ERR15 / ERR109 → clear all tokens → redirect to login immediately
@@ -289,7 +309,7 @@ Login → (if onboardingCompletedAt null) Onboarding
 Call once after login when `user.onboardingCompletedAt === null`.
 
 ```
-POST /learning/onboarding
+POST /v1/learning/onboarding
 Authorization: Bearer <accessToken>
 ```
 
@@ -538,7 +558,7 @@ Side effects:
 ### 5.2 List Lessons
 
 ```
-GET /learning/lessons?page=1&limit=10
+GET /v1/learning/lessons?page=1&limit=10
 Authorization: Bearer <accessToken>
 ```
 
@@ -607,6 +627,10 @@ Authorization: Bearer <accessToken>
         "topic": {
           "id": "37771a98-15ac-5d7c-8948-0ef70cd8a149",
           "name": "HR & Recruitment"
+        },
+        "checkpoint": {
+          "type": "phase_start",
+          "message": "Workplace English kicks off"
         }
       },
       {
@@ -652,7 +676,8 @@ Authorization: Bearer <accessToken>
         "topic": {
           "id": "37771a98-15ac-5d7c-8948-0ef70cd8a149",
           "name": "HR & Recruitment"
-        }
+        },
+        "checkpoint": null
       },
       {
         "id": "1e721a3f-8cfc-591a-9b0d-7e5df0b82db6",
@@ -778,7 +803,7 @@ Authorization: Bearer <accessToken>
 ### 5.3 Lesson Detail
 
 ```
-GET /learning/lessons/:lessonId
+GET /v1/learning/lessons/:lessonId
 Authorization: Bearer <accessToken>
 ```
 
@@ -980,11 +1005,11 @@ Authorization: Bearer <accessToken>
 
 **Failure cases**
 
-| Condition                                    | HTTP | errorCode |
-| -------------------------------------------- | ---- | --------- |
-| `lessonId` not found or not assigned to user | 404  | `ERR24`   |
-| Lesson status is `LOCKED`                    | 403  | `ERR107`  |
-| Lesson status is `UPCOMING`                  | 403  | `ERR107`  |
+| Condition                                                   | HTTP | errorCode |
+| ----------------------------------------------------------- | ---- | --------- |
+| `lessonId` does not exist                                   | 404  | `ERR24`   |
+| Lesson exists but status is `LOCKED` or `UPCOMING`          | 403  | `ERR107`  |
+| Lesson exists but not assigned to user's learning path      | 403  | `ERR107`  |
 
 ---
 
@@ -995,7 +1020,7 @@ Authorization: Bearer <accessToken>
 Before starting a session, create a conversation linked to the lesson:
 
 ```
-POST /conversations
+POST /v1/conversations
 Authorization: Bearer <accessToken>
 Content-Type: application/json
 ```
@@ -1010,6 +1035,7 @@ Content-Type: application/json
 | ---------- | ------ | -------- | ---------------------------------------- |
 | `lessonId` | string | **Yes**  | ID of the lesson to link                 |
 | `title`    | string | No       | Custom title (auto-generated if omitted) |
+| `source`   | string | No       | `LP` (default) hoặc `EXPLORE` — dùng `EXPLORE` khi tạo session từ tab Explore |
 
 **Success — HTTP 201**
 
@@ -1031,17 +1057,18 @@ Content-Type: application/json
 
 **Failure cases**
 
-| Condition            | HTTP | errorCode |
-| -------------------- | ---- | --------- |
-| `lessonId` not found | 404  | `ERR24`   |
-| Lesson is `LOCKED`   | 403  | `ERR107`  |
+| Condition                                              | HTTP | errorCode |
+| ------------------------------------------------------ | ---- | --------- |
+| `lessonId` does not exist                              | 404  | `ERR24`   |
+| Lesson exists but status is `LOCKED` or `UPCOMING`     | 403  | `ERR107`  |
+| Lesson exists but not in user's learning path          | 403  | `ERR107`  |
 
 ---
 
 **Session turn endpoint:**
 
 ```
-POST /learning/session/:conversationId
+POST /v1/learning/session/:conversationId
 Authorization: Bearer <accessToken>
 Content-Type: application/json
 Accept: text/event-stream
@@ -1309,7 +1336,7 @@ If `reason: "timeout"` is also present, the lesson ended due to `timeTalk` expir
 
 ```
 ── Turn 1: Opening (empty body) ──────────────────────────────────────────────
-POST /learning/session/3b1e7d22   body: {}
+POST /v1/learning/session/3b1e7d22   body: {}
 
 ← event: stream_chunk   data: {"type":"stream_chunk","stepIndex":1,"data":{"chunkType":"text","content":"Welcome! "}}
 ← event: stream_chunk   data: {"type":"stream_chunk","stepIndex":1,"data":{"chunkType":"text","content":"Can you introduce yourself?"}}
@@ -1333,7 +1360,7 @@ POST /learning/session/3b1e7d22   body: {}
 ← event: stream_end     data: {"type":"stream_end","stepIndex":4,"data":{"text":"Welcome! Can you introduce yourself?","audioUrl":"https://static.apero.vn/ai-core-tts/20260519/abc123.mp3","isFinished":false,"selectedQuizIds":[]}}
 
 ── Turn 2: User reply ────────────────────────────────────────────────────────
-POST /learning/session/3b1e7d22   body: {"message":"Hi, I'm Minh. I've worked in HR for 3 years."}
+POST /v1/learning/session/3b1e7d22   body: {"message":"Hi, I'm Minh. I've worked in HR for 3 years."}
 
 ← event: stream_chunk   data: {"type":"stream_chunk","stepIndex":1,"data":{"chunkType":"text","content":"Great introduction! "}}
 ← event: lesson_turn    data: {
@@ -1356,7 +1383,7 @@ POST /learning/session/3b1e7d22   body: {"message":"Hi, I'm Minh. I've worked in
 ← event: stream_end     data: {"type":"stream_end","stepIndex":4,"data":{"text":"Great introduction...","audioUrl":"https://static.apero.vn/ai-core-tts/20260519/def456.mp3","isFinished":false,"selectedQuizIds":[]}}
 
 ── Turn N: Final turn — all missions complete ────────────────────────────────
-POST /learning/session/3b1e7d22   body: {"message":"Thank you so much for this opportunity!"}
+POST /v1/learning/session/3b1e7d22   body: {"message":"Thank you so much for this opportunity!"}
 
 ← event: stream_chunk   ...
 ← event: lesson_turn    data: {
@@ -1393,7 +1420,7 @@ POST /learning/session/3b1e7d22   body: {"message":"Thank you so much for this o
 → Call POST /session/:convId/score to finalize
 
 ── Alternative: timeTalk expired ────────────────────────────────────────────
-POST /learning/session/3b1e7d22   body: {"message":"One more question?"}
+POST /v1/learning/session/3b1e7d22   body: {"message":"One more question?"}
 
 ← event: lesson_turn    data: {"type":"lesson_turn","stepIndex":0,"data":{"flags":{"isFinished":true},"selectedQuizIds":["quiz.001","quiz.002","quiz.003"],"reason":"timeout"}}
 ← event: stream_end     data: {"type":"stream_end","stepIndex":1,"data":{"isFinished":true,"selectedQuizIds":["quiz.001","quiz.002","quiz.003"],"reason":"timeout"}}
@@ -1403,14 +1430,27 @@ POST /learning/session/3b1e7d22   body: {"message":"One more question?"}
 
 > **`audioUrl`** in `tts_ready` and `stream_end` is a full HTTPS URL — use it directly.
 
-**Failure cases (before stream opens — standard HTTP errors)**
+**HTTP status note:** The session endpoint returns **HTTP 201** (not 200) when the stream opens successfully. Always accept both 200 and 201 as valid.
 
-| Condition                            | HTTP | errorCode |
-| ------------------------------------ | ---- | --------- |
-| Conversation not found               | 404  | `ERR24`   |
-| Conversation has no lesson linked    | 400  | `ERR19`   |
-| Lesson is LOCKED                     | 403  | `ERR107`  |
-| Lesson has no `lessonRef` configured | 400  | `ERR19`   |
+**Failure cases**
+
+For most errors the server returns **HTTP 201** and immediately emits an SSE `error` event — the stream opens but carries the error payload:
+
+```
+id: 1748000000000-0
+event: error
+data: {"type":"error","stepIndex":0,"operationId":"<uuid>","data":{"message":"Conversation not found"},"timestamp":1748000000000}
+```
+
+Listen for `event: error` on the SSE stream and treat it as a failure regardless of the HTTP status code.
+
+| Condition                            | Delivery       | Notes                                |
+| ------------------------------------ | -------------- | ------------------------------------ |
+| Conversation not found               | SSE error event | `data.message`: "Conversation not found" |
+| Conversation has no lesson linked    | SSE error event | `data.message`: validation error      |
+| Lesson is LOCKED                     | HTTP 403        | `errorCode: ERR107` (pre-stream)     |
+| Lesson has no `lessonRef` configured | SSE error event | Internal config issue                |
+| No auth token                        | HTTP 401        | `errorCode: ERR15` (pre-stream)      |
 
 ---
 
@@ -1460,7 +1500,7 @@ eventSource.onEvent { event in
 After receiving `stream_end` with `isFinished: true`, call this to get the quiz list for the current conversation. Returns only the quizzes the LLM selected (`selectedQuizIds`) — not all quizzes in the lesson.
 
 ```
-GET /learning/session/:conversationId/quizzes
+GET /v1/learning/session/:conversationId/quizzes
 Authorization: Bearer <accessToken>
 ```
 
@@ -1521,7 +1561,7 @@ Authorization: Bearer <accessToken>
 Get full data for a single quiz by quiz ref.
 
 ```
-GET /learning/session/:conversationId/quizzes/:quizId
+GET /v1/learning/session/:conversationId/quizzes/:quizId
 Authorization: Bearer <accessToken>
 ```
 
@@ -1602,7 +1642,7 @@ Authorization: Bearer <accessToken>
 Call once per quiz in `selectedQuizIds` as the user answers. Use `questions[].id` (= quiz ref) as `quiz_id`.
 
 ```
-POST /learning/session/:conversationId/quiz-eval
+POST /v1/learning/session/:conversationId/quiz-eval
 Authorization: Bearer <accessToken>
 ```
 
@@ -1815,9 +1855,11 @@ Authorization: Bearer <accessToken>
 Call **once** after all quiz evaluations are done. No request body.
 
 ```
-POST /learning/session/:conversationId/score
+POST /v1/session/:conversationId/score
 Authorization: Bearer <accessToken>
 ```
+
+> Works for **both LP and Explore** sessions — determined automatically by `conversationId`.
 
 **Success — HTTP 201**
 
@@ -1826,77 +1868,78 @@ Authorization: Bearer <accessToken>
   "statusCode": 201,
   "message": "Success",
   "data": {
-    "lessonScore": {
-      "lessonId": "lesson.008",
-      "scores": {
-        "VScore": 20,
-        "PScore": 0,
-        "MScore": 0,
-        "LScore": 5
-      },
-      "dims": {
-        "D1": { "D1a": 0, "D1b": 0, "D1c": 0, "score": 0 },
-        "D2": { "D2a": 100, "D2b": 100, "D2c": 100, "score": 100 },
-        "D3": { "D3a": 100, "D3b": 90, "score": 95 },
-        "D4": { "D4a": 90, "D4b": 100, "score": 95 },
-        "D5": { "D5a": 0, "D5b": 25, "score": 12.5 },
-        "D6": { "D6a": 100, "D6b": 100, "score": 100 }
-      },
-      "vocabScores": {
-        "resume": 0,
-        "role": 0,
-        "skill": 1,
-        "staff": 0,
-        "friendly": 0
-      },
-      "phraseScores": {
-        "I would like to know more about HR & Recruitment.": 0,
-        "Could you help me with this, please?": 0,
-        "I understand. Thank you very much.": 0
-      },
-      "missionScores": {
-        "Introduce yourself briefly and mention your role.": 0,
-        "Ask one simple question about HR & Recruitment.": 0,
-        "Use a short phrase to express a preference or feeling.": 0
-      },
-      "weakestDim": "D5",
-      "weakestSubDim": "D5a",
-      "summary": [
-        "Excellent grammatical accuracy and fluency.",
-        "Did not introduce yourself or ask a question.",
-        "Missed using target vocabulary and phrases."
-      ],
-      "toptip": "Focus on completing all parts of the assigned task.",
-      "topMistakes": [
-        {
-          "wrong": "I am work in accounting",
-          "correct": "I work in accounting"
-        },
-        {
-          "wrong": "She go to school yesterday",
-          "correct": "She went to school yesterday"
-        }
-      ]
+    "overallScore": 80,
+    "d1Pronunciation": 20,
+    "d2Fluency": 50,
+    "d3Grammar": 100,
+    "d4Vocabulary": 70,
+    "d5Task": 70,
+    "d6Register": 70,
+    "wordCorrect": 3,
+    "wordTotal": 6,
+    "phraseCorrect": 3,
+    "phraseTotal": 6,
+    "missionCompleted": 2,
+    "missionTotal": 3,
+    "summary": [
+      "Excellent grammatical accuracy and fluency.",
+      "Did not introduce yourself or ask a question.",
+      "Missed using target vocabulary and phrases."
+    ],
+    "topTip": "Focus on completing all parts of the assigned task.",
+    "mistakes": [
+      { "wrong": "I am work in accounting", "correct": "I work in accounting" },
+      { "wrong": "She go to school yesterday", "correct": "She went to school yesterday" }
+    ],
+    "lesson": {
+      "scenarioTitle": "HR Phone Screen",
+      "contextName": "Work",
+      "topicName": "Job Hunting",
+      "level": "A2"
+    },
+    "nextLesson": {
+      "lessonId": "uuid",
+      "scenarioTitle": "HR Phone Screen",
+      "contextName": "Work",
+      "topicName": "Job Hunting",
+      "level": "B1"
     }
   }
 }
 ```
 
-**`topMistakes`** — Top 3 most critical grammar/usage mistakes from the conversation. Each item:
+> `nextLesson` là `null` nếu không có bài tiếp theo (LP: đã hoàn thành tất cả; Explore: đang ở CEFR C2).
 
-- `wrong` — what the user actually said
-- `correct` — the corrected version
+**Field reference:**
 
-Returns `[]` if no mistakes were detected.
+| Field | Description |
+|-------|-------------|
+| `overallScore` | Tổng điểm 0–100 |
+| `d1Pronunciation` – `d6Register` | Điểm từng dimension 0–100 |
+| `wordCorrect` / `wordTotal` | Số vocab đúng / tổng |
+| `phraseCorrect` / `phraseTotal` | Số phrase đúng / tổng |
+| `missionCompleted` / `missionTotal` | Số mission hoàn thành / tổng |
+| `summary` | Mảng nhận xét tổng quan |
+| `topTip` | Gợi ý cải thiện chính |
+| `mistakes` | Top lỗi sai (wrong → correct). `null` nếu không có |
+| `lesson.scenarioTitle` | Tên scenario của bài vừa học |
+| `lesson.contextName` | Tên context (Work, Daily Life…) |
+| `lesson.topicName` | Tên topic (Job Hunting…) |
+| `lesson.level` | CEFR level của bài vừa học (A1–C2) |
+| `nextLesson` | Thông tin bài tiếp theo, hoặc `null` |
 
-**Side effects (backend)**
+**Side effects (backend — LP only)**
 
 - `LessonScore` record saved
 - Lesson status updated to `COMPLETED`
-- Next lesson (N+1) promoted: `UPCOMING → AVAILABLE` (becomes playable immediately)
-- Lesson N+3 generation triggered in background: the AI engine (Section 12 / `next-lesson` API) is called to generate content for the lesson 2 positions ahead. This is transparent to mobile — no action required.
-  - Exception: lessons 2 and 3 were pre-populated during onboarding, so their Section 12 call is skipped automatically
-- Mobile does **not** need to poll or wait — the next AVAILABLE lesson is ready immediately after this call returns
+- Next lesson promoted: `UPCOMING → AVAILABLE`
+- Lesson N+3 generation triggered in background
+
+**Side effects (backend — Explore only)**
+
+- `ExploreCompletion` upserted — progress % updated tự động
+- Conversation soft-deleted
+- `LessonScore` **không** lưu DB
 
 **Failure cases**
 
@@ -1913,7 +1956,7 @@ Returns `[]` if no mistakes were detected.
 Aggregate counts for the user's current learning path — use for progress bars and level display.
 
 ```
-GET /learning/lesson-stats
+GET /v1/learning/lesson-stats
 Authorization: Bearer <accessToken>
 ```
 
@@ -1948,7 +1991,7 @@ Authorization: Bearer <accessToken>
 Returns the lesson the user should resume or start next. Use this for the home screen "Continue" button.
 
 ```
-GET /learning/current-lesson
+GET /v1/learning/current-lesson
 Authorization: Bearer <accessToken>
 ```
 
@@ -2006,7 +2049,7 @@ The shape of `lesson` matches the items in `GET /learning/lessons`.
 Main home screen data — learning status, quality score chart, learning time, and overall language profile.
 
 ```
-GET /learning/dashboard?days=7&period=week
+GET /v1/learning/dashboard?days=7&period=week
 Authorization: Bearer <accessToken>
 ```
 
@@ -2127,7 +2170,7 @@ Authorization: Bearer <accessToken>
 ### 5.13 Lesson Score History
 
 ```
-GET /learning/lessons/:lessonId/scores
+GET /v1/learning/lessons/:lessonId/scores
 Authorization: Bearer <accessToken>
 ```
 
@@ -2180,7 +2223,7 @@ Authorization: Bearer <accessToken>
 Get paginated message history for a conversation. Use this to display chat transcript after a session ends.
 
 ```
-GET /conversations/:conversationId/messages?page=1&limit=20
+GET /v1/conversations/:conversationId/messages?page=1&limit=20
 Authorization: Bearer <accessToken>
 ```
 
@@ -2227,7 +2270,7 @@ Authorization: Bearer <accessToken>
 | ------------------- | -------------------------------------------------------------------------------------------------------- |
 | `role`              | `"user"` or `"assistant"`                                                                                |
 | `content`           | Text content of the message                                                                              |
-| `audioUrl`          | User messages: S3 key from presigned upload. Assistant messages: full TTS HTTPS URL. `null` if no audio. |
+| `audioUrl`          | User messages: S3 key from presigned upload. Assistant messages: full TTS HTTPS URL. **Field is omitted (not present) when no audio was recorded or generated.** |
 | `providerMessageId` | Internal AI provider message ID — not needed by mobile                                                   |
 
 **Failure cases**
@@ -2244,14 +2287,16 @@ Authorization: Bearer <accessToken>
 Get a presigned S3 URL to upload a file directly from the device — no auth required.
 
 ```
-GET /upload/presigned-url?fileName=profile-image.jpg&contentType=image%2Fjpeg&expiresIn=3600
+GET /v1/upload/presigned-url?fileName=profile-image.jpg&contentType=image%2Fjpeg&expiresIn=3600
 ```
 
-| Query param   | Required | Example          |
-| ------------- | -------- | ---------------- |
-| `fileName`    | Yes      | `audio.mp3`      |
-| `contentType` | Yes      | `audio/mpeg`     |
-| `expiresIn`   | No       | `3600` (seconds, default 3600) |
+| Query param   | Required | Example                        | Notes                                            |
+| ------------- | -------- | ------------------------------ | ------------------------------------------------ |
+| `fileName`    | No       | `audio.mp3`                    | If omitted, BE generates a UUID-based filename   |
+| `contentType` | No       | `audio/mpeg`                   | If omitted, BE uses a default content type       |
+| `expiresIn`   | No       | `3600` (seconds, default 3600) |                                                  |
+
+> **Recommendation:** Always send `fileName` and `contentType` for correct S3 metadata and CDN caching.
 
 **Success — HTTP 201**
 
@@ -2908,3 +2953,211 @@ This week's target → data.weeklyLessonsCompleted / data.learningPath.lwRequire
 | ------------- | ---- | --------- |
 | No token      | 401  | `ERR15`   |
 | Token expired | 401  | `ERR108`  |
+
+---
+
+## 11. Explore Flow
+
+### Complete Flow Overview
+
+```
+1. GET  /v1/explore/contexts                                → chọn context
+2. GET  /v1/explore/contexts/:contextId/topics              → chọn scenario + level
+3. POST /v1/conversations  { source: "EXPLORE", lessonId }  → tạo session
+4. GET  /v1/stream/:conversationId                          → Talk (SSE)
+5. GET  /v1/stream/:conversationId                          → Quiz (SSE)
+6. POST /v1/session/:conversationId/score                   → chấm điểm + lưu completion tự động
+7. POST /v1/explore/scenarios/:scenarioId/reset             → (optional) reset progress
+```
+
+> Bước 3–6 **reuse hoàn toàn LP pipeline** — chỉ khác là `source: "EXPLORE"` trong body tạo conversation.  
+> Score trả về bình thường nhưng **không lưu DB**. `ExploreCompletion` ghi tự động trong bước 6.
+
+---
+
+### 11.1 List Contexts
+
+`GET /v1/explore/contexts`
+
+**Auth:** Required
+
+**Response:**
+```json
+{
+  "statusCode": 200,
+  "message": "Success",
+  "data": [
+    {
+      "id": "64c75b68-95d8-58a9-bb8b-64916c0e8e24",
+      "slug": "context.001",
+      "name": "Work",
+      "order": 1,
+      "thumbnailUrl": "https://static.apero.vn/content/uploads/work_48031bc4be.png",
+      "topicCount": 5,
+      "progressPercent": 1
+    },
+    {
+      "id": "9c662fd6-8cc0-52ec-ad4c-5bec53160fb1",
+      "slug": "context.002",
+      "name": "Daily Life",
+      "order": 2,
+      "thumbnailUrl": "https://static.apero.vn/content/uploads/daily_life_0618441295.png",
+      "topicCount": 5,
+      "progressPercent": 0
+    },
+    {
+      "id": "2b75f354-56d7-562e-ae93-8dfb36db6242",
+      "slug": "context.003",
+      "name": "Travel",
+      "order": 3,
+      "thumbnailUrl": "https://static.apero.vn/content/uploads/travel_76124bd781.png",
+      "topicCount": 5,
+      "progressPercent": 0
+    },
+    {
+      "id": "ebcf361c-0830-5a12-a2d3-f97aa861b676",
+      "slug": "context.004",
+      "name": "Hobby",
+      "order": 4,
+      "thumbnailUrl": "https://static.apero.vn/content/uploads/hobby_2597070dbb.png",
+      "topicCount": 5,
+      "progressPercent": 0
+    },
+    {
+      "id": "44e1fffe-9491-5e63-8ea8-43058bd4579c",
+      "slug": "context.005",
+      "name": "Health",
+      "order": 5,
+      "thumbnailUrl": "https://static.apero.vn/content/uploads/health_0aac02e909.png",
+      "topicCount": 5,
+      "progressPercent": 0
+    },
+    {
+      "id": "2ab0d485-843d-5bbc-a363-951bddc1ba7a",
+      "slug": "context.006",
+      "name": "Finance",
+      "order": 6,
+      "thumbnailUrl": "https://static.apero.vn/content/uploads/finance_f122044005.png",
+      "topicCount": 5,
+      "progressPercent": 0
+    },
+    {
+      "id": "eef5b462-168f-5ea7-9fd2-48cd204afe4e",
+      "slug": "context.007",
+      "name": "Learning",
+      "order": 7,
+      "thumbnailUrl": "https://static.apero.vn/content/uploads/learning_1bdee62939.png",
+      "topicCount": 5,
+      "progressPercent": 0
+    },
+    {
+      "id": "991075ef-e725-50d2-a3e2-46140d0f5ec1",
+      "slug": "context.008",
+      "name": "Social Media",
+      "order": 8,
+      "thumbnailUrl": "https://static.apero.vn/content/uploads/social_media_ec5d0abea2.png",
+      "topicCount": 5,
+      "progressPercent": 0
+    }
+  ],
+  "timestamp": "25/05/2026 18:05:05",
+  "path": "/api/v1/explore/contexts"
+}
+```
+
+**Errors:**
+- `400` nếu user chưa cài `targetLanguageId`
+
+---
+
+### 11.2 List Topics & Scenarios
+
+`GET /v1/explore/contexts/:contextId/topics`
+
+**Auth:** Required
+
+**Query params:**
+
+| Param | Type | Required | Description |
+|-------|------|----------|-------------|
+| `level` | `A1\|A2\|B1\|B2\|C1\|C2` | No | Filter `availableLessons` chỉ hiện level đó. Invalid value → 400 |
+
+**Response:**
+```json
+{
+  "data": [
+    {
+      "id": "uuid",
+      "slug": "hr_recruitment",
+      "name": "HR & Recruitment",
+      "order": 1,
+      "progressPercent": 33,
+      "scenarios": [
+        {
+          "id": "uuid",
+          "title": "Tech HR phone screen",
+          "description": "...",
+          "backgroundImg": "https://...",
+          "completedCount": 2,
+          "totalCount": 6,
+          "progressPercent": 33,
+          "state": "resume",
+          "availableLessons": [
+            { "lessonId": "uuid", "cefr": "A1", "cefrOrder": 1, "done": true,  "recommended": false },
+            { "lessonId": "uuid", "cefr": "A2", "cefrOrder": 2, "done": true,  "recommended": false },
+            { "lessonId": "uuid", "cefr": "B1", "cefrOrder": 3, "done": false, "recommended": true  },
+            { "lessonId": "uuid", "cefr": "B2", "cefrOrder": 4, "done": false, "recommended": false },
+            { "lessonId": "uuid", "cefr": "C1", "cefrOrder": 5, "done": false, "recommended": false },
+            { "lessonId": "uuid", "cefr": "C2", "cefrOrder": 6, "done": false, "recommended": false }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+**`state` values:**
+
+| Value | Condition | Ý nghĩa |
+|-------|-----------|---------|
+| `start` | `completedCount == 0` | Chưa học bài nào |
+| `resume` | `0 < completedCount < totalCount` | Đang học dở |
+| `start_over` | `completedCount == totalCount` | Đã hoàn thành tất cả |
+
+> `done: true` không block replay — user vẫn có thể chọn lại bất kỳ level.
+
+---
+
+### 11.3 Start Explore Session
+
+Reuse endpoint `POST /v1/conversations` với thêm `source: "EXPLORE"`:
+
+```json
+{
+  "lessonId": "fc83bce4-ea54-5cb9-abbe-10970619aad5",
+  "source": "EXPLORE"
+}
+```
+
+Sau đó stream Talk → Quiz → Score **y hệt LP** (xem Section 5.4–5.8).
+
+> **Khác LP:** Score trả về bình thường nhưng **không lưu vào DB**.  
+> `ExploreCompletion` ghi tự động khi `POST /session/:conversationId/score` thành công.  
+> Client **không cần** gọi thêm API completion riêng.
+
+---
+
+### 11.4 Reset Scenario Progress
+
+`POST /v1/explore/scenarios/:scenarioId/reset`
+
+**Auth:** Required
+
+**Response:** `{ "data": { "success": true } }`
+
+**Errors:**
+- `404` — `scenarioId` không tồn tại
+- `400` — đang có session chưa hoàn thành thuộc scenario này
+
+---

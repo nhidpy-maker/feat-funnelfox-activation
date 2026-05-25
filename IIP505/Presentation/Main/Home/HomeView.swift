@@ -87,12 +87,14 @@ struct HomeView: View {
                 )
                 .background(.ultraThinMaterial)
                 
-                PersonalTargetCardView(
-                    target: viewModel.personalTarget,
-                    targetLessons: 3,
-                    completedLessons: 2
-                )
-                .padding(.horizontal, 24)
+                if let target = viewModel.weeklyTarget {
+                    PersonalTargetCardView(
+                        target: target.goal,
+                        targetLessons: target.targetPerWeek,
+                        completedLessons: target.completedThisWeek
+                    )
+                    .padding(.horizontal, 24)
+                }
             }
         }
         .background(

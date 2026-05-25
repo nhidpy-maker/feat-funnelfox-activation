@@ -185,13 +185,13 @@ public actor TokenStore {
 }
 @_hasMissingDesignatedInitializers public actor UploadService {
   #if compiler(>=5.3) && $NonescapableTypes
-  public func presignedURL(fileName: Swift.String, contentType: Swift.String, size: Swift.Int? = nil) async throws -> AperoServiceKitSwift.PresignedURLResponse
+  public func presignedURL(fileName: Swift.String, contentType: Swift.String, expiresIn: Swift.Int? = nil) async throws -> AperoServiceKitSwift.PresignedURLResponse
   #endif
   #if compiler(>=5.3) && $NonescapableTypes
-  public func uploadAudio(data: Foundation.Data, fileName: Swift.String, contentType: Swift.String, onProgress: (@Sendable (Swift.Double) -> Swift.Void)? = nil) async throws -> Swift.String
+  public func uploadAudio(data: Foundation.Data, fileName: Swift.String, contentType: Swift.String, expiresIn: Swift.Int? = nil, onProgress: (@Sendable (Swift.Double) -> Swift.Void)? = nil) async throws -> Swift.String
   #endif
   #if compiler(>=5.3) && $NonescapableTypes
-  public func uploadFile(fileURL: Foundation.URL, contentType: Swift.String, onProgress: (@Sendable (Swift.Double) -> Swift.Void)? = nil) async throws -> Swift.String
+  public func uploadFile(fileURL: Foundation.URL, contentType: Swift.String, expiresIn: Swift.Int? = nil, onProgress: (@Sendable (Swift.Double) -> Swift.Void)? = nil) async throws -> Swift.String
   #endif
   @objc deinit
   @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
@@ -935,9 +935,8 @@ public struct LessonTurnPayload : Swift.Codable, Swift.Sendable, Swift.Equatable
 }
 public struct PresignedURLResponse : Swift.Codable, Swift.Sendable, Swift.Equatable {
   public let url: Foundation.URL
-  public let key: Swift.String
-  public let expiresIn: Swift.Int
-  public init(url: Foundation.URL, key: Swift.String, expiresIn: Swift.Int)
+  public let path: Swift.String
+  public init(url: Foundation.URL, path: Swift.String)
   public static func == (a: AperoServiceKitSwift.PresignedURLResponse, b: AperoServiceKitSwift.PresignedURLResponse) -> Swift.Bool
   public func encode(to encoder: any Swift.Encoder) throws
   public init(from decoder: any Swift.Decoder) throws

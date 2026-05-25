@@ -57,3 +57,7 @@ API_IIP505/*.yaml
 
 # Claude Code
 .claude/
+
+# Local API specs & docs (không commit)
+API_IIP505/
+doc/

@@ -11,6 +11,19 @@
 		04C404AE2FB8CD6E00FEA210 /* FactoryKit in Frameworks */ = {isa = PBXBuildFile; productRef = 04C404AD2FB8CD6E00FEA210 /* FactoryKit */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		CCD1CA342FC437DD00D56D32 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		28A0ACD42FC4341300168628 /* AperoServiceKitSwift.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = AperoServiceKitSwift.xcframework; sourceTree = "<group>"; };
 		CCF9AC912FAAE1D600BF265A /* IIP505.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = IIP505.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -26,11 +39,25 @@
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
+/* Begin PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet section */
+		CCD1CA352FC437DD00D56D32 /* Exceptions for "IIP505" folder in "Embed Frameworks" phase from "IIP505" target */ = {
+			isa = PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet;
+			attributesByRelativePath = {
+				Frameworks/AperoServiceKitSwift.xcframework = (CodeSignOnCopy, RemoveHeadersOnCopy, );
+			};
+			buildPhase = CCD1CA342FC437DD00D56D32 /* Embed Frameworks */;
+			membershipExceptions = (
+				Frameworks/AperoServiceKitSwift.xcframework,
+			);
+		};
+/* End PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		CCF9AC932FAAE1D600BF265A /* IIP505 */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				D00DD00DD00DD00DD00DD00D /* Exceptions for "IIP505" folder in "IIP505" target */,
+				CCD1CA352FC437DD00D56D32 /* Exceptions for "IIP505" folder in "Embed Frameworks" phase from "IIP505" target */,
 			);
 			path = IIP505;
 			sourceTree = "<group>";
@@ -85,6 +112,7 @@
 				CCF9AC8D2FAAE1D600BF265A /* Sources */,
 				CCF9AC8E2FAAE1D600BF265A /* Frameworks */,
 				CCF9AC8F2FAAE1D600BF265A /* Resources */,
+				CCD1CA342FC437DD00D56D32 /* Embed Frameworks */,
 			);
 			buildRules = (
 			);

@@ -60,7 +60,7 @@ import Foundation
 /// let score = try await client.learning.scoreLesson(conversationId: conv.id)
 ///
 /// // 8. Upload audio (presigned URL)
-/// let key = try await client.upload.uploadAudio(
+/// let path = try await client.upload.uploadAudio(
 ///     data: audioData, fileName: "rec.mp3", contentType: "audio/mpeg"
 /// )
 /// ```

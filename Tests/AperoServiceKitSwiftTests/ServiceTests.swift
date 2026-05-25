@@ -199,19 +199,18 @@ final class ServiceTests: XCTestCase {
         MockURLProtocol.responder = { req in
             capturedURL = req.url
             let body = #"""
-            {"statusCode":200,"data":{"url":"https://s3.amazonaws.com/bucket/x?sig=1","key":"uploads/x.mp3","expiresIn":3600}}
+            {"statusCode":201,"data":{"url":"https://cdn-dev-static-aperovn.s3.ap-southeast-1.amazonaws.com/iip505/20260525/abc/x.mp3?sig=1","path":"iip505/20260525/abc/x.mp3"}}
             """#
-            let resp = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            let resp = HTTPURLResponse(url: req.url!, statusCode: 201, httpVersion: nil, headerFields: nil)!
             return (resp, Data(body.utf8))
         }
         let upload = UploadService(http: makeHTTP())
-        let resp = try await upload.presignedURL(fileName: "x.mp3", contentType: "audio/mpeg", size: 100)
-        XCTAssertEqual(resp.key, "uploads/x.mp3")
-        XCTAssertEqual(resp.expiresIn, 3600)
+        let resp = try await upload.presignedURL(fileName: "x.mp3", contentType: "audio/mpeg", expiresIn: 3600)
+        XCTAssertEqual(resp.path, "iip505/20260525/abc/x.mp3")
         let q = capturedURL?.query ?? ""
         XCTAssertTrue(q.contains("fileName=x.mp3"))
         XCTAssertTrue(q.contains("contentType=audio"))
-        XCTAssertTrue(q.contains("size=100"))
+        XCTAssertTrue(q.contains("expiresIn=3600"))
     }
 
     // MARK: - AuthService: me + logout
@@ -575,10 +574,10 @@ final class ServiceTests: XCTestCase {
 
     // MARK: - UploadService: uploadAudio + uploadFile
 
-    func testUploadAudioReturnsKey() async throws {
-        let presignedURL = URL(string: "https://s3.amazonaws.com/bucket/upload.mp3?sig=abc")!
+    func testUploadAudioReturnsPath() async throws {
+        let presignedURL = URL(string: "https://cdn-dev-static-aperovn.s3.ap-southeast-1.amazonaws.com/iip505/20260525/abc/audio.mp3?sig=abc")!
         var putCapturedContentType: String?
-        var putCapturedBody: Data?
+        var putCapturedURL: URL?
         var requestCount = 0
 
         MockURLProtocol.responder = { req in
@@ -586,13 +585,13 @@ final class ServiceTests: XCTestCase {
             if requestCount == 1 {
                 XCTAssertEqual(req.url?.path, "/v1/upload/presigned-url")
                 let body = #"""
-                {"statusCode":200,"data":{"url":"\#(presignedURL.absoluteString)","key":"uploads/audio.mp3","expiresIn":3600}}
+                {"statusCode":201,"data":{"url":"\#(presignedURL.absoluteString)","path":"iip505/20260525/abc/audio.mp3"}}
                 """#
-                let resp = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+                let resp = HTTPURLResponse(url: req.url!, statusCode: 201, httpVersion: nil, headerFields: nil)!
                 return (resp, Data(body.utf8))
             } else {
                 putCapturedContentType = req.value(forHTTPHeaderField: "Content-Type")
-                putCapturedBody = req.httpBody
+                putCapturedURL = req.url
                 let resp = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
                 return (resp, nil)
             }
@@ -600,19 +599,19 @@ final class ServiceTests: XCTestCase {
 
         let audioData = Data([0x01, 0x02, 0x03, 0x04])
         let upload = UploadService(http: makeHTTP())
-        let key = try await upload.uploadAudio(
+        let path = try await upload.uploadAudio(
             data: audioData,
             fileName: "audio.mp3",
             contentType: "audio/mpeg"
         )
-        XCTAssertEqual(key, "uploads/audio.mp3")
+        XCTAssertEqual(path, "iip505/20260525/abc/audio.mp3")
         XCTAssertEqual(requestCount, 2)
         XCTAssertEqual(putCapturedContentType, "audio/mpeg")
-        XCTAssertEqual(putCapturedBody, audioData)
+        XCTAssertEqual(putCapturedURL, presignedURL)
     }
 
     func testUploadFileReadsFromDisk() async throws {
-        let presignedURL = URL(string: "https://s3.amazonaws.com/bucket/file.pdf?sig=xyz")!
+        let presignedURL = URL(string: "https://cdn-dev-static-aperovn.s3.ap-southeast-1.amazonaws.com/iip505/20260525/abc/doc.pdf?sig=xyz")!
         var requestCount = 0
 
         MockURLProtocol.responder = { req in
@@ -620,9 +619,9 @@ final class ServiceTests: XCTestCase {
             if requestCount == 1 {
                 XCTAssertEqual(req.url?.path, "/v1/upload/presigned-url")
                 let body = #"""
-                {"statusCode":200,"data":{"url":"\#(presignedURL.absoluteString)","key":"uploads/doc.pdf","expiresIn":3600}}
+                {"statusCode":201,"data":{"url":"\#(presignedURL.absoluteString)","path":"iip505/20260525/abc/doc.pdf"}}
                 """#
-                let resp = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+                let resp = HTTPURLResponse(url: req.url!, statusCode: 201, httpVersion: nil, headerFields: nil)!
                 return (resp, Data(body.utf8))
             } else {
                 let resp = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
@@ -636,8 +635,8 @@ final class ServiceTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: tempFile) }
 
         let upload = UploadService(http: makeHTTP())
-        let key = try await upload.uploadFile(fileURL: tempFile, contentType: "application/pdf")
-        XCTAssertEqual(key, "uploads/doc.pdf")
+        let path = try await upload.uploadFile(fileURL: tempFile, contentType: "application/pdf")
+        XCTAssertEqual(path, "iip505/20260525/abc/doc.pdf")
         XCTAssertEqual(requestCount, 2)
     }
 

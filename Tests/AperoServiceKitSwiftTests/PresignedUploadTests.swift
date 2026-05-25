@@ -63,9 +63,9 @@ final class PresignedUploadTests: XCTestCase {
                 // Step 1: GET presigned URL
                 presignedRequestURL = req.url
                 let body = #"""
-                {"statusCode":200,"data":{"url":"https://s3.amazonaws.com/bucket/x.mp3?sig=1","key":"uploads/x.mp3","expiresIn":3600}}
+                {"statusCode":201,"data":{"url":"https://cdn-dev-static-aperovn.s3.ap-southeast-1.amazonaws.com/iip505/20260525/abc/x.mp3?sig=1","path":"iip505/20260525/abc/x.mp3"}}
                 """#
-                let resp = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+                let resp = HTTPURLResponse(url: req.url!, statusCode: 201, httpVersion: nil, headerFields: nil)!
                 return (resp, Data(body.utf8))
             } else {
                 // Step 2: PUT S3
@@ -82,14 +82,14 @@ final class PresignedUploadTests: XCTestCase {
         )
         let http = HTTPClient(config: config)
         let upload = UploadService(http: http)
-        let key = try await upload.uploadAudio(
+        let path = try await upload.uploadAudio(
             data: Data("audio".utf8),
             fileName: "x.mp3",
             contentType: "audio/mpeg"
         )
-        XCTAssertEqual(key, "uploads/x.mp3")
+        XCTAssertEqual(path, "iip505/20260525/abc/x.mp3")
         XCTAssertEqual(stepCounter, 2)
         XCTAssertEqual(presignedRequestURL?.host, "api.example.com")
-        XCTAssertEqual(s3RequestURL?.host, "s3.amazonaws.com")
+        XCTAssertEqual(s3RequestURL?.host, "cdn-dev-static-aperovn.s3.ap-southeast-1.amazonaws.com")
     }
 }

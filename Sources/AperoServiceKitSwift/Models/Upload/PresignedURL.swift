@@ -4,14 +4,11 @@ import Foundation
 public struct PresignedURLResponse: Codable, Sendable, Equatable {
     /// URL S3 đã ký — caller `PUT` raw binary lên URL này.
     public let url: URL
-    /// Key tương ứng trên S3 — dùng làm `audioUrl` khi gửi session turn.
-    public let key: String
-    /// Số giây URL còn hiệu lực.
-    public let expiresIn: Int
+    /// Đường dẫn (S3 key) tương ứng — dùng làm `audioUrl` khi gửi session turn.
+    public let path: String
 
-    public init(url: URL, key: String, expiresIn: Int) {
+    public init(url: URL, path: String) {
         self.url = url
-        self.key = key
-        self.expiresIn = expiresIn
+        self.path = path
     }
 }

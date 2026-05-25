@@ -254,12 +254,11 @@ final class DTOTests: XCTestCase {
 
     func testPresignedURLDecoding() throws {
         let json = #"""
-        {"url":"https://s3.amazonaws.com/bucket/file?X-Amz-Signature=abc","key":"uploads/audio.mp3","expiresIn":3600}
+        {"url":"https://cdn-dev-static-aperovn.s3.ap-southeast-1.amazonaws.com/iip505/20260525/abc/file.jpg?X-Amz-Signature=abc","path":"iip505/20260525/abc/file.jpg"}
         """#
         let resp = try JSONDecoder().decode(PresignedURLResponse.self, from: Data(json.utf8))
-        XCTAssertEqual(resp.key, "uploads/audio.mp3")
-        XCTAssertEqual(resp.expiresIn, 3600)
-        XCTAssertEqual(resp.url.host, "s3.amazonaws.com")
+        XCTAssertEqual(resp.path, "iip505/20260525/abc/file.jpg")
+        XCTAssertEqual(resp.url.host, "cdn-dev-static-aperovn.s3.ap-southeast-1.amazonaws.com")
     }
 
     // MARK: - Dashboard (API v2 endpoint mới)

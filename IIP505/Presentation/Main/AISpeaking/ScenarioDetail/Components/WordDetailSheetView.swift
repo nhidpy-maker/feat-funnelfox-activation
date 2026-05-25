@@ -5,65 +5,49 @@ struct WordDetailSheetView: View {
     let onSpeakerTap: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            dragIndicator
-
+        VStack(alignment: .leading, spacing: 12) {
             wordHeader
                 .padding(.top, 8)
-                .padding(.horizontal, 20)
-
-            if let wordType = word.wordType {
-                Text(wordType)
-                    .font(AppFont.custom(size: 14, weight: .regular, relativeTo: .body))
-                    .foregroundStyle(AppColor.textSecondary)
-                    .padding(.top, 4)
-                    .padding(.horizontal, 20)
-            }
 
             if let definition = word.definition {
                 Text(definition)
-                    .font(AppFont.custom(size: 15, weight: .medium, relativeTo: .body))
-                    .foregroundStyle(AppColor.Brand.primary)
-                    .padding(.top, 12)
-                    .padding(.horizontal, 20)
+                    .font(AppFont.custom(size: 16, weight: .medium, relativeTo: .body))
+                    .foregroundStyle(Color(hex: "0A0A0A"))
             }
 
             if let definitionNative = word.definitionNative {
                 Text(definitionNative)
-                    .font(AppFont.custom(size: 14, weight: .regular, relativeTo: .body))
-                    .foregroundStyle(AppColor.textSecondary)
-                    .padding(.top, 4)
-                    .padding(.horizontal, 20)
+                    .font(AppFont.custom(size: 16, weight: .medium, relativeTo: .body))
+                    .foregroundStyle(Color(hex: "148BE1"))
             }
 
-            Spacer().frame(height: 32)
+            Spacer().frame(height: 8)
         }
-    }
-
-    private var dragIndicator: some View {
-        HStack {
-            Spacer()
-            Capsule()
-                .fill(Color.gray.opacity(0.4))
-                .frame(width: 40, height: 4)
-            Spacer()
-        }
-        .padding(.top, 12)
+        .padding(.horizontal, 20)
     }
 
     private var wordHeader: some View {
         HStack(alignment: .center) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(word.display.capitalized)
-                    .font(AppFont.custom(size: 24, weight: .bold, relativeTo: .title))
-                    .foregroundStyle(AppColor.textPrimary)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(word.display.capitalized)
+                        .font(AppFont.custom(size: 22, weight: .bold, relativeTo: .title))
+                        .foregroundStyle(Color(hex: "0A0A0A"))
 
-                if let phonetic = word.phonetic {
-                    Text(phonetic)
-                        .font(AppFont.custom(size: 16, weight: .regular, relativeTo: .body))
-                        .foregroundStyle(AppColor.textSecondary)
+                    if let phonetic = word.phonetic {
+                        Text(phonetic)
+                            .font(AppFont.custom(size: 14, weight: .medium, relativeTo: .body))
+                            .foregroundStyle(Color(hex: "6A7078"))
+                    }
+                }
+                
+                if let wordType = word.wordType {
+                    Text(wordType)
+                        .font(AppFont.custom(size: 14, weight: .medium, relativeTo: .body))
+                        .foregroundStyle(Color(hex: "6A7078"))
                 }
             }
+            
 
             Spacer()
 

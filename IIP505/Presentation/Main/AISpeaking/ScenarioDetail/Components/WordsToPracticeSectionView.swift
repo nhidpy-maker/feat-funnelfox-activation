@@ -3,6 +3,7 @@ import SwiftUI
 struct WordsToPracticeSectionView: View {
     let words: [LessonVocabulary]
     var onWordTap: ((LessonVocabulary) -> Void)?
+    var onSpeakerTap: ((LessonVocabulary) -> Void)?
 
     private let rows = [
         GridItem(.flexible(), spacing: 8),
@@ -19,9 +20,12 @@ struct WordsToPracticeSectionView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHGrid(rows: rows, spacing: 8) {
                         ForEach(words) { word in
-                            WordChipView(word: word, speakerClick: {})
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .onTapGesture { onWordTap?(word) }
+                            WordChipView(
+                                word: word,
+                                speakerClick: { onSpeakerTap?(word) },
+                                onContentTap: { onWordTap?(word) }
+                            )
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
                 }

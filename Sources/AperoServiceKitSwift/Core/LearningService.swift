@@ -272,16 +272,16 @@ public final class LearningService: @unchecked Sendable {
         return try await http.sendUnwrapped(endpoint, decode: QuizEvalResponse.self)
     }
 
-    /// `POST /learning/session/:convId/score` (HTTP 201) — finalize lesson; unlock lesson kế.
+    /// `POST /v1/session/:convId/score` (HTTP 201, API v2 — section 5.8).
+    ///
+    /// Hoạt động cho **cả LP và Explore** session — backend tự phân biệt qua `conversationId`.
+    /// Finalize lesson, unlock lesson kế (LP) hoặc upsert progress (Explore).
     public func scoreLesson(conversationId: String) async throws -> LessonScore {
         let endpoint = Endpoint(
             path: "learning/session/\(conversationId)/score",
             method: .post
         )
-        let wrapped: ScoreLessonResponse = try await http.sendUnwrapped(
-            endpoint, decode: ScoreLessonResponse.self
-        )
-        return wrapped.lessonScore
+        return try await http.sendUnwrapped(endpoint, decode: LessonScore.self)
     }
 
     // MARK: - Internal wrappers
@@ -292,10 +292,5 @@ public final class LearningService: @unchecked Sendable {
         } catch {
             throw ApeError.encodingFailed(underlying: error)
         }
-    }
-
-    /// Server bao `data` ngoài `lessonScore` (API v2 — đổi tên từ `lesson_score` v1).
-    private struct ScoreLessonResponse: Decodable {
-        let lessonScore: LessonScore
     }
 }

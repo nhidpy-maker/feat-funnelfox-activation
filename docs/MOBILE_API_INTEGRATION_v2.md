@@ -26,6 +26,7 @@
     - [5.2 List Lessons](#52-list-lessons)
     - [5.3 Lesson Detail](#53-lesson-detail)
     - [5.4 Session (SSE Streaming)](#54-session-sse-streaming)
+      - [Create Conversation](#create-conversation)
     - [5.5 Quiz List (for conversation)](#55-quiz-list-for-conversation)
     - [5.6 Quiz Detail](#56-quiz-detail)
     - [5.7 Quiz Evaluation](#57-quiz-evaluation)
@@ -34,9 +35,14 @@
     - [5.11 Current Lesson](#511-current-lesson)
     - [5.12 Dashboard](#512-dashboard)
     - [5.13 Lesson Score History](#513-lesson-score-history)
+    - [5.14 List Messages](#514-list-messages)
   - [6. Upload (Presigned URL)](#6-upload-presigned-url)
   - [7. SSE Event Reference](#7-sse-event-reference)
+    - [Full field matrix](#full-field-matrix)
   - [8. Enum Reference](#8-enum-reference)
+    - [`LessonStatus`](#lessonstatus)
+    - [`QuizType`](#quiztype)
+    - [`LearningStatus`](#learningstatus)
   - [9. API Signature](#9-api-signature)
     - [9.1 Overview](#91-overview)
     - [9.2 How It Works](#92-how-it-works)
@@ -100,29 +106,29 @@
 
 ## 3. Error Codes Reference
 
-| errorCode | HTTP | Meaning                                         | Recommended Mobile Action                        |
-| --------- | ---- | ----------------------------------------------- | ------------------------------------------------ |
-| `ERR01`   | 400  | Signature payload format invalid                | Re-generate signature — check `@@@` separator    |
-| `ERR02`   | 400  | API key inside signature is invalid             | Verify the apiKey used to build the payload      |
-| `ERR03`   | 400  | Timestamp in signature ≠ `x-api-timestamp`     | Ensure both values come from the same `Date.now()` call |
-| `ERR04`   | 400  | Timestamp is not a valid number                 | Send Unix ms (integer), not ISO string           |
-| `ERR05`   | 400  | Signature expired (> 5 min old)                 | Use `Date.now()` at request time — do not cache  |
-| `ERR06`   | 400  | Signature could not be decrypted                | Verify you are using the correct RSA public key  |
-| `ERR07`   | 503  | API key verification service unreachable        | Retry with exponential backoff                   |
+| errorCode | HTTP | Meaning                                         | Recommended Mobile Action                                                 |
+| --------- | ---- | ----------------------------------------------- | ------------------------------------------------------------------------- |
+| `ERR01`   | 400  | Signature payload format invalid                | Re-generate signature — check `@@@` separator                             |
+| `ERR02`   | 400  | API key inside signature is invalid             | Verify the apiKey used to build the payload                               |
+| `ERR03`   | 400  | Timestamp in signature ≠ `x-api-timestamp`      | Ensure both values come from the same `Date.now()` call                   |
+| `ERR04`   | 400  | Timestamp is not a valid number                 | Send Unix ms (integer), not ISO string                                    |
+| `ERR05`   | 400  | Signature expired (> 5 min old)                 | Use `Date.now()` at request time — do not cache                           |
+| `ERR06`   | 400  | Signature could not be decrypted                | Verify you are using the correct RSA public key                           |
+| `ERR07`   | 503  | API key verification service unreachable        | Retry with exponential backoff                                            |
 | `ERR08`   | 400  | Required signature header missing               | Include all three: `x-api-signature`, `x-api-timestamp`, `x-api-bundleid` |
-| `ERR09`   | 400  | Missing `timestamp` or `signature` param        | Both headers must be non-empty                   |
-| `ERR15`   | 401  | Unauthorized — missing or malformed token       | Clear tokens, redirect to login                  |
-| `ERR108`  | 401  | Access token expired                            | Call `POST /auth/refresh`, retry once            |
-| `ERR109`  | 401  | Token invalid (signature bad, version mismatch) | Clear tokens, redirect to login                  |
-| `ERR16`   | 400  | Validation failure — bad input fields           | Show field-level error to user                   |
-| `ERR100`  | 400  | Bad request (generic)                           | Check request body                               |
-| `ERR24`   | 404  | Resource not found                              | Show "not found" screen                          |
-| `ERR111`  | 409  | Resource already exists                         | Show conflict message                            |
-| `ERR107`  | 403  | Forbidden — e.g. lesson is LOCKED               | Show "locked" state                              |
-| `ERR17`   | 408  | Request timeout                                 | Retry with exponential backoff                   |
-| `ERR18`   | 429  | Rate limit exceeded                             | Retry after delay (respect `Retry-After` header) |
-| `ERR19`   | 500  | Internal server error                           | Show generic error, report via `correlationId`   |
-| `ERR20`   | 404  | Route not found                                 | Check URL / API version                          |
+| `ERR09`   | 400  | Missing `timestamp` or `signature` param        | Both headers must be non-empty                                            |
+| `ERR15`   | 401  | Unauthorized — missing or malformed token       | Clear tokens, redirect to login                                           |
+| `ERR108`  | 401  | Access token expired                            | Call `POST /auth/refresh`, retry once                                     |
+| `ERR109`  | 401  | Token invalid (signature bad, version mismatch) | Clear tokens, redirect to login                                           |
+| `ERR16`   | 400  | Validation failure — bad input fields           | Show field-level error to user                                            |
+| `ERR100`  | 400  | Bad request (generic)                           | Check request body                                                        |
+| `ERR24`   | 404  | Resource not found                              | Show "not found" screen                                                   |
+| `ERR111`  | 409  | Resource already exists                         | Show conflict message                                                     |
+| `ERR107`  | 403  | Forbidden — e.g. lesson is LOCKED               | Show "locked" state                                                       |
+| `ERR17`   | 408  | Request timeout                                 | Retry with exponential backoff                                            |
+| `ERR18`   | 429  | Rate limit exceeded                             | Retry after delay (respect `Retry-After` header)                          |
+| `ERR19`   | 500  | Internal server error                           | Show generic error, report via `correlationId`                            |
+| `ERR20`   | 404  | Route not found                                 | Check URL / API version                                                   |
 
 ---
 
@@ -307,22 +313,22 @@ Authorization: Bearer <accessToken>
 }
 ```
 
-| Field                 | Type        | Required | Notes                                                                                  |
-| --------------------- | ----------- | -------- | -------------------------------------------------------------------------------------- |
-| `user_name`           | string      | No       | Injected into AI summary, mascot name, and conversation persona                        |
-| `age`                 | int 13–99   | No       | Adjusts AI tone and topic selection                                                    |
+| Field                 | Type        | Required | Notes                                                                                   |
+| --------------------- | ----------- | -------- | --------------------------------------------------------------------------------------- |
+| `user_name`           | string      | No       | Injected into AI summary, mascot name, and conversation persona                         |
+| `age`                 | int 13–99   | No       | Adjusts AI tone and topic selection                                                     |
 | `targetLanguage`      | string      | **Yes**  | Target language ISO code (`"en"`, `"ja"`, `"ko"`, `"zh"`) — must match a known language |
-| `current_cefr`        | enum        | **Yes**  | `A0` `A1` `A2` `B1` `B2` `C1` `C2` — floor for lesson pool filter                     |
-| `target_cefr`         | enum        | No       | `A0`–`C2` — ceiling for lesson pool filter and LLM context                             |
-| `specific_target`     | string ≤200 | No       | Free-text goal; used by LLM for lesson scoring and dimension priority                  |
-| `topics`              | string[]    | No       | Topics user picks during onboarding                                                    |
-| `deadline_weeks`      | int         | No       | Backend computes baseline pace and feasibility                                         |
-| `study_days_per_week` | int 3–7     | No       | User selection; LLM suggests if omitted                                                |
-| `lessons_per_week`    | int 3–21    | No       | **Source of truth** for pace (replaces per-day). UI derives "~X lessons/day" from this |
-| `persona`             | string      | No       | AI mascot personality tone                                                             |
-| `accent`              | string      | No       | Target accent for TTS and correction                                                   |
-| `feedback_style`      | string      | No       | AI feedback tone (e.g. `"encouraging"`, `"strict"`)                                    |
-| `l1_language`         | string      | **Yes**  | Native language code (e.g. `"vi"`)                                                     |
+| `current_cefr`        | enum        | **Yes**  | `A0` `A1` `A2` `B1` `B2` `C1` `C2` — floor for lesson pool filter                       |
+| `target_cefr`         | enum        | No       | `A0`–`C2` — ceiling for lesson pool filter and LLM context                              |
+| `specific_target`     | string ≤200 | No       | Free-text goal; used by LLM for lesson scoring and dimension priority                   |
+| `topics`              | string[]    | No       | Topics user picks during onboarding                                                     |
+| `deadline_weeks`      | int         | No       | Backend computes baseline pace and feasibility                                          |
+| `study_days_per_week` | int 3–7     | No       | User selection; LLM suggests if omitted                                                 |
+| `lessons_per_week`    | int 3–21    | No       | **Source of truth** for pace (replaces per-day). UI derives "~X lessons/day" from this  |
+| `persona`             | string      | No       | AI mascot personality tone                                                              |
+| `accent`              | string      | No       | Target accent for TTS and correction                                                    |
+| `feedback_style`      | string      | No       | AI feedback tone (e.g. `"encouraging"`, `"strict"`)                                     |
+| `l1_language`         | string      | **Yes**  | Native language code (e.g. `"vi"`)                                                      |
 
 **Success — HTTP 200**
 
@@ -386,10 +392,26 @@ Returns the full learning path generated by the AI engine:
       }
     ],
     "checkpoints": [
-      { "atLesson": 1, "type": "phase_start", "message": "Workplace English kicks off" },
-      { "atLesson": 5, "type": "level_up", "message": "Email basics — stepping up" },
-      { "atLesson": 12, "type": "level_up", "message": "Meeting-room language preview" },
-      { "atLesson": 15, "type": "midpoint", "message": "Halfway mark — growing fast" }
+      {
+        "atLesson": 1,
+        "type": "phase_start",
+        "message": "Workplace English kicks off"
+      },
+      {
+        "atLesson": 5,
+        "type": "level_up",
+        "message": "Email basics — stepping up"
+      },
+      {
+        "atLesson": 12,
+        "type": "level_up",
+        "message": "Meeting-room language preview"
+      },
+      {
+        "atLesson": 15,
+        "type": "midpoint",
+        "message": "Halfway mark — growing fast"
+      }
     ],
     "first3Details": [
       {
@@ -405,19 +427,79 @@ Returns the full learning path generated by the AI engine:
         "topicName": "HR & Recruitment",
         "introLesson": "Hi Minh! To reach your goal of interviewing for a Google SWE position in English, let's kick off with your first lesson today. You smooth out your shirt and take a deep breath as you step into the bright, quiet lobby of the local company. The receptionist smiles and points you toward the glass meeting room where the HR manager is waiting.",
         "missions": [
-          { "missionRef": "mission.003", "title": "Describe your experience or background related to HR & Recruitment.", "intro": null, "order": 1 },
-          { "missionRef": "mission.723", "title": "Explain one key idea about the HR phone screen situation.", "intro": null, "order": 2 },
-          { "missionRef": "mission.1442", "title": "Ask a follow-up question to continue the conversation.", "intro": null, "order": 3 }
+          {
+            "missionRef": "mission.003",
+            "title": "Describe your experience or background related to HR & Recruitment.",
+            "intro": null,
+            "order": 1
+          },
+          {
+            "missionRef": "mission.723",
+            "title": "Explain one key idea about the HR phone screen situation.",
+            "intro": null,
+            "order": 2
+          },
+          {
+            "missionRef": "mission.1442",
+            "title": "Ask a follow-up question to continue the conversation.",
+            "intro": null,
+            "order": 3
+          }
         ],
         "vocabularies": [
-          { "vocabRef": "vocab.003", "vocabularyDisplay": "experience", "wordType": "noun", "definitionTarget": "knowledge gained from doing things", "phonetic": "/ɪkˈspɪəriəns/", "definitionNative": "kinh nghiệm", "audioUrl": "https://static.apero.vn/content/uploads/vocab_003.mp3" },
-          { "vocabRef": "vocab.004", "vocabularyDisplay": "requirement", "wordType": "noun", "definitionTarget": "something that is necessary", "phonetic": "/rɪˈkwaɪəmənt/", "definitionNative": "yêu cầu", "audioUrl": null },
-          { "vocabRef": "vocab.005", "vocabularyDisplay": "responsibility", "wordType": "noun", "definitionTarget": "a duty to deal with something", "phonetic": "/rɪˌspɒnsɪˈbɪlɪti/", "definitionNative": "trách nhiệm", "audioUrl": null }
+          {
+            "vocabRef": "vocab.003",
+            "vocabularyDisplay": "experience",
+            "wordType": "noun",
+            "definitionTarget": "knowledge gained from doing things",
+            "phonetic": "/ɪkˈspɪəriəns/",
+            "definitionNative": "kinh nghiệm",
+            "vocabAudioUrl": "https://cdn.example.com/audio/vocab_003.mp3"
+          },
+          {
+            "vocabRef": "vocab.004",
+            "vocabularyDisplay": "requirement",
+            "wordType": "noun",
+            "definitionTarget": "something that is necessary",
+            "phonetic": "/rɪˈkwaɪəmənt/",
+            "definitionNative": "yêu cầu",
+            "vocabAudioUrl": null
+          },
+          {
+            "vocabRef": "vocab.005",
+            "vocabularyDisplay": "responsibility",
+            "wordType": "noun",
+            "definitionTarget": "a duty to deal with something",
+            "phonetic": "/rɪˌspɒnsɪˈbɪlɪti/",
+            "definitionNative": "trách nhiệm",
+            "vocabAudioUrl": null
+          }
         ],
         "phrases": [
-          { "phraseRef": "phrase.003", "text": "I have some experience with HR & Recruitment and I am keen to learn more.", "meaningTarget": "Sharing relevant experience and showing enthusiasm.", "meaningNative": "Tôi có một số kinh nghiệm về Tuyển dụng nhân sự và rất muốn học hỏi thêm.", "context": null, "phraseAudio": "https://static.apero.vn/content/uploads/phrase_003_a1b2c3d4e5.mp3" },
-          { "phraseRef": "phrase.004", "text": "Could you explain that in a little more detail, please?", "meaningTarget": "A polite request for a more thorough explanation.", "meaningNative": "Bạn có thể giải thích chi tiết hơn được không?", "context": null, "phraseAudio": "https://static.apero.vn/content/uploads/phrase_004_f6g7h8i9j0.mp3" },
-          { "phraseRef": "phrase.005", "text": "I would be happy to help with that.", "meaningTarget": null, "meaningNative": "Tôi rất vui lòng giúp đỡ điều đó.", "context": null, "phraseAudio": "https://static.apero.vn/content/uploads/phrase_005_k1l2m3n4o5.mp3" }
+          {
+            "phraseRef": "phrase.002",
+            "text": "I would like to know more about HR & Recruitment.",
+            "meaningTarget": "A polite request for more information on a subject.",
+            "meaningNative": "Tôi muốn tìm hiểu thêm về Tuyển dụng nhân sự.",
+            "context": null,
+            "phraseAudio": "https://static.apero.vn/content/uploads/phrase_002_cc3b593a17.mp3"
+          },
+          {
+            "phraseRef": "phrase.722",
+            "text": "Could you help me with this, please?",
+            "meaningTarget": "A polite request for assistance.",
+            "meaningNative": "Bạn có thể giúp tôi với việc này được không?",
+            "context": null,
+            "phraseAudio": "https://static.apero.vn/content/uploads/phrase_722_480cbad9c9.mp3"
+          },
+          {
+            "phraseRef": "phrase.1441",
+            "text": "I understand. Thank you very much.",
+            "meaningTarget": "Confirming comprehension and expressing gratitude.",
+            "meaningNative": "Tôi hiểu. Cảm ơn bạn rất nhiều.",
+            "context": null,
+            "phraseAudio": "https://static.apero.vn/content/uploads/phrase_1441_3323f8de89.mp3"
+          }
         ]
       }
     ]
@@ -426,8 +508,9 @@ Returns the full learning path generated by the AI engine:
 ```
 
 > **Note on audio fields in `first3Details`**:
-> - `vocabularies[].audioUrl` — enriched from the database after OB API returns; `null` if no audio is stored for that vocab yet.
-> - `phrases[].audioUrl` — `null` in the onboarding response (OB API does not include phrase audio). Use `GET /learning/lessons/:id` to get phrases with their actual `audioUrl`.
+>
+> - `vocabularies[].vocabAudioUrl` — provided by the AI core OB API; `null` if the AI core has no audio for that vocab.
+> - `phrases[].phraseAudio` — provided by the AI core OB API with a direct HTTPS URL. Use it as-is to play phrase audio on the OB screen.
 
 Side effects:
 
@@ -459,10 +542,10 @@ GET /learning/lessons?page=1&limit=10
 Authorization: Bearer <accessToken>
 ```
 
-| Query param | Type | Default | Description |
-|-------------|------|---------|-------------|
-| `page` | int | `1` | Page number (1-based) |
-| `limit` | int | `10` | Items per page |
+| Query param | Type | Default | Description           |
+| ----------- | ---- | ------- | --------------------- |
+| `page`      | int  | `1`     | Page number (1-based) |
+| `limit`     | int  | `10`    | Items per page        |
 
 **Success — HTTP 200**
 
@@ -476,9 +559,27 @@ Authorization: Bearer <accessToken>
         "id": "fc83bce4-ea54-5cb9-abbe-10970619aad5",
         "lessonRef": "lesson.002",
         "missions": [
-          { "id": "mission.002", "title": "Introduce yourself briefly and mention your role.", "intro": "Introduce yourself and your job role.", "introAudioUrl": "https://static.apero.vn/ai-core-tts/20260520/57d24f58-fecb-4fb4-9bf4-62166e71e968/output/76f12e8a-d359-40a2-bff4-773e8477ce55/output/1779253057658_0.mp3", "order": 1 },
-          { "id": "mission.722", "title": "Ask one simple question about HR & Recruitment.", "intro": "Ask one simple question about HR.", "introAudioUrl": "https://static.apero.vn/ai-core-tts/20260520/57d24f58-fecb-4fb4-9bf4-62166e71e968/output/36d07cd1-2dda-47b9-9cc9-d1cfeeeebdfc/output/1779253061404_0.mp3", "order": 2 },
-          { "id": "mission.1441", "title": "Use a short phrase to express a preference or feeling.", "intro": "Say how you feel about the job.", "introAudioUrl": "https://static.apero.vn/ai-core-tts/20260520/57d24f58-fecb-4fb4-9bf4-62166e71e968/output/753519cc-18a8-44a2-aeac-489749a5e602/output/1779253059542_0.mp3", "order": 3 }
+          {
+            "id": "mission.002",
+            "title": "Introduce yourself briefly and mention your role.",
+            "intro": "Introduce yourself and your job role.",
+            "introAudioUrl": "https://static.apero.vn/ai-core-tts/20260520/57d24f58-fecb-4fb4-9bf4-62166e71e968/output/76f12e8a-d359-40a2-bff4-773e8477ce55/output/1779253057658_0.mp3",
+            "order": 1
+          },
+          {
+            "id": "mission.722",
+            "title": "Ask one simple question about HR & Recruitment.",
+            "intro": "Ask one simple question about HR.",
+            "introAudioUrl": "https://static.apero.vn/ai-core-tts/20260520/57d24f58-fecb-4fb4-9bf4-62166e71e968/output/36d07cd1-2dda-47b9-9cc9-d1cfeeeebdfc/output/1779253061404_0.mp3",
+            "order": 2
+          },
+          {
+            "id": "mission.1441",
+            "title": "Use a short phrase to express a preference or feeling.",
+            "intro": "Say how you feel about the job.",
+            "introAudioUrl": "https://static.apero.vn/ai-core-tts/20260520/57d24f58-fecb-4fb4-9bf4-62166e71e968/output/753519cc-18a8-44a2-aeac-489749a5e602/output/1779253059542_0.mp3",
+            "order": 3
+          }
         ],
         "status": "COMPLETED",
         "unlockedAt": "2026-05-20T04:52:17.470Z",
@@ -499,16 +600,40 @@ Authorization: Bearer <accessToken>
           "description": "Today you are going to attend a job interview at a local company.",
           "backgroundImg": "https://static.apero.vn/content/uploads/test_15_e4650b8956.png"
         },
-        "context": { "id": "64c75b68-95d8-58a9-bb8b-64916c0e8e24", "name": "Work" },
-        "topic": { "id": "37771a98-15ac-5d7c-8948-0ef70cd8a149", "name": "HR & Recruitment" }
+        "context": {
+          "id": "64c75b68-95d8-58a9-bb8b-64916c0e8e24",
+          "name": "Work"
+        },
+        "topic": {
+          "id": "37771a98-15ac-5d7c-8948-0ef70cd8a149",
+          "name": "HR & Recruitment"
+        }
       },
       {
         "id": "ea2106c2-ee0e-5ddf-ab11-0dde3d40968b",
         "lessonRef": "lesson.008",
         "missions": [
-          { "id": "mission.008", "title": "Introduce yourself briefly and mention your role.", "intro": "Introduce yourself and your role.", "introAudioUrl": null, "order": 1 },
-          { "id": "mission.728", "title": "Ask one simple question about HR & Recruitment.", "intro": "Ask one question about the job.", "introAudioUrl": null, "order": 2 },
-          { "id": "mission.1447", "title": "Use a short phrase to express a preference or feeling.", "intro": "Say how you feel about the job.", "introAudioUrl": null, "order": 3 }
+          {
+            "id": "mission.008",
+            "title": "Introduce yourself briefly and mention your role.",
+            "intro": "Introduce yourself and your role.",
+            "introAudioUrl": null,
+            "order": 1
+          },
+          {
+            "id": "mission.728",
+            "title": "Ask one simple question about HR & Recruitment.",
+            "intro": "Ask one question about the job.",
+            "introAudioUrl": null,
+            "order": 2
+          },
+          {
+            "id": "mission.1447",
+            "title": "Use a short phrase to express a preference or feeling.",
+            "intro": "Say how you feel about the job.",
+            "introAudioUrl": null,
+            "order": 3
+          }
         ],
         "status": "AVAILABLE",
         "unlockedAt": "2026-05-20T08:32:01.812Z",
@@ -520,16 +645,40 @@ Authorization: Bearer <accessToken>
           "description": "You attended a job interview last week and are calling to ask for an update.",
           "backgroundImg": "https://static.apero.vn/content/uploads/Tidy_desk_with_laptop_notebook_202605150908_44cf13caa9.jpeg"
         },
-        "context": { "id": "64c75b68-95d8-58a9-bb8b-64916c0e8e24", "name": "Work" },
-        "topic": { "id": "37771a98-15ac-5d7c-8948-0ef70cd8a149", "name": "HR & Recruitment" }
+        "context": {
+          "id": "64c75b68-95d8-58a9-bb8b-64916c0e8e24",
+          "name": "Work"
+        },
+        "topic": {
+          "id": "37771a98-15ac-5d7c-8948-0ef70cd8a149",
+          "name": "HR & Recruitment"
+        }
       },
       {
         "id": "1e721a3f-8cfc-591a-9b0d-7e5df0b82db6",
         "lessonRef": "lesson.075",
         "missions": [
-          { "id": "mission.075", "title": "Describe your experience or background related to Remote Work & Teamwork.", "intro": "Share your remote work experience.", "introAudioUrl": null, "order": 1 },
-          { "id": "mission.795", "title": "Explain one key idea about the Onboarding a new remote team member via video call situation.", "intro": "Explain one onboarding idea.", "introAudioUrl": null, "order": 2 },
-          { "id": "mission.1514", "title": "Ask a follow-up question to continue the conversation.", "intro": "Ask a follow-up question.", "introAudioUrl": null, "order": 3 }
+          {
+            "id": "mission.075",
+            "title": "Describe your experience or background related to Remote Work & Teamwork.",
+            "intro": "Share your remote work experience.",
+            "introAudioUrl": null,
+            "order": 1
+          },
+          {
+            "id": "mission.795",
+            "title": "Explain one key idea about the Onboarding a new remote team member via video call situation.",
+            "intro": "Explain one onboarding idea.",
+            "introAudioUrl": null,
+            "order": 2
+          },
+          {
+            "id": "mission.1514",
+            "title": "Ask a follow-up question to continue the conversation.",
+            "intro": "Ask a follow-up question.",
+            "introAudioUrl": null,
+            "order": 3
+          }
         ],
         "status": "UPCOMING",
         "unlockedAt": null,
@@ -541,16 +690,40 @@ Authorization: Bearer <accessToken>
           "description": "Onboarding a new remote team member via video call",
           "backgroundImg": "https://static.apero.vn/content/uploads/Home_video_call_setup_desk_202605151637_4077c1b610.jpeg"
         },
-        "context": { "id": "64c75b68-95d8-58a9-bb8b-64916c0e8e24", "name": "Work" },
-        "topic": { "id": "4dfe6bcc-77bf-583c-ab3a-db6c4dec988a", "name": "Remote Work & Teamwork" }
+        "context": {
+          "id": "64c75b68-95d8-58a9-bb8b-64916c0e8e24",
+          "name": "Work"
+        },
+        "topic": {
+          "id": "4dfe6bcc-77bf-583c-ab3a-db6c4dec988a",
+          "name": "Remote Work & Teamwork"
+        }
       },
       {
         "id": "56570263-f376-54cf-8058-8441aae2bd53",
         "lessonRef": "lesson.039",
         "missions": [
-          { "id": "mission.039", "title": "Describe your experience or background related to Emails & Communication.", "intro": "Write about your experience with emails.", "introAudioUrl": null, "order": 1 },
-          { "id": "mission.759", "title": "Explain one key idea about the You missed an important deadline situation.", "intro": "Explain how to handle a missed deadline.", "introAudioUrl": null, "order": 2 },
-          { "id": "mission.1478", "title": "Ask a follow-up question to continue the conversation.", "intro": "Ask a question to keep the chat going.", "introAudioUrl": null, "order": 3 }
+          {
+            "id": "mission.039",
+            "title": "Describe your experience or background related to Emails & Communication.",
+            "intro": "Write about your experience with emails.",
+            "introAudioUrl": null,
+            "order": 1
+          },
+          {
+            "id": "mission.759",
+            "title": "Explain one key idea about the You missed an important deadline situation.",
+            "intro": "Explain how to handle a missed deadline.",
+            "introAudioUrl": null,
+            "order": 2
+          },
+          {
+            "id": "mission.1478",
+            "title": "Ask a follow-up question to continue the conversation.",
+            "intro": "Ask a question to keep the chat going.",
+            "introAudioUrl": null,
+            "order": 3
+          }
         ],
         "status": "UPCOMING",
         "unlockedAt": null,
@@ -562,8 +735,14 @@ Authorization: Bearer <accessToken>
           "description": "Writing a professional email to a client about project delays",
           "backgroundImg": "https://static.apero.vn/content/uploads/A_modern_office_workspace_soft_202605141723_ab87c5eff8.jpeg"
         },
-        "context": { "id": "64c75b68-95d8-58a9-bb8b-64916c0e8e24", "name": "Work" },
-        "topic": { "id": "761b9261-6ed0-53f2-9b9d-ae305aab148c", "name": "Emails & Communication" }
+        "context": {
+          "id": "64c75b68-95d8-58a9-bb8b-64916c0e8e24",
+          "name": "Work"
+        },
+        "topic": {
+          "id": "761b9261-6ed0-53f2-9b9d-ae305aab148c",
+          "name": "Emails & Communication"
+        }
       }
     ],
     "total": 4,
@@ -652,26 +831,30 @@ Authorization: Bearer <accessToken>
         "vocabularyDisplay": "hello",
         "wordType": "interjection",
         "definitionTarget": "a greeting when meeting someone",
+        "definitionNative": "xin chào",
         "phonetic": "/həˈləʊ/",
         "audioUrl": "https://static.apero.vn/content/uploads/vocab_001_hello.mp3",
-        "order": 0
+        "order": 1
       },
       {
         "id": "914acb11-b0f9-524d-81ca-6208a916a191",
         "vocabularyDisplay": "name",
         "wordType": "noun",
         "definitionTarget": "a label given to a person or thing",
+        "definitionNative": null,
         "phonetic": "/neɪm/",
         "audioUrl": null,
-        "order": 0
+        "order": 2
       }
     ],
     "phrases": [
       {
         "id": "45254b50-2aed-579d-9a06-9ebe88defcb2",
         "text": "Hello, nice to meet you",
+        "meaningTarget": "A polite greeting when first meeting someone.",
+        "meaningNative": "Xin chào, rất vui được gặp bạn",
         "audioUrl": "https://static.apero.vn/content/uploads/phrase_001_901a6a8424.mp3",
-        "order": 0
+        "order": 1
       }
     ],
     "questions": []
@@ -694,9 +877,9 @@ Authorization: Bearer <accessToken>
     "timeQuiz": 150,
     "scenario": { "...": "same as before" },
     "level": { "code": "A1", "label": "A1" },
-    "missions": [ { "...": "same as before" } ],
-    "vocabulary": [ { "...": "same as before" } ],
-    "phrases": [ { "...": "same as before" } ],
+    "missions": [{ "...": "same as before" }],
+    "vocabulary": [{ "...": "same as before" }],
+    "phrases": [{ "...": "same as before" }],
     "questions": [
       {
         "id": "quiz.001",
@@ -727,7 +910,10 @@ Authorization: Bearer <accessToken>
         "prompt": null,
         "payload": {
           "wordGiven": ["navigate", "infrastructure", "congestion"],
-          "examples": ["Navigate is a key concept in this area.", "Infrastructure is a key concept in this area."]
+          "examples": [
+            "Navigate is a key concept in this area.",
+            "Infrastructure is a key concept in this area."
+          ]
         },
         "quizTime": 45
       }
@@ -740,23 +926,27 @@ Authorization: Bearer <accessToken>
 
 **Field reference**
 
-| Field                      | Description                                                          |
-| -------------------------- | -------------------------------------------------------------------- |
-| `intro`                    | Personalized lesson introduction text generated by the OB API        |
-| `introAudioUrl`            | TTS audio URL for `intro` (`null` until generated — see note below)  |
-| `missions[].intro`         | Personalized mission introduction text                               |
-| `missions[].introAudioUrl` | TTS audio URL for the mission `intro` (`null` until generated)       |
-| `timeTalk`                 | Total seconds allocated for the conversation phase (null = no limit) |
-| `timeQuiz`                 | Total seconds allocated for the quiz phase (null = no limit)         |
-| `scenario.backgroundImg`   | URL for scenario background image; sourced from OB API's `backgroundScenario` field saved during onboarding (`null` if OB API did not return one) |
-| `vocabulary[].audioUrl`    | TTS audio URL for pronunciation of the vocabulary word (`null` if not yet generated) |
-| `vocabulary[].phonetic`    | IPA phonetic string (e.g. `"/həˈləʊ/"`) — `null` if not available  |
-| `phrases[].audioUrl`       | Audio URL for the phrase (`null` if not set)                         |
-| `questions[].id`           | Quiz ref (e.g. `"quiz.001"`) — matches items in `selectedQuizIds`; use as `quiz_id` in quiz-eval |
-| `questions[].quizTime`     | Seconds per individual quiz (null = no limit)                        |
-| `questions[].type`         | `MCQ` / `READ_ALOUD` / `SENTENCE_BUILD`                              |
-| `questions[].prompt`       | Optional display prompt shown above the quiz (null if not set)       |
-| `questions[].payload`      | Type-specific quiz data (see below)                                  |
+| Field                           | Description                                                                                                                                       |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `intro`                         | Personalized lesson introduction text generated by the OB API                                                                                     |
+| `introAudioUrl`                 | TTS audio URL for `intro` (`null` until generated — see note below)                                                                               |
+| `missions[].intro`              | Personalized mission introduction text                                                                                                            |
+| `missions[].introAudioUrl`      | TTS audio URL for the mission `intro` (`null` until generated)                                                                                    |
+| `timeTalk`                      | Total seconds allocated for the conversation phase (null = no limit)                                                                              |
+| `timeQuiz`                      | Total seconds allocated for the quiz phase (null = no limit)                                                                                      |
+| `scenario.backgroundImg`        | URL for scenario background image; sourced from OB API's `backgroundScenario` field saved during onboarding (`null` if OB API did not return one) |
+| `vocabulary[].definitionTarget` | English definition of the word                                                                                                                    |
+| `vocabulary[].definitionNative` | Definition in the user's native language — `null` if not stored                                                                                   |
+| `vocabulary[].phonetic`         | IPA phonetic string (e.g. `"/həˈləʊ/"`) — `null` if not available                                                                                 |
+| `vocabulary[].audioUrl`         | TTS audio URL for pronunciation (`null` if not yet generated)                                                                                     |
+| `phrases[].meaningTarget`       | English meaning/context of the phrase — `null` if not stored                                                                                      |
+| `phrases[].meaningNative`       | Meaning in the user's native language — `null` if not stored                                                                                      |
+| `phrases[].audioUrl`            | Audio URL for the phrase (`null` if not set)                                                                                                      |
+| `questions[].id`                | Quiz ref (e.g. `"quiz.001"`) — matches items in `selectedQuizIds`; use as `quiz_id` in quiz-eval                                                  |
+| `questions[].quizTime`          | Seconds per individual quiz (null = no limit)                                                                                                     |
+| `questions[].type`              | `MCQ` / `READ_ALOUD` / `SENTENCE_BUILD`                                                                                                           |
+| `questions[].prompt`            | Optional display prompt shown above the quiz (null if not set)                                                                                    |
+| `questions[].payload`           | Type-specific quiz data (see below)                                                                                                               |
 
 > **TTS audio generation for `introAudioUrl`**
 >
@@ -816,9 +1006,9 @@ Content-Type: application/json
 { "lessonId": "52a0e97f-4a34-5a4a-8313-bc721345308a" }
 ```
 
-| Field      | Type   | Required | Description                    |
-| ---------- | ------ | -------- | ------------------------------ |
-| `lessonId` | string | **Yes**  | ID of the lesson to link       |
+| Field      | Type   | Required | Description                              |
+| ---------- | ------ | -------- | ---------------------------------------- |
+| `lessonId` | string | **Yes**  | ID of the lesson to link                 |
 | `title`    | string | No       | Custom title (auto-generated if omitted) |
 
 **Success — HTTP 201**
@@ -841,10 +1031,10 @@ Content-Type: application/json
 
 **Failure cases**
 
-| Condition              | HTTP | errorCode |
-| ---------------------- | ---- | --------- |
-| `lessonId` not found   | 404  | `ERR24`   |
-| Lesson is `LOCKED`     | 403  | `ERR107`  |
+| Condition            | HTTP | errorCode |
+| -------------------- | ---- | --------- |
+| `lessonId` not found | 404  | `ERR24`   |
+| Lesson is `LOCKED`   | 403  | `ERR107`  |
 
 ---
 
@@ -867,9 +1057,9 @@ Accept: text/event-stream
 
 **Request body fields**
 
-| Field      | Type   | Required | Description                                                                                       |
-| ---------- | ------ | -------- | ------------------------------------------------------------------------------------------------- |
-| `message`  | string | No       | User reply text. Omit completely on the opening turn — the AI sends the first greeting automatically |
+| Field      | Type   | Required | Description                                                                                                         |
+| ---------- | ------ | -------- | ------------------------------------------------------------------------------------------------------------------- |
+| `message`  | string | No       | User reply text. Omit completely on the opening turn — the AI sends the first greeting automatically                |
 | `audioUrl` | string | No       | S3 key from a presigned upload (e.g. `"uploads/recording.mp3"`). Stored for pronunciation scoring in the transcript |
 
 ---
@@ -979,21 +1169,21 @@ When the lesson conversation phase ends (`flags.isFinished: true`):
 }
 ```
 
-| Field                  | Description                                                           |
-| ---------------------- | --------------------------------------------------------------------- |
+| Field                 | Description                                                           |
+| --------------------- | --------------------------------------------------------------------- |
 | `botText`             | The AI's response text (always present)                               |
-| `situation`            | Narrative context for the current turn                                |
+| `situation`           | Narrative context for the current turn                                |
 | `npcLines`            | Individual NPC dialogue lines to display sequentially                 |
-| `correction`           | Feedback on the user's previous message (null on first turn)          |
-| `hint`                 | Suggestion to guide the user's next response (null if not applicable) |
+| `correction`          | Feedback on the user's previous message (null on first turn)          |
+| `hint`                | Suggestion to guide the user's next response (null if not applicable) |
 | `displayMissions`     | Whether to show the missions panel                                    |
 | `flags.isFinished`    | `true` when conversation phase ends and quiz should start             |
 | `flags.missionMoment` | `true` when a mission was just triggered                              |
 | `flags.justCompleted` | `true` when all missions were just completed                          |
-| `progress.completed`   | Number of missions completed so far                                   |
-| `progress.total`       | Total number of missions in this lesson                               |
-| `selectedQuizIds`    | List of quiz refs to present — populated when `isFinished: true`     |
-| `phase`                | Current phase (`"lesson"`)                                            |
+| `progress.completed`  | Number of missions completed so far                                   |
+| `progress.total`      | Total number of missions in this lesson                               |
+| `selectedQuizIds`     | List of quiz refs to present — populated when `isFinished: true`      |
+| `phase`               | Current phase (`"lesson"`)                                            |
 
 ---
 
@@ -1320,9 +1510,9 @@ Authorization: Bearer <accessToken>
 
 **Failure cases**
 
-| Condition               | HTTP | errorCode |
-| ----------------------- | ---- | --------- |
-| Conversation not found  | 404  | `ERR24`   |
+| Condition              | HTTP | errorCode |
+| ---------------------- | ---- | --------- |
+| Conversation not found | 404  | `ERR24`   |
 
 ---
 
@@ -1338,6 +1528,8 @@ Authorization: Bearer <accessToken>
 `:quizId` = quiz ref, e.g. `quiz.001`
 
 **Success — HTTP 200**
+
+**MCQ:**
 
 ```json
 {
@@ -1355,14 +1547,53 @@ Authorization: Bearer <accessToken>
 }
 ```
 
+**READ_ALOUD:**
+
+```json
+{
+  "data": {
+    "id": "quiz.002",
+    "type": "READ_ALOUD",
+    "order": 2,
+    "prompt": null,
+    "payload": {
+      "options": [],
+      "promptDisplay": "I understand. Thank you very much."
+    },
+    "quizTime": 30
+  }
+}
+```
+
+**SENTENCE_BUILD:**
+
+```json
+{
+  "data": {
+    "id": "quiz.003",
+    "type": "SENTENCE_BUILD",
+    "order": 3,
+    "prompt": null,
+    "payload": {
+      "wordGiven": ["navigate", "infrastructure", "congestion"],
+      "examples": [
+        "Navigate is a key concept in this area.",
+        "Infrastructure is a key concept in this area."
+      ]
+    },
+    "quizTime": 45
+  }
+}
+```
+
 > `quizTime` — calling this endpoint the first time starts the per-quiz timer (seconds). Each quiz has its own independent countdown.
 
 **Failure cases**
 
-| Condition                          | HTTP | errorCode |
-| ---------------------------------- | ---- | --------- |
-| Conversation not found             | 404  | `ERR24`   |
-| Quiz not found / not active        | 404  | `ERR24`   |
+| Condition                   | HTTP | errorCode |
+| --------------------------- | ---- | --------- |
+| Conversation not found      | 404  | `ERR24`   |
+| Quiz not found / not active | 404  | `ERR24`   |
 
 ---
 
@@ -1400,6 +1631,7 @@ Authorization: Bearer <accessToken>
 **Success — HTTP 200**
 
 **MCQ — correct answer:**
+
 ```json
 {
   "data": {
@@ -1415,6 +1647,7 @@ Authorization: Bearer <accessToken>
 ```
 
 **MCQ — correct answer but related to a conversation mistake (penalized):**
+
 ```json
 {
   "data": {
@@ -1430,6 +1663,7 @@ Authorization: Bearer <accessToken>
 ```
 
 **MCQ — incorrect answer:**
+
 ```json
 {
   "data": {
@@ -1445,6 +1679,7 @@ Authorization: Bearer <accessToken>
 ```
 
 **READ_ALOUD — good pronunciation:**
+
 ```json
 {
   "data": {
@@ -1460,6 +1695,7 @@ Authorization: Bearer <accessToken>
 ```
 
 **READ_ALOUD — poor pronunciation:**
+
 ```json
 {
   "data": {
@@ -1475,6 +1711,7 @@ Authorization: Bearer <accessToken>
 ```
 
 **READ_ALOUD — invalid audio:**
+
 ```json
 {
   "data": {
@@ -1490,6 +1727,7 @@ Authorization: Bearer <accessToken>
 ```
 
 **SENTENCE_BUILD — all words used, correct grammar (last quiz → `allQuizCompleted: true`):**
+
 ```json
 {
   "data": {
@@ -1505,6 +1743,7 @@ Authorization: Bearer <accessToken>
 ```
 
 **SENTENCE_BUILD — grammar error (partial):**
+
 ```json
 {
   "data": {
@@ -1520,6 +1759,7 @@ Authorization: Bearer <accessToken>
 ```
 
 **SENTENCE_BUILD — missing words:**
+
 ```json
 {
   "data": {
@@ -1535,6 +1775,7 @@ Authorization: Bearer <accessToken>
 ```
 
 **Quiz timer expired (`timeQuiz`) — HTTP 408:**
+
 ```json
 {
   "statusCode": 408,
@@ -1545,25 +1786,25 @@ Authorization: Bearer <accessToken>
 
 > When `allQuizCompleted: true` — call `POST /session/:convId/score` to finalize the lesson.
 
-| Field               | Type           | Description                                       |
-| ------------------- | -------------- | ------------------------------------------------- |
-| `quizId`            | string         | Quiz ref that was evaluated                       |
-| `quizType`          | string         | `MCQ` / `READ_ALOUD` / `SENTENCE_BUILD`           |
-| `score`             | `0.0`–`1.0`    | 1.0 = fully correct, 0.0 = wrong, 0.5 = partial  |
-| `feedback`          | string \| null | Explanation or correction from AI                 |
-| `quizCompleted`     | number         | How many quizzes the user has answered so far     |
-| `quizTotal`         | number         | Total quizzes in this lesson                      |
-| `allQuizCompleted`  | boolean        | `true` when all quizzes are answered — call score |
+| Field              | Type           | Description                                       |
+| ------------------ | -------------- | ------------------------------------------------- |
+| `quizId`           | string         | Quiz ref that was evaluated                       |
+| `quizType`         | string         | `MCQ` / `READ_ALOUD` / `SENTENCE_BUILD`           |
+| `score`            | `0.0`–`1.0`    | 1.0 = fully correct, 0.0 = wrong, 0.5 = partial   |
+| `feedback`         | string \| null | Explanation or correction from AI                 |
+| `quizCompleted`    | number         | How many quizzes the user has answered so far     |
+| `quizTotal`        | number         | Total quizzes in this lesson                      |
+| `allQuizCompleted` | boolean        | `true` when all quizzes are answered — call score |
 
 **Failure cases**
 
-| Condition                         | HTTP | errorCode |
-| --------------------------------- | ---- | --------- |
-| Conversation not found            | 404  | `ERR24`   |
-| Quiz ref not found in this lesson | 404  | `ERR24`   |
-| Quiz not started (GET detail not called first) | 400 | `ERR100` |
-| Quiz already answered             | 409  | `ERR111`  |
-| Quiz timer expired (`timeQuiz`)   | 408  | `ERR105`  |
+| Condition                                      | HTTP | errorCode |
+| ---------------------------------------------- | ---- | --------- |
+| Conversation not found                         | 404  | `ERR24`   |
+| Quiz ref not found in this lesson              | 404  | `ERR24`   |
+| Quiz not started (GET detail not called first) | 400  | `ERR100`  |
+| Quiz already answered                          | 409  | `ERR111`  |
+| Quiz timer expired (`timeQuiz`)                | 408  | `ERR105`  |
 
 → On 408: treat as score 0 for this quiz. Continue to the next quiz or call `POST /score` directly.
 
@@ -1625,11 +1866,28 @@ Authorization: Bearer <accessToken>
         "Did not introduce yourself or ask a question.",
         "Missed using target vocabulary and phrases."
       ],
-      "toptip": "Focus on completing all parts of the assigned task."
+      "toptip": "Focus on completing all parts of the assigned task.",
+      "topMistakes": [
+        {
+          "wrong": "I am work in accounting",
+          "correct": "I work in accounting"
+        },
+        {
+          "wrong": "She go to school yesterday",
+          "correct": "She went to school yesterday"
+        }
+      ]
     }
   }
 }
 ```
+
+**`topMistakes`** — Top 3 most critical grammar/usage mistakes from the conversation. Each item:
+
+- `wrong` — what the user actually said
+- `correct` — the corrected version
+
+Returns `[]` if no mistakes were detected.
 
 **Side effects (backend)**
 
@@ -1674,14 +1932,14 @@ Authorization: Bearer <accessToken>
 }
 ```
 
-| Field             | Description                                                              |
-| ----------------- | ------------------------------------------------------------------------ |
-| `totalLessons`    | Total lessons in the user's current learning path                        |
-| `completedLessons`| Lessons with status `COMPLETED`                                          |
-| `availableLessons`| Lessons with status `AVAILABLE` (ready to start)                         |
-| `lockedLessons`   | Lessons not yet generated or not yet reachable                           |
-| `progressPercent` | `completedLessons / totalLessons × 100`, rounded                         |
-| `currentLevel`    | CEFR level set at onboarding — does not change as lessons are completed  |
+| Field              | Description                                                             |
+| ------------------ | ----------------------------------------------------------------------- |
+| `totalLessons`     | Total lessons in the user's current learning path                       |
+| `completedLessons` | Lessons with status `COMPLETED`                                         |
+| `availableLessons` | Lessons with status `AVAILABLE` (ready to start)                        |
+| `lockedLessons`    | Lessons not yet generated or not yet reachable                          |
+| `progressPercent`  | `completedLessons / totalLessons × 100`, rounded                        |
+| `currentLevel`     | CEFR level set at onboarding — does not change as lessons are completed |
 
 ---
 
@@ -1707,8 +1965,20 @@ Authorization: Bearer <accessToken>
       "completedAt": null,
       "lastScore": null,
       "missions": [
-        { "id": "mission.001", "title": "Introduce yourself and describe your previous work experience briefly.", "intro": "Introduce yourself and your work.", "introAudioUrl": "https://static.apero.vn/ai-core-tts/20260519/output/mission_001.mp3", "order": 1 },
-        { "id": "mission.721", "title": "Answer why you are the right person for this job.", "intro": null, "introAudioUrl": null, "order": 2 }
+        {
+          "id": "mission.001",
+          "title": "Introduce yourself and describe your previous work experience briefly.",
+          "intro": "Introduce yourself and your work.",
+          "introAudioUrl": "https://static.apero.vn/ai-core-tts/20260519/output/mission_001.mp3",
+          "order": 1
+        },
+        {
+          "id": "mission.721",
+          "title": "Answer why you are the right person for this job.",
+          "intro": null,
+          "introAudioUrl": null,
+          "order": 2
+        }
       ],
       "scenario": {
         "id": "82b1433b-1ba5-5711-9aef-f91ab9d1c136",
@@ -1740,10 +2010,10 @@ GET /learning/dashboard?days=7&period=week
 Authorization: Bearer <accessToken>
 ```
 
-| Query param | Type              | Default | Description                                         |
-| ----------- | ----------------- | ------- | --------------------------------------------------- |
-| `days`      | int               | `7`     | Number of days for the quality score chart          |
-| `period`    | `week` \| `month` | `week`  | Grouping period for the learning time chart         |
+| Query param | Type              | Default | Description                                 |
+| ----------- | ----------------- | ------- | ------------------------------------------- |
+| `days`      | int               | `7`     | Number of days for the quality score chart  |
+| `period`    | `week` \| `month` | `week`  | Grouping period for the learning time chart |
 
 **Success — HTTP 200**
 
@@ -1786,7 +2056,14 @@ Authorization: Bearer <accessToken>
       },
       "weakestDim": "D1",
       "strongestDim": "D5",
-      "trend": { "D1": "+0.00", "D2": "+1.50", "D3": "+2.00", "D4": "+0.00", "D5": "+3.00", "D6": "+0.00" },
+      "trend": {
+        "D1": "+0.00",
+        "D2": "+1.50",
+        "D3": "+2.00",
+        "D4": "+0.00",
+        "D5": "+3.00",
+        "D6": "+0.00"
+      },
       "lastOverallFeedback": "Good progress overall. Focus on pronunciation to move to the next level.",
       "lastUpdatedAt": "2026-05-19T10:00:00.000Z",
       "batchCount": 3,
@@ -1798,44 +2075,44 @@ Authorization: Bearer <accessToken>
 
 **`status` values**
 
-| Value      | Meaning                                                                   |
-| ---------- | ------------------------------------------------------------------------- |
-| `Starter`  | No completed lessons yet                                                  |
-| `Active`   | On pace — completed enough lessons this week relative to `lwRequired`     |
-| `Behind`   | Not on pace this week, but last lesson was within 10 days                 |
-| `Off pace` | Last completed lesson was more than 10 days ago                           |
+| Value      | Meaning                                                               |
+| ---------- | --------------------------------------------------------------------- |
+| `Starter`  | No completed lessons yet                                              |
+| `Active`   | On pace — completed enough lessons this week relative to `lwRequired` |
+| `Behind`   | Not on pace this week, but last lesson was within 10 days             |
+| `Off pace` | Last completed lesson was more than 10 days ago                       |
 
 **`qualityScore` array** — one entry per day in the `days` window (oldest → newest)
 
-| Field      | Description                                                      |
-| ---------- | ---------------------------------------------------------------- |
-| `date`     | `YYYY-MM-DD` (UTC)                                               |
+| Field      | Description                                                                             |
+| ---------- | --------------------------------------------------------------------------------------- |
+| `date`     | `YYYY-MM-DD` (UTC)                                                                      |
 | `avgScore` | Average `overallScore` 0–100 for lessons completed on that day, or `null` if no lessons |
 
 **`learningTime` object**
 
-| Field           | Description                                                                         |
-| --------------- | ----------------------------------------------------------------------------------- |
-| `period`        | `week` or `month`                                                                   |
-| `entries`       | For `week`: 7 entries Mon–today, each with `label` (e.g. `"Mon"`) and `date`. For `month`: grouped by calendar week, each with `label` (`"Week 1"` etc), `startDate`, `endDate` |
-| `totalMinutes`  | Sum of all `durationMinutes` in the period                                          |
-| `avgMinutes`    | `totalMinutes / activeDays` (days with at least one lesson), or `null` if none      |
+| Field          | Description                                                                                                                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `period`       | `week` or `month`                                                                                                                                                               |
+| `entries`      | For `week`: 7 entries Mon–today, each with `label` (e.g. `"Mon"`) and `date`. For `month`: grouped by calendar week, each with `label` (`"Week 1"` etc), `startDate`, `endDate` |
+| `totalMinutes` | Sum of all `durationMinutes` in the period                                                                                                                                      |
+| `avgMinutes`   | `totalMinutes / activeDays` (days with at least one lesson), or `null` if none                                                                                                  |
 
 `durationMinutes` per entry = time elapsed from conversation creation to lesson scoring, summed for all lessons in that day/week.
 
 **`overallScore` object** — `null` when no AI profile exists yet
 
-| Field                  | Description                                                              |
-| ---------------------- | ------------------------------------------------------------------------ |
-| `LScore`              | Overall language score 0–100                                             |
-| `dims.D1`–`dims.D6`    | Per-dimension scores 0–100 (D1=Pronunciation, D2=Fluency, D3=Grammar, D4=Vocabulary, D5=Task, D6=Register) |
-| `weakestDim`           | Key of the lowest-scoring dimension (e.g. `"D1"`)                       |
-| `strongestDim`         | Key of the highest-scoring dimension                                     |
-| `trend`                | Per-dimension score delta string (e.g. `"+1.50"`, `"-0.50"`, `"+0.00"`) |
-| `lastOverallFeedback`  | AI-generated feedback summary                                            |
-| `lastUpdatedAt`        | ISO 8601 timestamp of last overall score computation                     |
-| `batchCount`           | Number of scoring batches included                                       |
-| `totalLessons`         | Total lessons factored into this score                                   |
+| Field                 | Description                                                                                                |
+| --------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `LScore`              | Overall language score 0–100                                                                               |
+| `dims.D1`–`dims.D6`   | Per-dimension scores 0–100 (D1=Pronunciation, D2=Fluency, D3=Grammar, D4=Vocabulary, D5=Task, D6=Register) |
+| `weakestDim`          | Key of the lowest-scoring dimension (e.g. `"D1"`)                                                          |
+| `strongestDim`        | Key of the highest-scoring dimension                                                                       |
+| `trend`               | Per-dimension score delta string (e.g. `"+1.50"`, `"-0.50"`, `"+0.00"`)                                    |
+| `lastOverallFeedback` | AI-generated feedback summary                                                                              |
+| `lastUpdatedAt`       | ISO 8601 timestamp of last overall score computation                                                       |
+| `batchCount`          | Number of scoring batches included                                                                         |
+| `totalLessons`        | Total lessons factored into this score                                                                     |
 
 > `overallScore` is computed by the AI engine. It is updated when `POST /learning/session/overall` is called (every 3 completed lessons). Between updates the cached value is returned — it does not change lesson-by-lesson.
 
@@ -1888,6 +2165,78 @@ Authorization: Bearer <accessToken>
 }
 ```
 
+> **pathVersion filtering**: This endpoint only returns scores from the user's **current learning path version**. Scores from previous path versions (before re-onboarding) are excluded. If the user re-onboarded and has not yet completed this lesson in the new path, `data` will be `[]`. This is expected behavior — the user must re-complete the lesson to generate a score for the new path.
+
+**Failure cases**
+
+| Condition                                         | HTTP | errorCode |
+| ------------------------------------------------- | ---- | --------- |
+| `lessonId` not found for current path version     | 404  | `ERR24`   |
+
+---
+
+### 5.14 List Messages
+
+Get paginated message history for a conversation. Use this to display chat transcript after a session ends.
+
+```
+GET /conversations/:conversationId/messages?page=1&limit=20
+Authorization: Bearer <accessToken>
+```
+
+| Query param | Type | Default | Description              |
+| ----------- | ---- | ------- | ------------------------ |
+| `page`      | int  | `1`     | Page number (1-based)    |
+| `limit`     | int  | `20`    | Items per page (max 100) |
+
+**Success — HTTP 200**
+
+```json
+{
+  "statusCode": 200,
+  "message": "Success",
+  "data": {
+    "items": [
+      {
+        "id": "a1b2c3d4-0001-0001-0001-000000000001",
+        "role": "user",
+        "content": "Hello, nice to meet you.",
+        "audioUrl": "uploads/recording_001.mp3",
+        "createdAt": "2026-05-20T08:01:00.000Z",
+        "providerMessageId": "msg_abc123"
+      },
+      {
+        "id": "a1b2c3d4-0001-0001-0001-000000000002",
+        "role": "assistant",
+        "content": "Nice to meet you too! Could you tell me a bit about your background?",
+        "audioUrl": "https://static.apero.vn/ai-core-tts/20260520/output/abc123_0.mp3",
+        "createdAt": "2026-05-20T08:01:05.000Z",
+        "providerMessageId": "msg_def456"
+      }
+    ],
+    "total": 12,
+    "page": 1,
+    "limit": 20
+  }
+}
+```
+
+**Field reference**
+
+| Field               | Description                                                                                              |
+| ------------------- | -------------------------------------------------------------------------------------------------------- |
+| `role`              | `"user"` or `"assistant"`                                                                                |
+| `content`           | Text content of the message                                                                              |
+| `audioUrl`          | User messages: S3 key from presigned upload. Assistant messages: full TTS HTTPS URL. `null` if no audio. |
+| `providerMessageId` | Internal AI provider message ID — not needed by mobile                                                   |
+
+**Failure cases**
+
+| Condition              | HTTP | errorCode |
+| ---------------------- | ---- | --------- |
+| Conversation not found | 404  | `ERR24`   |
+| Not authenticated      | 401  | `ERR15`   |
+
 ---
 
 ## 6. Upload (Presigned URL)
@@ -1895,41 +2244,50 @@ Authorization: Bearer <accessToken>
 Get a presigned S3 URL to upload a file directly from the device — no auth required.
 
 ```
-GET /upload/presigned-url?fileName=audio.mp3&contentType=audio%2Fmpeg
+GET /upload/presigned-url?fileName=profile-image.jpg&contentType=image%2Fjpeg&expiresIn=3600
 ```
 
 | Query param   | Required | Example          |
 | ------------- | -------- | ---------------- |
 | `fileName`    | Yes      | `audio.mp3`      |
 | `contentType` | Yes      | `audio/mpeg`     |
-| `size`        | No       | `204800` (bytes) |
+| `expiresIn`   | No       | `3600` (seconds, default 3600) |
 
-**Success — HTTP 200**
+**Success — HTTP 201**
 
 ```json
 {
+  "statusCode": 201,
+  "message": "Success",
   "data": {
-    "url": "https://s3.amazonaws.com/bucket/uploads/audio.mp3?X-Amz-Signature=...",
-    "key": "uploads/audio.mp3",
-    "expiresIn": 3600
-  }
+    "url": "https://cdn-dev-static-aperovn.s3.ap-southeast-1.amazonaws.com/iip505/20260525/<traceId>/<uuid>.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Signature=...&x-id=PutObject",
+    "path": "iip505/20260525/<traceId>/<uuid>.jpg"
+  },
+  "timestamp": "25/05/2026 02:38:59",
+  "path": "/api/v1/upload/presigned-url?fileName=profile-image.jpg&contentType=image%2Fjpeg&expiresIn=3600",
+  "traceId": "uuid-correlation-id"
 }
 ```
+
+| Field  | Description |
+| ------ | ----------- |
+| `url`  | Presigned S3 PUT URL — upload directly to this URL |
+| `path` | S3 key to use when referencing the file (e.g. as `audioUrl` in session turns) |
 
 **Upload flow**
 
 ```
 1. GET /upload/presigned-url?fileName=recording.mp3&contentType=audio%2Fmpeg
-   → receive { url, key }
+   → receive { url, path }
 
 2. PUT <url>
    Content-Type: audio/mpeg
    Body: <raw binary audio data>
    → HTTP 200 (direct S3 response, no backend involved)
 
-3. Use <key> as audioUrl when sending session turns:
+3. Use <path> as audioUrl when sending session turns:
    POST /learning/session/:convId
-   { "message": "Hello", "audioUrl": "uploads/recording.mp3" }
+   { "message": "Hello", "audioUrl": "iip505/20260525/.../recording.mp3" }
 ```
 
 **Failure cases**
@@ -1945,14 +2303,14 @@ GET /upload/presigned-url?fileName=audio.mp3&contentType=audio%2Fmpeg
 
 Full event type list for `/learning/session/:conversationId`:
 
-| Event type     | Trigger                | Fatal? |
-| -------------- | ---------------------- | ------ |
-| `stream_chunk` | AI text token arriving | No     |
-| `lesson_turn`  | AI turn fully complete | No     |
-| `tts_ready`    | TTS audio synthesized  | No     |
+| Event type     | Trigger                | Fatal?                 |
+| -------------- | ---------------------- | ---------------------- |
+| `stream_chunk` | AI text token arriving | No                     |
+| `lesson_turn`  | AI turn fully complete | No                     |
+| `tts_ready`    | TTS audio synthesized  | No                     |
 | `tts_error`    | TTS synthesis failed   | No — fall back to text |
 | `tts_timeout`  | TTS request timed out  | No — fall back to text |
-| `stream_end`   | Turn fully done        | No     |
+| `stream_end`   | Turn fully done        | No                     |
 | `error`        | Fatal stream error     | **Yes** — close stream |
 
 ---
@@ -1961,34 +2319,34 @@ Full event type list for `/learning/session/:conversationId`:
 
 Every field across all event types — `—` means the field is absent for that event.
 
-| Field | `stream_chunk` | `lesson_turn` | `tts_ready` | `tts_error` | `tts_timeout` | `stream_end` | `error` |
-| ----- | -------------- | ------------- | ----------- | ----------- | ------------- | ------------ | ------- |
-| `type` | `"stream_chunk"` | `"lesson_turn"` | `"tts_ready"` | `"tts_error"` | `"tts_timeout"` | `"stream_end"` | `"error"` |
-| `stepIndex` | int | int | int | int | int | int | int |
-| `operationId` | string | string | string | string | string | string | string |
-| `timestamp` | unix ms | unix ms | unix ms | unix ms | unix ms | unix ms | unix ms |
-| `data.chunkType` | `"text"` | — | — | — | — | — | — |
-| `data.content` | string | — | — | — | — | — | — |
-| `data.botText` | — | string | — | — | — | — | — |
-| `data.situation` | — | string \| null | — | — | — | — | — |
-| `data.npcLines` | — | string[] | — | — | — | — | — |
-| `data.correction` | — | string \| null | — | — | — | — | — |
-| `data.hint` | — | string \| null | — | — | — | — | — |
-| `data.displayMissions` | — | boolean | — | — | — | — | — |
-| `data.flags.isFinished` | — | boolean | — | — | — | — | — |
-| `data.flags.missionMoment` | — | boolean | — | — | — | — | — |
-| `data.flags.justCompleted` | — | boolean | — | — | — | — | — |
-| `data.progress.completed` | — | int | — | — | — | — | — |
-| `data.progress.total` | — | int | — | — | — | — | — |
-| `data.selectedQuizIds` | — | string[] | — | — | — | string[] | — |
-| `data.phase` | — | `"lesson"` | — | — | — | — | — |
-| `data.audioUrl` | — | — | string (full HTTPS URL) | — | — | string \| null (full HTTPS URL) | — |
-| `data.code` | — | — | — | `"TTS_FAILED"` | `"TIMEOUT"` | — | — |
-| `data.reason` | — | `"timeout"` \| — | — | string | string | `"timeout"` \| — | — |
-| `data.retryable` | — | — | — | `true` | `true` | — | — |
-| `data.text` | — | — | — | — | — | string \| null | — |
-| `data.isFinished` | — | — | — | — | — | boolean | — |
-| `data.message` | — | — | — | — | — | — | string |
+| Field                      | `stream_chunk`   | `lesson_turn`    | `tts_ready`             | `tts_error`    | `tts_timeout`   | `stream_end`                    | `error`   |
+| -------------------------- | ---------------- | ---------------- | ----------------------- | -------------- | --------------- | ------------------------------- | --------- |
+| `type`                     | `"stream_chunk"` | `"lesson_turn"`  | `"tts_ready"`           | `"tts_error"`  | `"tts_timeout"` | `"stream_end"`                  | `"error"` |
+| `stepIndex`                | int              | int              | int                     | int            | int             | int                             | int       |
+| `operationId`              | string           | string           | string                  | string         | string          | string                          | string    |
+| `timestamp`                | unix ms          | unix ms          | unix ms                 | unix ms        | unix ms         | unix ms                         | unix ms   |
+| `data.chunkType`           | `"text"`         | —                | —                       | —              | —               | —                               | —         |
+| `data.content`             | string           | —                | —                       | —              | —               | —                               | —         |
+| `data.botText`             | —                | string           | —                       | —              | —               | —                               | —         |
+| `data.situation`           | —                | string \| null   | —                       | —              | —               | —                               | —         |
+| `data.npcLines`            | —                | string[]         | —                       | —              | —               | —                               | —         |
+| `data.correction`          | —                | string \| null   | —                       | —              | —               | —                               | —         |
+| `data.hint`                | —                | string \| null   | —                       | —              | —               | —                               | —         |
+| `data.displayMissions`     | —                | boolean          | —                       | —              | —               | —                               | —         |
+| `data.flags.isFinished`    | —                | boolean          | —                       | —              | —               | —                               | —         |
+| `data.flags.missionMoment` | —                | boolean          | —                       | —              | —               | —                               | —         |
+| `data.flags.justCompleted` | —                | boolean          | —                       | —              | —               | —                               | —         |
+| `data.progress.completed`  | —                | int              | —                       | —              | —               | —                               | —         |
+| `data.progress.total`      | —                | int              | —                       | —              | —               | —                               | —         |
+| `data.selectedQuizIds`     | —                | string[]         | —                       | —              | —               | string[]                        | —         |
+| `data.phase`               | —                | `"lesson"`       | —                       | —              | —               | —                               | —         |
+| `data.audioUrl`            | —                | —                | string (full HTTPS URL) | —              | —               | string \| null (full HTTPS URL) | —         |
+| `data.code`                | —                | —                | —                       | `"TTS_FAILED"` | `"TIMEOUT"`     | —                               | —         |
+| `data.reason`              | —                | `"timeout"` \| — | —                       | string         | string          | `"timeout"` \| —                | —         |
+| `data.retryable`           | —                | —                | —                       | `true`         | `true`          | —                               | —         |
+| `data.text`                | —                | —                | —                       | —              | —               | string \| null                  | —         |
+| `data.isFinished`          | —                | —                | —                       | —              | —               | boolean                         | —         |
+| `data.message`             | —                | —                | —                       | —              | —               | —                               | string    |
 
 > **`audioUrl`** in `tts_ready` and `stream_end` is a full HTTPS URL — use it directly.
 >
@@ -2004,33 +2362,33 @@ Every field across all event types — `—` means the field is absent for that 
 
 Used in `GET /learning/lessons` and `GET /learning/current-lesson`.
 
-| Value       | Meaning                                                              |
-| ----------- | -------------------------------------------------------------------- |
-| `AVAILABLE` | Ready to study — the user can start this lesson now                  |
-| `UPCOMING`  | Next in queue — content pre-loaded but not yet playable              |
-| `LOCKED`    | Content not yet generated — will unlock as user progresses           |
-| `COMPLETED` | Finished at least once — may be replayed                             |
+| Value       | Meaning                                                    |
+| ----------- | ---------------------------------------------------------- |
+| `AVAILABLE` | Ready to study — the user can start this lesson now        |
+| `UPCOMING`  | Next in queue — content pre-loaded but not yet playable    |
+| `LOCKED`    | Content not yet generated — will unlock as user progresses |
+| `COMPLETED` | Finished at least once — may be replayed                   |
 
 ### `QuizType`
 
 Used in `GET /learning/lessons/:id` (`questions[].type`) and `POST /session/:convId/quiz-eval` (`quizType` in response).
 
-| Value            | `userAnswer` type                | Description                                        |
-| ---------------- | -------------------------------- | -------------------------------------------------- |
-| `MCQ`            | `number` — 0-based option index  | Multiple choice; `correctIndex` not sent to client |
-| `READ_ALOUD`     | `string` — spoken/transcribed    | User reads a sentence aloud                        |
-| `SENTENCE_BUILD` | `string` — assembled sentence    | User arranges words into a sentence                |
+| Value            | `userAnswer` type               | Description                                        |
+| ---------------- | ------------------------------- | -------------------------------------------------- |
+| `MCQ`            | `number` — 0-based option index | Multiple choice; `correctIndex` not sent to client |
+| `READ_ALOUD`     | `string` — spoken/transcribed   | User reads a sentence aloud                        |
+| `SENTENCE_BUILD` | `string` — assembled sentence   | User arranges words into a sentence                |
 
 ### `LearningStatus`
 
 Used in `GET /learning/dashboard` (`status` field).
 
-| Value      | Condition                                                        |
-| ---------- | ---------------------------------------------------------------- |
-| `Starter`  | No lessons completed yet                                         |
-| `Off pace` | Last completed lesson was ≥ 10 days ago                          |
-| `Active`   | Completed enough lessons this week relative to weekly target     |
-| `Behind`   | Not on pace this week, but last lesson within 10 days            |
+| Value      | Condition                                                    |
+| ---------- | ------------------------------------------------------------ |
+| `Starter`  | No lessons completed yet                                     |
+| `Off pace` | Last completed lesson was ≥ 10 days ago                      |
+| `Active`   | Completed enough lessons this week relative to weekly target |
+| `Behind`   | Not on pace this week, but last lesson within 10 days        |
 
 > Status is evaluated in the order listed above — `Starter` takes priority over `Off pace`, etc.
 
@@ -2082,12 +2440,13 @@ Client                                     Server
 
 2. **Build the payload string** — two accepted formats:
 
-   | Format | Payload | Use when |
-   |--------|---------|----------|
-   | Basic | `{timestamp}@@@{apiKey}` | Minimum viable signature |
+   | Format     | Payload                            | Use when                             |
+   | ---------- | ---------------------------------- | ------------------------------------ |
+   | Basic      | `{timestamp}@@@{apiKey}`           | Minimum viable signature             |
    | With nonce | `{timestamp}@@@{apiKey}@@@{nonce}` | Recommended — adds replay protection |
 
    Examples:
+
    ```
    Basic:      "1716000000000@@@sk-myapikey123"
    With nonce: "1716000000000@@@sk-myapikey123@@@x7f2qk9m3pz"
@@ -2116,11 +2475,11 @@ Client                                     Server
 
 ### 9.4 Timestamp Rules
 
-| Rule | Detail |
-|------|--------|
-| Unit | Unix **milliseconds** (13-digit integer) — not seconds |
-| Match | `x-api-timestamp` must equal the timestamp inside the encrypted payload |
-| Expiry | Request is rejected if `\|server_time − timestamp\| ≥ 300 000 ms` (5 minutes) |
+| Rule       | Detail                                                                              |
+| ---------- | ----------------------------------------------------------------------------------- |
+| Unit       | Unix **milliseconds** (13-digit integer) — not seconds                              |
+| Match      | `x-api-timestamp` must equal the timestamp inside the encrypted payload             |
+| Expiry     | Request is rejected if `\|server_time − timestamp\| ≥ 300 000 ms` (5 minutes)       |
 | Clock skew | Keep device clock in sync (NTP). A clock more than 5 minutes off will cause `ERR05` |
 
 ---
@@ -2151,12 +2510,13 @@ No authentication required. No request body.
 }
 ```
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `data.timestamp` | `number` | Current server UTC time — Unix **milliseconds** |
-| `data.timestampIso` | `string` | Current server UTC time — ISO 8601 |
+| Field               | Type     | Description                                     |
+| ------------------- | -------- | ----------------------------------------------- |
+| `data.timestamp`    | `number` | Current server UTC time — Unix **milliseconds** |
+| `data.timestampIso` | `string` | Current server UTC time — ISO 8601              |
 
 **When to call:**
+
 - On app cold-start, before the first signed request
 - After receiving `ERR05` (signature expired) — indicates the device clock has drifted beyond the 5-minute window
 
@@ -2207,8 +2567,8 @@ function generateSignature(apiKey, bundleId, appName) {
   return {
     'x-api-signature': encrypted.toString('base64'),
     'x-api-timestamp': timestamp,
-    'x-api-bundleid':  bundleId,
-    'App-name':        appName,
+    'x-api-bundleid': bundleId,
+    'App-name': appName,
   };
 }
 
@@ -2286,14 +2646,265 @@ request.addHeader("x-api-signature", makeSignature(apiKey, publicKeyPem, timesta
 
 ### 9.7 Signature Error Codes
 
-| errorCode | HTTP | Message | Cause | Fix |
-|-----------|------|---------|-------|-----|
-| `ERR01`   | 400  | Invalid scheme payload | Decrypted payload doesn't match `{ts}@@@{key}` | Check the `@@@` separator — do not URL-encode it |
-| `ERR02`   | 400  | Invalid keyId | API key inside the signature is not recognised | Confirm `apiKey` value matches what Apero issued |
-| `ERR03`   | 400  | Invalid timestamp | `x-api-timestamp` ≠ timestamp inside signature | Use the same variable for both header and payload |
-| `ERR04`   | 400  | Invalid format timestamp | Timestamp cannot be parsed as a number | Send an integer (ms), not an ISO date string |
-| `ERR05`   | 400  | Signature has expired | Request is > 5 minutes old | Generate a fresh timestamp per request — never reuse |
-| `ERR06`   | 400  | Error decrypted signature | Private key could not decrypt the signature | Verify you used the correct RSA public key |
-| `ERR07`   | 503  | Connection fail to api key service | Key verification service unreachable | Retry with exponential backoff |
-| `ERR08`   | 400  | Require header | `x-api-signature` or `x-api-timestamp` missing | Include all three signature headers on every request |
-| `ERR09`   | 400  | Missing signature params | Header present but empty | Ensure header values are non-empty strings |
+| errorCode | HTTP | Message                            | Cause                                          | Fix                                                  |
+| --------- | ---- | ---------------------------------- | ---------------------------------------------- | ---------------------------------------------------- |
+| `ERR01`   | 400  | Invalid scheme payload             | Decrypted payload doesn't match `{ts}@@@{key}` | Check the `@@@` separator — do not URL-encode it     |
+| `ERR02`   | 400  | Invalid keyId                      | API key inside the signature is not recognised | Confirm `apiKey` value matches what Apero issued     |
+| `ERR03`   | 400  | Invalid timestamp                  | `x-api-timestamp` ≠ timestamp inside signature | Use the same variable for both header and payload    |
+| `ERR04`   | 400  | Invalid format timestamp           | Timestamp cannot be parsed as a number         | Send an integer (ms), not an ISO date string         |
+| `ERR05`   | 400  | Signature has expired              | Request is > 5 minutes old                     | Generate a fresh timestamp per request — never reuse |
+| `ERR06`   | 400  | Error decrypted signature          | Private key could not decrypt the signature    | Verify you used the correct RSA public key           |
+| `ERR07`   | 503  | Connection fail to api key service | Key verification service unreachable           | Retry with exponential backoff                       |
+| `ERR08`   | 400  | Require header                     | `x-api-signature` or `x-api-timestamp` missing | Include all three signature headers on every request |
+| `ERR09`   | 400  | Missing signature params           | Header present but empty                       | Ensure header values are non-empty strings           |
+
+---
+
+## 10. User Profile — `GET /auth/me`
+
+```
+GET /api/v1/auth/me
+Authorization: Bearer <accessToken>
+```
+
+Returns the full user profile including learning path and weekly progress stats needed for the **Target** widget.
+
+### 10.1 Response Example
+
+```json
+{
+  "statusCode": 200,
+  "message": "Success",
+  "data": {
+    "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+    "deviceId": "device-001",
+    "email": null,
+    "displayName": "Alex",
+    "avatar": null,
+    "nativeLocale": "vi",
+    "timezone": null,
+    "lwRequired": 22,
+    "targetLanguageId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+    "currentLevelId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+    "onboardingCompletedAt": "2026-05-22T04:39:04.566Z",
+    "weeklyLessonsCompleted": 2,
+    "onboardingData": {
+      "age": 28,
+      "accent": "british",
+      "topics": ["technology", "daily conversation", "startup"],
+      "persona": "motivational",
+      "user_name": "Alex",
+      "l1_language": "vi",
+      "target_cefr": "C1",
+      "current_cefr": "A2",
+      "resolvedCefr": "A2",
+      "deadline_weeks": 16,
+      "feedback_style": "constructive",
+      "targetLanguage": "en",
+      "specific_target": "I want to improve my English for job interviews and remote meetings",
+      "lessons_per_week": 12,
+      "study_days_per_week": 6
+    },
+    "metadata": null,
+    "learningPath": {
+      "pace": "aggressive",
+      "target": "Improve English for job interviews and remote meetings",
+      "lwRequired": 22,
+      "totalLessonsToTarget": 30,
+      "totalLessonsJourney": 350,
+      "lessonsPerDay": 4,
+      "selectedContexts": ["Work", "Social Media"],
+      "levelDistribution": { "A2": 2, "B1": 8, "B2": 10, "C1": 10 },
+      "user": {
+        "name": "Alex",
+        "goal": "I want to improve my English for job interviews and remote meetings",
+        "l1Language": "vi",
+        "lwRequired": 22,
+        "targetCefr": "C1",
+        "currentCefr": "A2",
+        "deadlineWeeks": 16,
+        "targetLanguage": "en",
+        "studyDaysPerWeek": 6
+      },
+      "lessons": [
+        { "level": "A2", "order": 1,  "phase": "Warm-up", "topic": "HR & Recruitment",          "context": "Work",         "lessonId": "fc83bce4-ea54-5cb9-abbe-10970619aad5", "lessonRef": "lesson.002", "scenarioTitle": "Tech company HR phone screen",                  "backgroundScenario": "https://static.apero.vn/content/uploads/test_15_e4650b8956.png" },
+        { "level": "A2", "order": 2,  "phase": "Warm-up", "topic": "Meetings & Presentations",  "context": "Work",         "lessonId": "a6f09c6b-4785-501c-b7ba-79e277b0ecf1", "lessonRef": "lesson.020", "scenarioTitle": "Leading weekly team stand-up",                  "backgroundScenario": "https://static.apero.vn/content/uploads/Open_plan_office_stand_up_area_202605141627_4_5ccdb51b7d_jpg_202605151549_1543858601.jpeg" },
+        { "level": "B1", "order": 3,  "phase": "Bridge",  "topic": "Remote Work & Teamwork",    "context": "Work",         "lessonId": "1e721a3f-8cfc-591a-9b0d-7e5df0b82db6", "lessonRef": "lesson.075", "scenarioTitle": "Remote onboarding via video call",              "backgroundScenario": "https://static.apero.vn/content/uploads/Home_video_call_setup_desk_202605151637_4077c1b610.jpeg" },
+        { "level": "B1", "order": 4,  "phase": "Bridge",  "topic": "HR & Recruitment",          "context": "Work",         "lessonId": "33ec6a64-6c44-5111-b40c-cce7a4473297", "lessonRef": "lesson.009", "scenarioTitle": "Following up after job interview",              "backgroundScenario": "https://static.apero.vn/content/uploads/Tidy_desk_with_laptop_notebook_202605150908_44cf13caa9.jpeg" },
+        { "level": "B1", "order": 5,  "phase": "Bridge",  "topic": "Performance & Feedback",    "context": "Work",         "lessonId": "9ff35d04-f74a-5ac8-be56-d20460239425", "lessonRef": "lesson.063", "scenarioTitle": "Responding to performance review",              "backgroundScenario": "https://static.apero.vn/content/uploads/Executive_office_with_desk_and_202605151624_f7dac3762c.jpeg" },
+        { "level": "B1", "order": 6,  "phase": "Bridge",  "topic": "Meetings & Presentations",  "context": "Work",         "lessonId": "4ace1c70-8b65-54f4-a7f1-c1c309157c42", "lessonRef": "lesson.033", "scenarioTitle": "Presenting project update to team",             "backgroundScenario": "https://static.apero.vn/content/uploads/Team_meeting_room_with_table_202605141707_a6816a20d1.jpeg" },
+        { "level": "B1", "order": 7,  "phase": "Bridge",  "topic": "Emails & Communication",    "context": "Work",         "lessonId": "56570263-f376-54cf-8058-8441aae2bd53", "lessonRef": "lesson.039", "scenarioTitle": "Apologising for missed deadline",               "backgroundScenario": "https://static.apero.vn/content/uploads/A_modern_office_workspace_soft_202605141723_ab87c5eff8.jpeg" },
+        { "level": "B1", "order": 8,  "phase": "Bridge",  "topic": "Remote Work & Teamwork",    "context": "Work",         "lessonId": "558737b1-0135-5a32-aeff-d5e3c57a47c9", "lessonRef": "lesson.087", "scenarioTitle": "Requesting better remote work tools",           "backgroundScenario": "https://static.apero.vn/content/uploads/Home_video_call_setup_desk_202605151637_6ac1080ab9.jpeg" },
+        { "level": "B1", "order": 9,  "phase": "Bridge",  "topic": "HR & Recruitment",          "context": "Work",         "lessonId": "9b2094fb-6380-55e5-829d-4a61090518e4", "lessonRef": "lesson.015", "scenarioTitle": "Salary negotiation with HR",                    "backgroundScenario": "https://static.apero.vn/content/uploads/Corporate_meeting_room_with_table_202605141626_3_2dc11722e8.jpeg" },
+        { "level": "B1", "order": 10, "phase": "Bridge",  "topic": "Performance & Feedback",    "context": "Work",         "lessonId": "b79f378e-a158-5124-9347-2e63b420022a", "lessonRef": "lesson.069", "scenarioTitle": "Promotion discussion with manager",             "backgroundScenario": "https://static.apero.vn/content/uploads/Executive_office_with_desk_and_202605151624_7841c9dcb9.jpeg" },
+        { "level": "B2", "order": 11, "phase": "Core",    "topic": "Creating Content",           "context": "Social Media", "lessonId": "3b8cd9d6-d52d-5e86-a56e-0896ce2e03f5", "lessonRef": "lesson.634", "scenarioTitle": "Planning short social media video",             "backgroundScenario": "https://static.apero.vn/content/uploads/Content_creator_home_studio_back_202605161738_d2b115bd0b.jpeg" },
+        { "level": "B2", "order": 12, "phase": "Core",    "topic": "Engaging with Posts",        "context": "Social Media", "lessonId": "13cb564f-3f07-5d7b-a72a-68dfa3d86c49", "lessonRef": "lesson.652", "scenarioTitle": "Leaving thoughtful comment on post",            "backgroundScenario": "https://static.apero.vn/content/uploads/Home_desk_lounge_pastel_render_202605161742_2806f9d203.jpeg" },
+        { "level": "B2", "order": 13, "phase": "Core",    "topic": "Emails & Communication",    "context": "Work",         "lessonId": "2e9fdcaf-a1a3-5ec9-bb4d-5ea09cff1d99", "lessonRef": "lesson.046", "scenarioTitle": "Responding to customer complaint",              "backgroundScenario": "https://static.apero.vn/content/uploads/Office_workspace_desk_monitor_ke_202605141730_3_f820485a3c.jpeg" },
+        { "level": "B2", "order": 14, "phase": "Core",    "topic": "Remote Work & Teamwork",    "context": "Work",         "lessonId": "8d3e8d42-c250-5803-a495-1e4fa82e9d09", "lessonRef": "lesson.082", "scenarioTitle": "Resolving remote team conflict",                "backgroundScenario": "https://static.apero.vn/content/uploads/Home_video_call_setup_desk_202605151637_64cf8a7e4b.jpeg" },
+        { "level": "B2", "order": 15, "phase": "Core",    "topic": "Influencer & Brand Deals",  "context": "Social Media", "lessonId": "9c68f773-5d6b-578c-966a-6fc7e6a15511", "lessonRef": "lesson.712", "scenarioTitle": "Disclosing sponsored post to audience",         "backgroundScenario": "https://static.apero.vn/content/uploads/Content_creator_studio_with_camera_202605161745_855b686e86.jpeg" },
+        { "level": "B2", "order": 16, "phase": "Core",    "topic": "Building a Following",      "context": "Social Media", "lessonId": "de2b758e-a504-5e3b-ac36-c305da939aa8", "lessonRef": "lesson.670", "scenarioTitle": "Pitching content niche to audience",           "backgroundScenario": "https://static.apero.vn/content/uploads/Content_creator_studio_with_camera_202605161745_b4fda4be89.jpeg" },
+        { "level": "B2", "order": 17, "phase": "Core",    "topic": "Creating Content",           "context": "Social Media", "lessonId": "97bdeeba-5f02-50a8-a952-8d394a88b86a", "lessonRef": "lesson.640", "scenarioTitle": "Writing Instagram photo caption",               "backgroundScenario": "https://static.apero.vn/content/uploads/Content_creator_home_studio_back_202605161738_b40350ada4.jpeg" },
+        { "level": "B2", "order": 18, "phase": "Core",    "topic": "Engaging with Posts",        "context": "Social Media", "lessonId": "669860f9-5210-5b32-8caa-33b3b8542e72", "lessonRef": "lesson.658", "scenarioTitle": "Responding to negative comments professionally", "backgroundScenario": "https://static.apero.vn/content/uploads/Home_desk_lounge_pastel_render_202605161742_217584cb55.jpeg" },
+        { "level": "B2", "order": 19, "phase": "Core",    "topic": "Creating Content",           "context": "Social Media", "lessonId": "f860e514-c4bf-5e70-a226-1ce20c359c43", "lessonRef": "lesson.646", "scenarioTitle": "Recording a podcast episode intro",             "backgroundScenario": "https://static.apero.vn/content/uploads/Content_creator_home_studio_back_202605161738_d4a655ab09.jpeg" },
+        { "level": "B2", "order": 20, "phase": "Core",    "topic": "Engaging with Posts",        "context": "Social Media", "lessonId": "d9bd97ad-a625-5587-b84c-cc4d03b19741", "lessonRef": "lesson.664", "scenarioTitle": "Sharing and crediting creator's work",          "backgroundScenario": "https://static.apero.vn/content/uploads/Home_desk_lounge_pastel_render_202605161742_cec9cda37f.jpeg" },
+        { "level": "C1", "order": 21, "phase": "Stretch", "topic": "Online Safety & Privacy",   "context": "Social Media", "lessonId": "1b1b7080-6587-56cd-8363-3ad44cbf5746", "lessonRef": "lesson.689", "scenarioTitle": "Reporting fake account or scam",                "backgroundScenario": "https://static.apero.vn/content/uploads/Group_study_room_with_table_202605161555_ae8028ee2e.jpeg" },
+        { "level": "C1", "order": 22, "phase": "Stretch", "topic": "Building a Following",      "context": "Social Media", "lessonId": "d169fc72-83c6-5a01-9f5b-a9bfd2d51e1a", "lessonRef": "lesson.677", "scenarioTitle": "Collaborating with creator for growth",         "backgroundScenario": "https://static.apero.vn/content/uploads/Home_desk_lounge_pastel_render_202605161742_85d61cd09b.jpeg" },
+        { "level": "C1", "order": 23, "phase": "Stretch", "topic": "Influencer & Brand Deals",  "context": "Social Media", "lessonId": "a8132588-b527-58e2-ba2c-945224b7485e", "lessonRef": "lesson.707", "scenarioTitle": "Negotiating paid brand partnership",           "backgroundScenario": "https://static.apero.vn/content/uploads/Meeting_room_with_desk_and_202605161751_ab8a937023.jpeg" },
+        { "level": "C1", "order": 24, "phase": "Stretch", "topic": "Meetings & Presentations",  "context": "Work",         "lessonId": "18ac3568-f7ac-5637-9f04-c965421e71a6", "lessonRef": "lesson.029", "scenarioTitle": "Quarterly roadmap stakeholder presentation",    "backgroundScenario": "https://static.apero.vn/content/uploads/Corporate_boardroom_with_confere_202605141704_4_d82ac90de3.jpeg" },
+        { "level": "C1", "order": 25, "phase": "Stretch", "topic": "Emails & Communication",    "context": "Work",         "lessonId": "b1b13a56-a943-538c-90d4-57b7bf1bc5fd", "lessonRef": "lesson.053", "scenarioTitle": "Introducing yourself to new client",           "backgroundScenario": "https://static.apero.vn/content/uploads/Office_lobby_reception_table_flo_202605141741_87649f7309.jpeg" },
+        { "level": "C1", "order": 26, "phase": "Stretch", "topic": "Performance & Feedback",    "context": "Work",         "lessonId": "a8767084-451c-55e0-b32d-c07652869aeb", "lessonRef": "lesson.059", "scenarioTitle": "Feedback session with junior colleague",        "backgroundScenario": "https://static.apero.vn/content/uploads/Executive_office_with_desk_and_202605151624_497e1e4f21.jpeg" },
+        { "level": "C1", "order": 27, "phase": "Stretch", "topic": "Online Safety & Privacy",   "context": "Social Media", "lessonId": "99ae8464-9236-502f-97e1-9b04e9e3a84c", "lessonRef": "lesson.695", "scenarioTitle": "Setting social platform privacy settings",      "backgroundScenario": "https://static.apero.vn/content/uploads/Corporate_office_interior_desk_l_202605141621_d1ecf54804.jpeg" },
+        { "level": "C1", "order": 28, "phase": "Stretch", "topic": "Building a Following",      "context": "Social Media", "lessonId": "f796149c-410d-5d34-b2d4-9d3f65020398", "lessonRef": "lesson.683", "scenarioTitle": "Analysing follower engagement data",           "backgroundScenario": "https://static.apero.vn/content/uploads/Home_desk_lounge_pastel_render_202605161742_3b605be40f.jpeg" },
+        { "level": "C1", "order": 29, "phase": "Stretch", "topic": "Influencer & Brand Deals",  "context": "Social Media", "lessonId": "aa43edf1-4e75-5102-9452-34cfc8270529", "lessonRef": "lesson.719", "scenarioTitle": "Declining conflicting brand deal",              "backgroundScenario": "https://static.apero.vn/content/uploads/Home_desk_lounge_pastel_render_202605161742_b6d15880dd.jpeg" },
+        { "level": "C1", "order": 30, "phase": "Stretch", "topic": "Online Safety & Privacy",   "context": "Social Media", "lessonId": "93cfe850-4cdf-55c4-986b-b06f986f3317", "lessonRef": "lesson.701", "scenarioTitle": "Online safety talk with youth",                 "backgroundScenario": "https://static.apero.vn/content/uploads/Counselling_office_with_couch_bo_202605161442_bd0d673ef5.jpeg" }
+      ],
+      "checkpoints": [
+        { "type": "phase_start",   "message": "Interview English begins now",              "atLesson": 1 },
+        { "type": "level_up",      "message": "Stepping into B1 meeting talk",             "atLesson": 3 },
+        { "type": "level_up",      "message": "First taste: core interview skills",        "atLesson": 11 },
+        { "type": "midpoint",      "message": "Halfway — remote work momentum",            "atLesson": 15 },
+        { "type": "level_up",      "message": "Previewing advanced negotiation language",  "atLesson": 21 },
+        { "type": "final_stretch", "message": "Strong start — career ready",               "atLesson": 26 }
+      ],
+      "first3Details": [
+        {
+          "level": "A2",
+          "order": 1,
+          "phase": "Warm-up",
+          "lessonId": "fc83bce4-ea54-5cb9-abbe-10970619aad5",
+          "lessonRef": "lesson.002",
+          "topicName": "HR & Recruitment",
+          "contextName": "Work",
+          "scenarioTitle": "Tech company HR phone screen",
+          "scenarioDescription": "Today you are going to attend a job interview at a local company.",
+          "introLesson": "Hi Alex! To reach your goal of improving English for job interviews, let's kick off with your first lesson today. You smooth your shirt and take a deep breath as you walk into the bright office.",
+          "timeTalk": 300,
+          "timeQuiz": 150,
+          "setup": "You are a professional HR interviewer at a tech company conducting an interview. Speak in a polite, structured, and evaluative tone. Ask the learner questions about their background, product experience, and motivation.",
+          "vocabularies": [
+            { "vocabRef": "vocab.002",  "vocabularyDisplay": "interview", "wordType": "noun/verb", "phonetic": "/ˈɪntəvjuː/",  "definitionTarget": "a formal conversation to assess suitability", "definitionNative": "phỏng vấn",    "vocabAudioUrl": "https://static.apero.vn/content/uploads/vocab_002_49e62a2301.mp3" },
+            { "vocabRef": "vocab.722",  "vocabularyDisplay": "schedule",  "wordType": "noun/verb", "phonetic": "/ˈʃedjuːl/",   "definitionTarget": "a plan of times; to arrange a time",          "definitionNative": "lịch trình",   "vocabAudioUrl": "https://static.apero.vn/content/uploads/vocab_722_dc4e427967.mp3" },
+            { "vocabRef": "vocab.1441", "vocabularyDisplay": "meeting",   "wordType": "noun",      "phonetic": "/ˈmiːtɪŋ/",    "definitionTarget": "a gathering of people to discuss",            "definitionNative": "cuộc họp",     "vocabAudioUrl": "https://static.apero.vn/content/uploads/vocab_1441_43be766286.mp3" },
+            { "vocabRef": "vocab.2161", "vocabularyDisplay": "apply",     "wordType": "adverb",    "phonetic": null,            "definitionTarget": "(see: apply)",                                "definitionNative": "apply",        "vocabAudioUrl": "https://static.apero.vn/content/uploads/vocab_2161_e3c29f0513.mp3" },
+            { "vocabRef": "vocab.2881", "vocabularyDisplay": "salary",    "wordType": "noun",      "phonetic": "/ˈsæləri/",    "definitionTarget": "a fixed regular payment from an employer",    "definitionNative": "lương",        "vocabAudioUrl": "https://static.apero.vn/content/uploads/vocab_2881_fd0717ddaa.mp3" }
+          ],
+          "phrases": [
+            { "phraseRef": "phrase.002",  "text": "I would like to know more about HR & Recruitment.", "meaningTarget": "A polite request for more information on a subject.", "meaningNative": "Tôi muốn tìm hiểu thêm về Tuyển dụng nhân sự.",      "phraseAudio": "https://static.apero.vn/content/uploads/phrase_002_cc3b593a17.mp3",  "context": null },
+            { "phraseRef": "phrase.722",  "text": "Could you help me with this, please?",              "meaningTarget": "A polite request for assistance.",                    "meaningNative": "Bạn có thể giúp tôi với việc này được không?",       "phraseAudio": "https://static.apero.vn/content/uploads/phrase_722_480cbad9c9.mp3",  "context": null },
+            { "phraseRef": "phrase.1441", "text": "I understand. Thank you very much.",                "meaningTarget": "Confirming comprehension and expressing gratitude.",   "meaningNative": "Tôi hiểu. Cảm ơn bạn rất nhiều.",                   "phraseAudio": "https://static.apero.vn/content/uploads/phrase_1441_3323f8de89.mp3", "context": null }
+          ],
+          "missions": [
+            { "missionRef": "mission.002",  "order": 1, "title": "Introduce yourself briefly and mention your role.",        "intro": "Introduce yourself and your role." },
+            { "missionRef": "mission.722",  "order": 2, "title": "Ask one simple question about HR & Recruitment.",          "intro": "Ask one question about HR." },
+            { "missionRef": "mission.1441", "order": 3, "title": "Use a short phrase to express a preference or feeling.",   "intro": "Share a short preference or feeling." }
+          ],
+          "backgroundScenario": "https://static.apero.vn/content/uploads/test_15_e4650b8956.png"
+        },
+        {
+          "level": "A2",
+          "order": 2,
+          "phase": "Warm-up",
+          "lessonId": "a6f09c6b-4785-501c-b7ba-79e277b0ecf1",
+          "lessonRef": "lesson.020",
+          "topicName": "Meetings & Presentations",
+          "contextName": "Work",
+          "scenarioTitle": "Leading weekly team stand-up",
+          "scenarioDescription": "Leading a weekly team stand-up meeting",
+          "introLesson": "The room is quiet except for the soft hum of the projector. You stand up and look at your team, ready to share your update. It is time to speak.",
+          "timeTalk": 300,
+          "timeQuiz": 150,
+          "setup": "You are a team lead facilitating a weekly stand-up meeting. Prompt each team member to share their update: what they did, what they plan to do, and any blockers.",
+          "vocabularies": [
+            { "vocabRef": "vocab.020",  "vocabularyDisplay": "agenda",    "wordType": "noun",      "phonetic": "/əˈdʒendə/",   "definitionTarget": "a list of items to be discussed",             "definitionNative": "chương trình nghị sự", "vocabAudioUrl": "https://static.apero.vn/content/uploads/vocab_020_795b1c93d6.mp3" },
+            { "vocabRef": "vocab.740",  "vocabularyDisplay": "summary",   "wordType": "noun",      "phonetic": "/ˈsʌməri/",    "definitionTarget": "a brief account of main points",              "definitionNative": "tóm tắt",             "vocabAudioUrl": "https://static.apero.vn/content/uploads/vocab_740_f108859150.mp3" },
+            { "vocabRef": "vocab.1459", "vocabularyDisplay": "report",    "wordType": "verb/noun", "phonetic": "/rɪˈpɔːt/",    "definitionTarget": "to give an account of; an official statement", "definitionNative": "báo cáo",             "vocabAudioUrl": "https://static.apero.vn/content/uploads/vocab_1459_e041ba58e6.mp3" },
+            { "vocabRef": "vocab.2179", "vocabularyDisplay": "discuss",   "wordType": "verb",      "phonetic": "/dɪˈskʌs/",    "definitionTarget": "to talk about a topic in detail",             "definitionNative": "thảo luận",           "vocabAudioUrl": "https://static.apero.vn/content/uploads/vocab_2179_077a4b13eb.mp3" },
+            { "vocabRef": "vocab.2899", "vocabularyDisplay": "schedule",  "wordType": "noun/verb", "phonetic": "/ˈʃedjuːl/",   "definitionTarget": "a plan of times; to arrange a time",          "definitionNative": "lịch trình",          "vocabAudioUrl": "https://static.apero.vn/content/uploads/vocab_2899_7cde7c6214.mp3" }
+          ],
+          "phrases": [
+            { "phraseRef": "phrase.020",  "text": "I would like to know more about Meetings & Presentations.", "meaningTarget": "A polite request for more information on a subject.", "meaningNative": "Tôi muốn tìm hiểu thêm về Họp và Thuyết trình.",   "phraseAudio": "https://static.apero.vn/content/uploads/phrase_020_c11fa0abe5.mp3",  "context": null },
+            { "phraseRef": "phrase.740",  "text": "Could you help me with this, please?",                      "meaningTarget": "A polite request for assistance.",                    "meaningNative": "Bạn có thể giúp tôi với việc này được không?",       "phraseAudio": "https://static.apero.vn/content/uploads/phrase_740_a6e08507f2.mp3",  "context": null },
+            { "phraseRef": "phrase.1459", "text": "I understand. Thank you very much.",                        "meaningTarget": "Confirming comprehension and expressing gratitude.",   "meaningNative": "Tôi hiểu. Cảm ơn bạn rất nhiều.",                   "phraseAudio": "https://static.apero.vn/content/uploads/phrase_1459_e5208dbef4.mp3", "context": null }
+          ],
+          "missions": [
+            { "missionRef": "mission.020",  "order": 1, "title": "Introduce yourself briefly and mention your role.",        "intro": "Introduce yourself and your role." },
+            { "missionRef": "mission.740",  "order": 2, "title": "Ask one simple question about Meetings & Presentations.", "intro": "Ask a question about meetings." },
+            { "missionRef": "mission.1459", "order": 3, "title": "Use a short phrase to express a preference or feeling.",  "intro": "Share a feeling or preference." }
+          ],
+          "backgroundScenario": "https://static.apero.vn/content/uploads/Open_plan_office_stand_up_area_202605141627_4_5ccdb51b7d_jpg_202605151549_1543858601.jpeg"
+        },
+        {
+          "level": "B1",
+          "order": 3,
+          "phase": "Bridge",
+          "lessonId": "1e721a3f-8cfc-591a-9b0d-7e5df0b82db6",
+          "lessonRef": "lesson.075",
+          "topicName": "Remote Work & Teamwork",
+          "contextName": "Work",
+          "scenarioTitle": "Remote onboarding via video call",
+          "scenarioDescription": "Onboarding a new remote team member via video call",
+          "introLesson": "You adjust your camera, the soft click of the lens focusing breaking the quiet of your room. A notification pops up on your screen: the new team is joining the call. You smile, ready to introduce yourself.",
+          "timeTalk": 420,
+          "timeQuiz": 210,
+          "setup": "You are a new remote team member joining via video call for your first onboarding session. Ask questions about tools, workflows, team culture, and expectations.",
+          "vocabularies": [
+            { "vocabRef": "vocab.075",  "vocabularyDisplay": "asynchronous", "wordType": "adjective", "phonetic": null,                    "definitionTarget": "(see: asynchronous)",               "definitionNative": "asynchronous",            "vocabAudioUrl": "https://static.apero.vn/content/uploads/vocab_075_70d10eb043.mp3" },
+            { "vocabRef": "vocab.795",  "vocabularyDisplay": "productivity", "wordType": "noun",      "phonetic": "/ˌprɒdʌkˈtɪvɪti/",    "definitionTarget": "the efficiency of output",          "definitionNative": "năng suất",               "vocabAudioUrl": "https://static.apero.vn/content/uploads/vocab_795_29a18f0499.mp3" },
+            { "vocabRef": "vocab.1514", "vocabularyDisplay": "accountability","wordType": "noun",     "phonetic": "/əˌkaʊntəˈbɪlɪti/",   "definitionTarget": "responsibility for one's actions",  "definitionNative": "trách nhiệm giải trình",  "vocabAudioUrl": "https://static.apero.vn/content/uploads/vocab_1514_ec77f0c010.mp3" },
+            { "vocabRef": "vocab.2234", "vocabularyDisplay": "distributed",  "wordType": "adjective", "phonetic": null,                    "definitionTarget": "(see: distributed)",                "definitionNative": "distributed",             "vocabAudioUrl": "https://static.apero.vn/content/uploads/vocab_2234_a62b174948.mp3" },
+            { "vocabRef": "vocab.2954", "vocabularyDisplay": "facilitate",   "wordType": "verb",      "phonetic": "/fəˈsɪlɪteɪt/",        "definitionTarget": "to make an action easier",          "definitionNative": "tạo điều kiện",           "vocabAudioUrl": "https://static.apero.vn/content/uploads/vocab_2954_a0f1fefe31.mp3" }
+          ],
+          "phrases": [
+            { "phraseRef": "phrase.075",  "text": "I have some experience with Remote Work & Teamwork and I am keen to learn more.", "meaningTarget": "Sharing relevant experience and showing enthusiasm to develop further.", "meaningNative": "Tôi có một số kinh nghiệm về Làm việc từ xa và rất muốn học hỏi thêm.", "phraseAudio": "https://static.apero.vn/content/uploads/phrase_075_a8f839096b.mp3", "context": null },
+            { "phraseRef": "phrase.795",  "text": "Could you explain that in a little more detail, please?",                        "meaningTarget": "A polite request for a more thorough explanation.",                       "meaningNative": "Bạn có thể giải thích điều đó chi tiết hơn một chút được không?",  "phraseAudio": "https://static.apero.vn/content/uploads/phrase_795_c30b0a60c7.mp3",  "context": null },
+            { "phraseRef": "phrase.1514", "text": "I would be happy to help with that.",                                            "meaningTarget": "Expressing willingness and enthusiasm to offer assistance.",               "meaningNative": "Tôi rất vui lòng giúp đỡ điều đó.",                               "phraseAudio": "https://static.apero.vn/content/uploads/phrase_1514_dc8d63c03a.mp3", "context": null }
+          ],
+          "missions": [
+            { "missionRef": "mission.075",  "order": 1, "title": "Describe your experience or background related to Remote Work & Teamwork.",              "intro": "Share your remote work experience." },
+            { "missionRef": "mission.795",  "order": 2, "title": "Explain one key idea about the Onboarding a new remote team member via video call situation.", "intro": "Explain one onboarding idea." },
+            { "missionRef": "mission.1514", "order": 3, "title": "Ask a follow-up question to continue the conversation.",                                    "intro": "Ask a follow-up question." }
+          ],
+          "backgroundScenario": "https://static.apero.vn/content/uploads/Home_video_call_setup_desk_202605151637_4077c1b610.jpeg"
+        }
+      ]
+    },
+    "overallScoreCache": null,
+    "pathVersion": 8,
+    "tokenVersion": 0,
+    "isActive": true,
+    "metadata": null,
+    "createdAt": "2026-05-20T04:51:49.616Z",
+    "updatedAt": "2026-05-22T04:39:04.567Z",
+    "deletedAt": null,
+    "weeklyLessonsCompleted": 2
+  },
+  "timestamp": "22/05/2026 13:42:59",
+  "path": "/api/v1/auth/me",
+  "traceId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+}
+```
+
+### 10.2 Key Response Fields
+
+| Field | Type | Description |
+| ----- | ---- | ----------- |
+| `data.weeklyLessonsCompleted` | `number` | Lessons completed since Monday 00:00:00 UTC of the current week |
+| `data.learningPath.lwRequired` | `number` | Weekly lesson target — lessons/week needed to hit the goal on time |
+| `data.learningPath.target` | `string` | User's learning goal text |
+| `data.learningPath.lessons` | `array` | Ordered list of lessons in this user's path |
+| `data.learningPath.totalLessonsToTarget` | `number` | Total lessons in this path to reach target CEFR level |
+| `data.learningPath.totalLessonsJourney` | `number` | Total lessons available in the content library |
+
+### 10.3 Target Widget Mapping
+
+```
+Target label       → data.learningPath.target
+This week's target → data.weeklyLessonsCompleted / data.learningPath.lwRequired lessons
+```
+
+### 10.4 Failure Cases
+
+| Condition     | HTTP | errorCode |
+| ------------- | ---- | --------- |
+| No token      | 401  | `ERR15`   |
+| Token expired | 401  | `ERR108`  |

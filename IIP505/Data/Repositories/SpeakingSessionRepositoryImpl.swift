@@ -39,12 +39,12 @@ nonisolated final class SpeakingSessionRepositoryImpl: SpeakingSessionRepository
             Task {
                 do {
                     var audioKey: String?
-//                    if let fileUrl = audioFileUrl {
-//                        audioKey = try await sdk.upload.uploadFile(
-//                            fileURL: fileUrl,
-//                            contentType: "audio/m4a"
-//                        )
-//                    }
+                    if let fileUrl = audioFileUrl {
+                        audioKey = try await sdk.upload.uploadFile(
+                            fileURL: fileUrl,
+                            contentType: "audio/m4a"
+                        )
+                    }
 
                     let turn = SessionTurnRequest(
                         message: transcript,

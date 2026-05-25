@@ -5,47 +5,62 @@
 //  Created by Tran Anh Quan on 08-05-2026.
 //
 
-import SwiftUI
 import FactoryKit
+import SwiftUI
 
 struct ExploreView: View {
     @State private var viewModel = Container.shared.exploreViewModel()
     @State private var selectedContext: ContextConversation?
 
     var body: some View {
-        ScrollView(.vertical, showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 24) {
-                Text("Explore")
-                    .font(AppFont.custom(size: 28, weight: .bold, relativeTo: .largeTitle))
-                    .foregroundStyle(AppColor.textPrimary)
-                    .padding(.horizontal)
+        ZStack {
+            Image("img_background_explore")
+                .resizable()
+                .scaledToFill()
+                .ignoresSafeArea()
 
-                if viewModel.isLoading {
-                    ProgressView()
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 230)
-                } else if let error = viewModel.errorMessage {
-                    Text(error)
-                        .foregroundStyle(AppColor.error)
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 24) {
+                    Text("Explore")
+                        .font(
+                            AppFont.custom(
+                                size: 28,
+                                weight: .bold,
+                                relativeTo: .largeTitle
+                            )
+                        )
+                        .foregroundStyle(AppColor.textPrimary)
                         .padding(.horizontal)
-                } else {
-                    ContextConversationCarousel(
-                        contexts: viewModel.contextConversations,
-                        onSelectionChange: { selectedContext = $0 }
-                    )
 
-                    if let context = selectedContext {
-                        ConversationTopicList(context: context)
-                            .animation(.easeInOut(duration: 0.2), value: context.id)
+                    if viewModel.isLoading {
+                        ProgressView()
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 230)
+                    } else if let error = viewModel.errorMessage {
+                        Text(error)
+                            .foregroundStyle(AppColor.error)
+                            .padding(.horizontal)
+                    } else {
+                        ContextConversationCarousel(
+                            contexts: viewModel.contextConversations,
+                            onSelectionChange: { selectedContext = $0 }
+                        )
+
+                        if let context = selectedContext {
+                            ConversationTopicList(context: context)
+                                .animation(
+                                    .easeInOut(duration: 0.2),
+                                    value: context.id
+                                )
+                        }
                     }
                 }
+                .padding(.top)
             }
-            .padding(.top)
-        }
-        .background(AppColor.background)
-        .task {
-            await viewModel.loadContextConversations()
-            selectedContext = viewModel.contextConversations.first
+            .task {
+                await viewModel.loadContextConversations()
+                selectedContext = viewModel.contextConversations.first
+            }
         }
     }
 }

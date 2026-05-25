@@ -19,7 +19,8 @@ struct ReportCoordinatorView: View {
 
     private func destination(for route: ReportRoute) -> AnyView {
         switch route {
-            // Add your report routes here later
+//        case .toSetting:
+//        case .toLanguageSetting:
         }
         return AnyView(EmptyView())
     }

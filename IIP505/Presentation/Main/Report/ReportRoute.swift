@@ -8,5 +8,6 @@
 import Foundation
 
 enum ReportRoute: Routable {
-    
+//    case toSetting
+//    case toLanguageSetting
 }

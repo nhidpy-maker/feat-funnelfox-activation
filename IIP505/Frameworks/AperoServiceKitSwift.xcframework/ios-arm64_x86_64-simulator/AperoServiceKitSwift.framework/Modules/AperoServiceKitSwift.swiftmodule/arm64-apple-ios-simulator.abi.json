@@ -5807,7 +5807,7 @@
           {
             "kind": "Function",
             "name": "presignedURL",
-            "printedName": "presignedURL(fileName:contentType:size:)",
+            "printedName": "presignedURL(fileName:contentType:expiresIn:)",
             "children": [
               {
                 "kind": "TypeNominal",
@@ -5844,8 +5844,8 @@
               }
             ],
             "declKind": "Func",
-            "usr": "s:20AperoServiceKitSwift06UploadB0C12presignedURL8fileName11contentType4sizeAA20PresignedURLResponseVSS_SSSiSgtYaKF",
-            "mangledName": "$s20AperoServiceKitSwift06UploadB0C12presignedURL8fileName11contentType4sizeAA20PresignedURLResponseVSS_SSSiSgtYaKF",
+            "usr": "s:20AperoServiceKitSwift06UploadB0C12presignedURL8fileName11contentType9expiresInAA20PresignedURLResponseVSS_SSSiSgtYaKF",
+            "mangledName": "$s20AperoServiceKitSwift06UploadB0C12presignedURL8fileName11contentType9expiresInAA20PresignedURLResponseVSS_SSSiSgtYaKF",
             "moduleName": "AperoServiceKitSwift",
             "declAttributes": [
               "AccessControl",
@@ -5857,7 +5857,7 @@
           {
             "kind": "Function",
             "name": "uploadAudio",
-            "printedName": "uploadAudio(data:fileName:contentType:onProgress:)",
+            "printedName": "uploadAudio(data:fileName:contentType:expiresIn:onProgress:)",
             "children": [
               {
                 "kind": "TypeNominal",
@@ -5886,64 +5886,17 @@
               {
                 "kind": "TypeNominal",
                 "name": "Optional",
-                "printedName": "((Swift.Double) -> ())?",
+                "printedName": "Swift.Int?",
                 "children": [
                   {
-                    "kind": "TypeFunc",
-                    "name": "Function",
-                    "printedName": "(Swift.Double) -> ()",
-                    "children": [
-                      {
-                        "kind": "TypeNominal",
-                        "name": "Void",
-                        "printedName": "()"
-                      },
-                      {
-                        "kind": "TypeNominal",
-                        "name": "Double",
-                        "printedName": "Swift.Double",
-                        "usr": "s:Sd"
-                      }
-                    ]
+                    "kind": "TypeNominal",
+                    "name": "Int",
+                    "printedName": "Swift.Int",
+                    "usr": "s:Si"
                   }
                 ],
                 "hasDefaultArg": true,
                 "usr": "s:Sq"
-              }
-            ],
-            "declKind": "Func",
-            "usr": "s:20AperoServiceKitSwift06UploadB0C11uploadAudio4data8fileName11contentType10onProgressSS10Foundation4DataV_S2SySdYbcSgtYaKF",
-            "mangledName": "$s20AperoServiceKitSwift06UploadB0C11uploadAudio4data8fileName11contentType10onProgressSS10Foundation4DataV_S2SySdYbcSgtYaKF",
-            "moduleName": "AperoServiceKitSwift",
-            "declAttributes": [
-              "AccessControl",
-              "RawDocComment"
-            ],
-            "throwing": true,
-            "funcSelfKind": "NonMutating"
-          },
-          {
-            "kind": "Function",
-            "name": "uploadFile",
-            "printedName": "uploadFile(fileURL:contentType:onProgress:)",
-            "children": [
-              {
-                "kind": "TypeNominal",
-                "name": "String",
-                "printedName": "Swift.String",
-                "usr": "s:SS"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "URL",
-                "printedName": "Foundation.URL",
-                "usr": "s:10Foundation3URLV"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "String",
-                "printedName": "Swift.String",
-                "usr": "s:SS"
               },
               {
                 "kind": "TypeNominal",
@@ -5974,8 +5927,85 @@
               }
             ],
             "declKind": "Func",
-            "usr": "s:20AperoServiceKitSwift06UploadB0C10uploadFile7fileURL11contentType10onProgressSS10Foundation0I0V_SSySdYbcSgtYaKF",
-            "mangledName": "$s20AperoServiceKitSwift06UploadB0C10uploadFile7fileURL11contentType10onProgressSS10Foundation0I0V_SSySdYbcSgtYaKF",
+            "usr": "s:20AperoServiceKitSwift06UploadB0C11uploadAudio4data8fileName11contentType9expiresIn10onProgressSS10Foundation4DataV_S2SSiSgySdYbcSgtYaKF",
+            "mangledName": "$s20AperoServiceKitSwift06UploadB0C11uploadAudio4data8fileName11contentType9expiresIn10onProgressSS10Foundation4DataV_S2SSiSgySdYbcSgtYaKF",
+            "moduleName": "AperoServiceKitSwift",
+            "declAttributes": [
+              "AccessControl",
+              "RawDocComment"
+            ],
+            "throwing": true,
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
+            "name": "uploadFile",
+            "printedName": "uploadFile(fileURL:contentType:expiresIn:onProgress:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "String",
+                "printedName": "Swift.String",
+                "usr": "s:SS"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "URL",
+                "printedName": "Foundation.URL",
+                "usr": "s:10Foundation3URLV"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "String",
+                "printedName": "Swift.String",
+                "usr": "s:SS"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "Swift.Int?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Int",
+                    "printedName": "Swift.Int",
+                    "usr": "s:Si"
+                  }
+                ],
+                "hasDefaultArg": true,
+                "usr": "s:Sq"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "((Swift.Double) -> ())?",
+                "children": [
+                  {
+                    "kind": "TypeFunc",
+                    "name": "Function",
+                    "printedName": "(Swift.Double) -> ()",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "Void",
+                        "printedName": "()"
+                      },
+                      {
+                        "kind": "TypeNominal",
+                        "name": "Double",
+                        "printedName": "Swift.Double",
+                        "usr": "s:Sd"
+                      }
+                    ]
+                  }
+                ],
+                "hasDefaultArg": true,
+                "usr": "s:Sq"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:20AperoServiceKitSwift06UploadB0C10uploadFile7fileURL11contentType9expiresIn10onProgressSS10Foundation0I0V_SSSiSgySdYbcSgtYaKF",
+            "mangledName": "$s20AperoServiceKitSwift06UploadB0C10uploadFile7fileURL11contentType9expiresIn10onProgressSS10Foundation0I0V_SSSiSgySdYbcSgtYaKF",
             "moduleName": "AperoServiceKitSwift",
             "declAttributes": [
               "AccessControl",
@@ -36643,8 +36673,8 @@
           },
           {
             "kind": "Var",
-            "name": "key",
-            "printedName": "key",
+            "name": "path",
+            "printedName": "path",
             "children": [
               {
                 "kind": "TypeNominal",
@@ -36654,8 +36684,8 @@
               }
             ],
             "declKind": "Var",
-            "usr": "s:20AperoServiceKitSwift20PresignedURLResponseV3keySSvp",
-            "mangledName": "$s20AperoServiceKitSwift20PresignedURLResponseV3keySSvp",
+            "usr": "s:20AperoServiceKitSwift20PresignedURLResponseV4pathSSvp",
+            "mangledName": "$s20AperoServiceKitSwift20PresignedURLResponseV4pathSSvp",
             "moduleName": "AperoServiceKitSwift",
             "declAttributes": [
               "HasStorage",
@@ -36678,53 +36708,8 @@
                   }
                 ],
                 "declKind": "Accessor",
-                "usr": "s:20AperoServiceKitSwift20PresignedURLResponseV3keySSvg",
-                "mangledName": "$s20AperoServiceKitSwift20PresignedURLResponseV3keySSvg",
-                "moduleName": "AperoServiceKitSwift",
-                "implicit": true,
-                "accessorKind": "get"
-              }
-            ]
-          },
-          {
-            "kind": "Var",
-            "name": "expiresIn",
-            "printedName": "expiresIn",
-            "children": [
-              {
-                "kind": "TypeNominal",
-                "name": "Int",
-                "printedName": "Swift.Int",
-                "usr": "s:Si"
-              }
-            ],
-            "declKind": "Var",
-            "usr": "s:20AperoServiceKitSwift20PresignedURLResponseV9expiresInSivp",
-            "mangledName": "$s20AperoServiceKitSwift20PresignedURLResponseV9expiresInSivp",
-            "moduleName": "AperoServiceKitSwift",
-            "declAttributes": [
-              "HasStorage",
-              "AccessControl",
-              "RawDocComment"
-            ],
-            "isLet": true,
-            "hasStorage": true,
-            "accessors": [
-              {
-                "kind": "Accessor",
-                "name": "Get",
-                "printedName": "Get()",
-                "children": [
-                  {
-                    "kind": "TypeNominal",
-                    "name": "Int",
-                    "printedName": "Swift.Int",
-                    "usr": "s:Si"
-                  }
-                ],
-                "declKind": "Accessor",
-                "usr": "s:20AperoServiceKitSwift20PresignedURLResponseV9expiresInSivg",
-                "mangledName": "$s20AperoServiceKitSwift20PresignedURLResponseV9expiresInSivg",
+                "usr": "s:20AperoServiceKitSwift20PresignedURLResponseV4pathSSvg",
+                "mangledName": "$s20AperoServiceKitSwift20PresignedURLResponseV4pathSSvg",
                 "moduleName": "AperoServiceKitSwift",
                 "implicit": true,
                 "accessorKind": "get"
@@ -36734,7 +36719,7 @@
           {
             "kind": "Constructor",
             "name": "init",
-            "printedName": "init(url:key:expiresIn:)",
+            "printedName": "init(url:path:)",
             "children": [
               {
                 "kind": "TypeNominal",
@@ -36753,17 +36738,11 @@
                 "name": "String",
                 "printedName": "Swift.String",
                 "usr": "s:SS"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "Int",
-                "printedName": "Swift.Int",
-                "usr": "s:Si"
               }
             ],
             "declKind": "Constructor",
-            "usr": "s:20AperoServiceKitSwift20PresignedURLResponseV3url3key9expiresInAC10Foundation3URLV_SSSitcfc",
-            "mangledName": "$s20AperoServiceKitSwift20PresignedURLResponseV3url3key9expiresInAC10Foundation3URLV_SSSitcfc",
+            "usr": "s:20AperoServiceKitSwift20PresignedURLResponseV3url4pathAC10Foundation3URLV_SStcfc",
+            "mangledName": "$s20AperoServiceKitSwift20PresignedURLResponseV3url4pathAC10Foundation3URLV_SStcfc",
             "moduleName": "AperoServiceKitSwift",
             "declAttributes": [
               "AccessControl"

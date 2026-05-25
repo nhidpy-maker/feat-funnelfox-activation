@@ -56,6 +56,10 @@ extension Container {
     var reTargetUseCase: Factory<ReTargetUseCase> {
         self { ReTargetUseCase(repository: self.authRepository()) }
     }
+
+    var submitOnboardingUseCase: Factory<SubmitOnboardingUseCase> {
+        self { SubmitOnboardingUseCase(repository: self.onboardingRepository()) }
+    }
 }
 
 @MainActor

@@ -12,8 +12,11 @@ struct AppCoordinatorView: View {
             switch coordinator.stage {
             case .splash:
                 SplashView()
-            // case .onboarding:
-            //     onboardingView
+            case .onboarding:
+                OnboardingRoot(legacyProfile: coordinator.onboardingProfile)
+                    .onChange(of: coordinator.onboardingProfile.onboarded) { _, done in
+                        if done { coordinator.finishOnboarding() }
+                    }
             case .main:
                 MainTabView()
             }

@@ -53,6 +53,7 @@ public nonisolated struct LessonDetail: Identifiable, Sendable, Hashable {
 }
 
 public nonisolated enum CEFRLevel: String, Sendable, Hashable, CaseIterable {
+    case a0 = "A0"
     case a1 = "A1"
     case
         a2 = "A2"
@@ -65,9 +66,13 @@ public nonisolated enum CEFRLevel: String, Sendable, Hashable, CaseIterable {
     case
         c2 = "C2"
 
+    public init?(loose value: String) {
+        self.init(rawValue: value.uppercased())
+    }
+
     var talkDurationInSec: Int {
         switch self {
-        case .a1, .a2: return 300
+        case .a0, .a1, .a2: return 300
         case .b1, .b2: return 420
         case .c1, .c2: return 600
         }

@@ -36,6 +36,10 @@ extension Container {
     var dashboardRepository: Factory<any DashboardRepository> {
         self { DashboardRepositoryImpl(sdk: self.apeClient()) }
     }
+
+    var onboardingRepository: Factory<any OnboardingRepository> {
+        self { OnboardingRepositoryImpl(sdk: self.apeClient()) }
+    }
 }
 
 @MainActor

@@ -48,5 +48,12 @@ fastlane/test_output
 # Pencil design files
 *.pen
 
+# Bruno API client
+API_IIP505/*.yml
+API_IIP505/*.yaml
+
+# Root-level docs (not the IIP505/doc inside the app)
+/doc/
+
 # Claude Code
 .claude/

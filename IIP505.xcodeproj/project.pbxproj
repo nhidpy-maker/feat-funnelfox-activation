@@ -12,7 +12,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		288B9A032FC0468D00779CCA /* AperoServiceKitSwift.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = AperoServiceKitSwift.xcframework; path = ../../Downloads/AperoServiceKitSwift.xcframework; sourceTree = "<group>"; };
+		28A0ACD42FC4341300168628 /* AperoServiceKitSwift.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = AperoServiceKitSwift.xcframework; sourceTree = "<group>"; };
 		CCF9AC912FAAE1D600BF265A /* IIP505.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = IIP505.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -53,7 +53,7 @@
 		288B9A022FC0468D00779CCA /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
-				288B9A032FC0468D00779CCA /* AperoServiceKitSwift.xcframework */,
+				28A0ACD42FC4341300168628 /* AperoServiceKitSwift.xcframework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ScenarioDetailView: View {
     @State private var viewModel: ScenarioDetailViewModel
+    @Environment(\.scenePhase) private var scenePhase
     private let onBack: () -> Void
     private let onStartConversation: () -> Void
 
@@ -120,6 +121,19 @@ struct ScenarioDetailView: View {
             }
         }
         .task { await viewModel.loadDetail() }
+        .onDisappear { viewModel.onScreenDisappear() }
+        .onChange(of: scenePhase) { _, newPhase in
+            switch newPhase {
+            case .background:
+                viewModel.onAppBackgrounded()
+            case .active:
+                viewModel.onAppForegrounded()
+            case .inactive:
+                break
+            @unknown default:
+                break
+            }
+        }
         .baseBottomSheet(
             isPresented: Binding(
                 get: { viewModel.activeSheet != nil },
@@ -127,14 +141,18 @@ struct ScenarioDetailView: View {
                     if !newValue { viewModel.dismissSheet() }
                 }
             ),
-            showDragHandler: false
+            showDragHandler: true
         ) {
             Group {
                 switch viewModel.activeSheet {
                 case .wordDetail(let word):
-                    WordDetailSheetView(word: word, onSpeakerTap: {})
+                    WordDetailSheetView(word: word, onSpeakerTap: {
+                        viewModel.playWordAudio(word)
+                    })
                 case .phraseDetail(let phrase):
-                    PhraseDetailSheetView(phrase: phrase, onSpeakerTap: {})
+                    PhraseDetailSheetView(phrase: phrase, onSpeakerTap: {
+                        viewModel.playPhraseAudio(phrase)
+                    })
                 case .none:
                     EmptyView()
                 }
@@ -193,7 +211,6 @@ struct ScenarioDetailView: View {
                 }
                 .padding(.horizontal, 20)
             }
-            .scrollDisabled(viewModel.step == .situation)
             .scrollIndicators(.hidden)
             .defaultScrollAnchor(.bottom)
             .containerRelativeFrame(.vertical, count: 17, span: 8, spacing: 0)
@@ -228,6 +245,9 @@ struct ScenarioDetailView: View {
                     words: detail.vocabulary,
                     onWordTap: { word in
                         viewModel.showWordDetail(word)
+                    },
+                    onSpeakerTap: { word in
+                        viewModel.playWordAudio(word)
                     }
                 )
 
@@ -235,6 +255,9 @@ struct ScenarioDetailView: View {
                     phrases: detail.phrases,
                     onPhraseTap: { phrase in
                         viewModel.showPhraseDetail(phrase)
+                    },
+                    onSpeakerTap: { phrase in
+                        viewModel.playPhraseAudio(phrase)
                     }
                 )
             }
@@ -269,7 +292,8 @@ extension View {
 #Preview {
     ScenarioDetailView(viewModel: ScenarioDetailViewModel(
         id: "preview",
-        getLessonDetailUseCase: GetLessonDetailUseCase(repository: PreviewLessonRepository())
+        getLessonDetailUseCase: GetLessonDetailUseCase(repository: PreviewLessonRepository()),
+        audioPlayer: SilentAudioPlayer()
     ))
 }
 

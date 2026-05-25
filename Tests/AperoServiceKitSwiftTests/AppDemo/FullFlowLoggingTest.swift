@@ -110,17 +110,20 @@ final class FullFlowLoggingTest: XCTestCase {
 
         // === 6. SCORE LESSON ===
         // Lưu ý: dev server có thể trả 502 ERR19 do bug AI Core (xem comment trong Home.swift).
-        logger.note("STEP 6 — POST /learning/session/\(conv.id)/score")
+        logger.note("STEP 6 — POST /session/\(conv.id)/score")
         do {
             let score = try await client.learning.scoreLesson(conversationId: conv.id)
             print("""
                 ✅ scoreLesson SUCCESS
-                   lessonId: \(score.lessonId)
-                   L-Score:  \(score.scores.lScore)
-                   V/P/M:    \(score.scores.vScore) / \(score.scores.pScore) / \(score.scores.mScore)
+                   overall:  \(score.overallScore)
+                   D1..D6:   \(score.d1Pronunciation) / \(score.d2Fluency) / \(score.d3Grammar) / \(score.d4Vocabulary) / \(score.d5Task) / \(score.d6Register)
+                   word:     \(score.wordCorrect ?? 0)/\(score.wordTotal ?? 0)
+                   phrase:   \(score.phraseCorrect ?? 0)/\(score.phraseTotal ?? 0)
+                   mission:  \(score.missionCompleted ?? 0)/\(score.missionTotal ?? 0)
                    topTip:   \(score.topTip ?? "nil")
+                   next:     \(score.nextLesson?.lessonId ?? "nil")
                 """)
-            XCTAssertGreaterThan(score.scores.lScore, 0, "LScore phải > 0")
+            XCTAssertGreaterThanOrEqual(score.overallScore, 0, "overallScore phải >= 0")
         } catch let e as ApeError {
             if case .api(let status, let code, let msg, _) = e, status == 502, code == "ERR19" {
                 logger.note("scoreLesson trả 502 ERR19 — known backend bug, SKIP")

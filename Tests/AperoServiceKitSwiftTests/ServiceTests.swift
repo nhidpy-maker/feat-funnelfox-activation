@@ -159,37 +159,37 @@ final class ServiceTests: XCTestCase {
         }
     }
 
-    // MARK: - LearningService: scoreLesson (API v2 shape)
+    // MARK: - LearningService: scoreLesson (API v2 — section 5.8 flat shape)
 
     func testScoreLessonUnwrapsLessonScore() async throws {
         MockURLProtocol.responder = { req in
-            XCTAssertEqual(req.url?.path, "/v1/learning/session/conv-1/score")
+            XCTAssertEqual(req.url?.path, "/v1/session/conv-1/score")
             let body = #"""
-            {"statusCode":201,"data":{"lessonScore":{
-              "lessonId":"lesson.008",
-              "scores":{"VScore":20,"PScore":0,"MScore":0,"LScore":5},
-              "dims":{
-                "D1":{"D1a":0,"D1b":0,"D1c":0,"score":0},
-                "D2":{"D2a":100,"D2b":100,"D2c":100,"score":100},
-                "D3":{"D3a":100,"D3b":90,"score":95},
-                "D4":{"D4a":90,"D4b":100,"score":95},
-                "D5":{"D5a":0,"D5b":25,"score":12.5},
-                "D6":{"D6a":100,"D6b":100,"score":100}
-              },
-              "vocabScores":{},"phraseScores":{},"missionScores":{},
-              "weakestDim":"D5","weakestSubDim":"D5a","summary":[],"toptip":null
-            }}}
+            {"statusCode":201,"data":{
+              "overallScore":80,
+              "d1Pronunciation":20,"d2Fluency":50,"d3Grammar":100,
+              "d4Vocabulary":70,"d5Task":70,"d6Register":70,
+              "wordCorrect":3,"wordTotal":6,
+              "phraseCorrect":3,"phraseTotal":6,
+              "missionCompleted":2,"missionTotal":3,
+              "summary":["Excellent grammar."],
+              "topTip":"Focus on completing all parts.",
+              "mistakes":[{"wrong":"I am work","correct":"I work"}],
+              "lesson":{"scenarioTitle":"HR Phone Screen","contextName":"Work","topicName":"Job Hunting","level":"A2"},
+              "nextLesson":{"lessonId":"uuid-next","scenarioTitle":"HR Phone Screen","contextName":"Work","topicName":"Job Hunting","level":"B1"}
+            }}
             """#
             let resp = HTTPURLResponse(url: req.url!, statusCode: 201, httpVersion: nil, headerFields: nil)!
             return (resp, Data(body.utf8))
         }
         let learning = LearningService(http: makeHTTP())
         let score = try await learning.scoreLesson(conversationId: "conv-1")
-        XCTAssertEqual(score.lessonId, "lesson.008")
-        XCTAssertEqual(score.scores.lScore, 5)
-        XCTAssertEqual(score.scores.vScore, 20)
-        XCTAssertEqual(score.dims.d3.score, 95)
-        XCTAssertEqual(score.weakestDim, "D5")
+        XCTAssertEqual(score.overallScore, 80)
+        XCTAssertEqual(score.d3Grammar, 100)
+        XCTAssertEqual(score.wordCorrect, 3)
+        XCTAssertEqual(score.mistakes?.first?.correct, "I work")
+        XCTAssertEqual(score.lesson?.level, "A2")
+        XCTAssertEqual(score.nextLesson?.lessonId, "uuid-next")
     }
 
     // MARK: - UploadService

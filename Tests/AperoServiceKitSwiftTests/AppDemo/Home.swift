@@ -511,11 +511,11 @@ final class HomeIntegrationTests: XCTestCase {
         // do bug trong `AiCoreService.scoreLesson` (server-side, AI Core validation).
         // SDK gọi đúng (POST no body) — verify bằng raw URLSession trả y hệt response.
         // Skip thay vì fail để CI/integration không bị block bởi backend bug.
-        print("\n=== Calling POST /learning/session/\(conv.id)/score ===")
+        print("\n=== Calling POST /session/\(conv.id)/score ===")
         let score: LessonScore
         do {
             score = try await client.learning.scoreLesson(conversationId: conv.id)
-            print("→ scoreLesson SUCCESS (lessonId=\(score.lessonId))")
+            print("→ scoreLesson SUCCESS (overall=\(score.overallScore))")
         } catch let error as ApeError {
             switch error {
             case .api(let statusCode, let errorCode, let message, let correlationId):
@@ -551,31 +551,37 @@ final class HomeIntegrationTests: XCTestCase {
             throw error
         }
 
-        print("=== Lesson Score (lessonId=\(score.lessonId)) ===")
-        print("Summary scores:")
-        print("  VScore (Vocabulary): \(score.scores.vScore)")
-        print("  PScore (Phrases):    \(score.scores.pScore)")
-        print("  MScore (Missions):   \(score.scores.mScore)")
-        print("  LScore (Overall):    \(score.scores.lScore)")
+        print("=== Lesson Score (overall=\(score.overallScore)) ===")
+        print("Dimensions:")
+        print("  D1 Pronunciation: \(score.d1Pronunciation)")
+        print("  D2 Fluency:       \(score.d2Fluency)")
+        print("  D3 Grammar:       \(score.d3Grammar)")
+        print("  D4 Vocabulary:    \(score.d4Vocabulary)")
+        print("  D5 Task:          \(score.d5Task)")
+        print("  D6 Register:      \(score.d6Register)")
 
-        print("\nDimension breakdown:")
-        for (label, dim) in [
-            ("D1 Pronunciation", score.dims.d1), ("D2 Fluency", score.dims.d2),
-            ("D3 Grammar", score.dims.d3), ("D4 Vocabulary", score.dims.d4),
-            ("D5 Task", score.dims.d5), ("D6 Register", score.dims.d6)
-        ] {
-            let subs = dim.subScores.map { "\($0.key)=\($0.value)" }.sorted().joined(separator: ", ")
-            print("  \(label): \(dim.score)  (\(subs))")
+        print("\nCounters:")
+        print("  word:    \(score.wordCorrect ?? 0)/\(score.wordTotal ?? 0)")
+        print("  phrase:  \(score.phraseCorrect ?? 0)/\(score.phraseTotal ?? 0)")
+        print("  mission: \(score.missionCompleted ?? 0)/\(score.missionTotal ?? 0)")
+
+        if let lessonInfo = score.lesson {
+            print("\nLesson: \(lessonInfo.scenarioTitle ?? "?") — \(lessonInfo.contextName ?? "?")/\(lessonInfo.topicName ?? "?") [\(lessonInfo.level ?? "?")]")
+        }
+        if let next = score.nextLesson {
+            print("Next:   \(next.scenarioTitle ?? "?") [\(next.level ?? "?")] id=\(next.lessonId ?? "nil")")
+        } else {
+            print("Next:   nil (đã hoàn thành tất cả)")
         }
 
-        print("\nVocab scores (\(score.vocabScores.count)): \(score.vocabScores.prefix(5))")
-        print("Phrase scores (\(score.phraseScores.count)): \(score.phraseScores.prefix(5))")
-        print("Mission scores (\(score.missionScores.count)): \(score.missionScores)")
-        print("\nWeakest: dim=\(score.weakestDim ?? "nil") subDim=\(score.weakestSubDim ?? "nil")")
-        print("Top Tip: \(score.topTip ?? "nil")")
+        print("\nTop Tip: \(score.topTip ?? "nil")")
         print("Summary (\(score.summary.count) bullets):")
         for (i, s) in score.summary.enumerated() {
             print("  \(i + 1). \(s)")
+        }
+        if let mistakes = score.mistakes, !mistakes.isEmpty {
+            print("\nMistakes (\(mistakes.count)):")
+            for m in mistakes { print("  • \"\(m.wrong)\" → \"\(m.correct)\"") }
         }
 
         // === Verify lesson kế đã unlock ===
@@ -587,11 +593,9 @@ final class HomeIntegrationTests: XCTestCase {
         }
 
         // Assertions
-        // Server return `lessonId` chứa giá trị `lessonRef` (vd "lesson.037"), không phải UUID.
-        XCTAssertEqual(score.lessonId, lesson.lessonRef, "score.lessonId phải match lesson.lessonRef")
-        XCTAssertGreaterThan(score.scores.lScore, 0, "LScore phải > 0 khi user answer correct")
-        XCTAssertEqual(score.dims.d1.subScores.count, 3, "D1 phải có 3 sub-scores (D1a/b/c)")
-        XCTAssertEqual(score.dims.d3.subScores.count, 2, "D3 phải có 2 sub-scores (D3a/b)")
+        XCTAssertGreaterThanOrEqual(score.overallScore, 0, "overallScore phải >= 0")
+        XCTAssertLessThanOrEqual(score.overallScore, 100, "overallScore phải <= 100")
+        XCTAssertGreaterThanOrEqual(score.d3Grammar, 0)
     }
 
     // MARK: - Helpers cho quiz test

@@ -1,0 +1,1047 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Apple Swift version 6.2.3 effective-5.10 (swiftlang-6.2.3.3.21 clang-1700.6.3.2)
+// swift-module-flags: -target x86_64-apple-ios16.0-simulator -enable-objc-interop -enable-library-evolution -swift-version 5 -enforce-exclusivity=checked -O -enable-experimental-feature DebugDescriptionMacro -module-name AperoServiceKitSwift -package-name aperoservicekitswift
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.2.3
+import Combine
+import Foundation
+import Swift
+import _Concurrency
+import _StringProcessing
+import _SwiftConcurrencyShims
+final public class ApeClient : @unchecked Swift.Sendable {
+  final public let auth: AperoServiceKitSwift.AuthService
+  final public let learning: AperoServiceKitSwift.LearningService
+  final public let upload: AperoServiceKitSwift.UploadService
+  public init(config: AperoServiceKitSwift.ApeConfig)
+  final public func refreshTimestamp() async
+  #if compiler(>=5.3) && $NonescapableTypes
+  final public func currentTimestamp() async -> Swift.Int?
+  #endif
+  final public func handleBackgroundEvents(identifier: Swift.String, completionHandler: @escaping @Sendable () -> Swift.Void)
+  @objc deinit
+}
+public enum HeaderMode : Swift.Sendable {
+  case merge
+  case customOnly
+  public static func == (a: AperoServiceKitSwift.HeaderMode, b: AperoServiceKitSwift.HeaderMode) -> Swift.Bool
+  public func hash(into hasher: inout Swift.Hasher)
+  public var hashValue: Swift.Int {
+    get
+  }
+}
+public typealias RefreshedTokens = (accessToken: Swift.String, refreshToken: Swift.String)
+public typealias TokenRefresher = @Sendable (_ refreshToken: Swift.String) async throws -> AperoServiceKitSwift.RefreshedTokens
+public typealias SignatureProvider = @Sendable (_ method: Swift.String, _ path: Swift.String, _ body: Foundation.Data?, _ timestamp: Swift.Int) -> Swift.String
+public struct TimestampConfig : Swift.Sendable {
+  public let path: Swift.String
+  public let headerName: Swift.String
+  public let parser: @Sendable (Foundation.Data) throws -> Swift.Int
+  public init(path: Swift.String, headerName: Swift.String = "x-api-timestamp", parser: @escaping @Sendable (Foundation.Data) throws -> Swift.Int = TimestampConfig.defaultParser)
+  public static let defaultParser: @Sendable (_ data: Foundation.Data) throws -> Swift.Int
+}
+public struct ApeConfig : @unchecked Swift.Sendable {
+  public let appName: Swift.String?
+  public let appNameHeaderKey: Swift.String
+  public let bundleId: Swift.String?
+  public let apiKey: Swift.String?
+  public let baseURL: Foundation.URL
+  public let customHeaders: [Swift.String : Swift.String]
+  public let headerMode: AperoServiceKitSwift.HeaderMode
+  public let timestampConfig: AperoServiceKitSwift.TimestampConfig?
+  public let timeoutInterval: Foundation.TimeInterval
+  public let streamTimeoutInterval: Foundation.TimeInterval
+  public let sessionConfiguration: Foundation.URLSessionConfiguration
+  public let backgroundSessionIdentifier: Swift.String?
+  public let tokenStore: AperoServiceKitSwift.TokenStore
+  public let tokenRefresher: AperoServiceKitSwift.TokenRefresher?
+  public let signatureProvider: AperoServiceKitSwift.SignatureProvider?
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(appName: Swift.String? = nil, baseURL: Foundation.URL, appNameHeaderKey: Swift.String = "App-name", bundleId: Swift.String? = nil, apiKey: Swift.String? = nil, customHeaders: [Swift.String : Swift.String] = [:], headerMode: AperoServiceKitSwift.HeaderMode = .merge, timestampConfig: AperoServiceKitSwift.TimestampConfig? = nil, timeoutInterval: Foundation.TimeInterval = 60, streamTimeoutInterval: Foundation.TimeInterval = 300, sessionConfiguration: Foundation.URLSessionConfiguration = .default, backgroundSessionIdentifier: Swift.String? = nil, tokenStore: AperoServiceKitSwift.TokenStore = TokenStore(), tokenRefresher: AperoServiceKitSwift.TokenRefresher? = nil, signatureProvider: AperoServiceKitSwift.SignatureProvider? = nil)
+  #endif
+}
+public enum ApeError : Swift.Error, Swift.Sendable {
+  case invalidURL
+  case encodingFailed(underlying: any Swift.Error)
+  case decodingFailed(underlying: any Swift.Error)
+  case transport(underlying: any Swift.Error)
+  case server(statusCode: Swift.Int, body: Swift.String?)
+  case api(statusCode: Swift.Int, errorCode: Swift.String, message: Swift.String?, correlationId: Swift.String?)
+  case unauthorized(errorCode: Swift.String)
+  case malformedStream(reason: Swift.String)
+  case cancelled
+  case backgroundSessionNotConfigured
+  case unknown(message: Swift.String)
+}
+extension AperoServiceKitSwift.ApeError : Foundation.LocalizedError {
+  #if compiler(>=5.3) && $NonescapableTypes
+  public var errorDescription: Swift.String? {
+    get
+  }
+  #endif
+}
+public enum ApeErrorCode : Swift.String, Swift.Sendable, Swift.CaseIterable {
+  case ERR01
+  case ERR02
+  case ERR03
+  case ERR04
+  case ERR05
+  case ERR06
+  case ERR07
+  case ERR08
+  case ERR09
+  case ERR15
+  case ERR16
+  case ERR17
+  case ERR18
+  case ERR19
+  case ERR20
+  case ERR24
+  case ERR100
+  case ERR105
+  case ERR107
+  case ERR108
+  case ERR109
+  case ERR111
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init?(rawValue: Swift.String)
+  #endif
+  public typealias AllCases = [AperoServiceKitSwift.ApeErrorCode]
+  public typealias RawValue = Swift.String
+  nonisolated public static var allCases: [AperoServiceKitSwift.ApeErrorCode] {
+    get
+  }
+  public var rawValue: Swift.String {
+    get
+  }
+}
+@_hasMissingDesignatedInitializers public actor AuthService {
+  public func login(deviceId: Swift.String) async throws -> AperoServiceKitSwift.LoginResponse
+  public func refresh() async throws -> AperoServiceKitSwift.RefreshResponse
+  public func me() async throws -> AperoServiceKitSwift.User
+  public func logout() async throws
+  @objc deinit
+  @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+  @_semantics("defaultActor") nonisolated final public var unownedExecutor: _Concurrency.UnownedSerialExecutor {
+    get
+  }
+}
+public struct PaginatedLessons : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let data: [AperoServiceKitSwift.Lesson]
+  public let total: Swift.Int
+  public let page: Swift.Int
+  public let limit: Swift.Int
+  public init(data: [AperoServiceKitSwift.Lesson], total: Swift.Int, page: Swift.Int, limit: Swift.Int)
+  public static func == (a: AperoServiceKitSwift.PaginatedLessons, b: AperoServiceKitSwift.PaginatedLessons) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+@_hasMissingDesignatedInitializers final public class LearningService : @unchecked Swift.Sendable {
+  @_hasMissingDesignatedInitializers final public class StreamTask : @unchecked Swift.Sendable {
+    final public func cancel()
+    @objc deinit
+  }
+  final public func streamSession(conversationId: Swift.String, turn: AperoServiceKitSwift.SessionTurnRequest = SessionTurnRequest()) -> _Concurrency.AsyncThrowingStream<AperoServiceKitSwift.LearningStreamEvent, any Swift.Error>
+  #if compiler(>=5.3) && $NonescapableTypes
+  @discardableResult
+  final public func streamSession(conversationId: Swift.String, turn: AperoServiceKitSwift.SessionTurnRequest = SessionTurnRequest(), onEvent: @escaping @Sendable (AperoServiceKitSwift.LearningStreamEvent) -> Swift.Void, onComplete: @escaping @Sendable (Swift.Result<Swift.Void, any Swift.Error>) -> Swift.Void) -> AperoServiceKitSwift.LearningService.StreamTask
+  #endif
+  final public func streamSessionPublisher(conversationId: Swift.String, turn: AperoServiceKitSwift.SessionTurnRequest = SessionTurnRequest()) -> Combine.AnyPublisher<AperoServiceKitSwift.LearningStreamEvent, any Swift.Error>
+  final public func onboarding(_ request: AperoServiceKitSwift.OnboardingRequest) async throws -> AperoServiceKitSwift.OnboardingResponse
+  final public func listLessons(page: Swift.Int = 1, limit: Swift.Int = 10) async throws -> AperoServiceKitSwift.PaginatedLessons
+  final public func lessonDetail(id: Swift.String) async throws -> AperoServiceKitSwift.LessonDetail
+  final public func lessonScoreHistory(lessonId: Swift.String) async throws -> [AperoServiceKitSwift.LessonScoreHistoryItem]
+  #if compiler(>=5.3) && $NonescapableTypes
+  final public func currentLesson() async throws -> AperoServiceKitSwift.Lesson?
+  #endif
+  final public func lessonStats() async throws -> AperoServiceKitSwift.LessonStats
+  final public func dashboard(days: Swift.Int = 7, period: AperoServiceKitSwift.DashboardPeriod = .week) async throws -> AperoServiceKitSwift.Dashboard
+  final public func createConversation(lessonId: Swift.String) async throws -> AperoServiceKitSwift.CreateConversationResponse
+  final public func listMessages(conversationId: Swift.String, page: Swift.Int = 1, limit: Swift.Int = 20) async throws -> AperoServiceKitSwift.PaginatedMessages
+  final public func quizList(conversationId: Swift.String) async throws -> [AperoServiceKitSwift.Question]
+  final public func quizDetail(conversationId: Swift.String, quizId: Swift.String) async throws -> AperoServiceKitSwift.Question
+  final public func quizEval(conversationId: Swift.String, request: AperoServiceKitSwift.QuizEvalRequest) async throws -> AperoServiceKitSwift.QuizEvalResponse
+  final public func scoreLesson(conversationId: Swift.String) async throws -> AperoServiceKitSwift.LessonScore
+  @objc deinit
+}
+public actor TokenStore {
+  public var accessToken: Swift.String? {
+    get
+  }
+  public var refreshToken: Swift.String? {
+    get
+  }
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(accessToken: Swift.String? = nil, refreshToken: Swift.String? = nil)
+  #endif
+  #if compiler(>=5.3) && $NonescapableTypes
+  public func update(access: Swift.String?, refresh: Swift.String?)
+  #endif
+  public func clear()
+  @objc deinit
+  @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+  @_semantics("defaultActor") nonisolated final public var unownedExecutor: _Concurrency.UnownedSerialExecutor {
+    get
+  }
+}
+@_hasMissingDesignatedInitializers public actor UploadService {
+  #if compiler(>=5.3) && $NonescapableTypes
+  public func presignedURL(fileName: Swift.String, contentType: Swift.String, expiresIn: Swift.Int? = nil) async throws -> AperoServiceKitSwift.PresignedURLResponse
+  #endif
+  #if compiler(>=5.3) && $NonescapableTypes
+  public func uploadAudio(data: Foundation.Data, fileName: Swift.String, contentType: Swift.String, expiresIn: Swift.Int? = nil, onProgress: (@Sendable (Swift.Double) -> Swift.Void)? = nil) async throws -> Swift.String
+  #endif
+  #if compiler(>=5.3) && $NonescapableTypes
+  public func uploadFile(fileURL: Foundation.URL, contentType: Swift.String, expiresIn: Swift.Int? = nil, onProgress: (@Sendable (Swift.Double) -> Swift.Void)? = nil) async throws -> Swift.String
+  #endif
+  @objc deinit
+  @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+  @_semantics("defaultActor") nonisolated final public var unownedExecutor: _Concurrency.UnownedSerialExecutor {
+    get
+  }
+}
+public struct LoginRequest : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let deviceId: Swift.String
+  public init(deviceId: Swift.String)
+  public static func == (a: AperoServiceKitSwift.LoginRequest, b: AperoServiceKitSwift.LoginRequest) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct LoginResponse : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let accessToken: Swift.String
+  public let refreshToken: Swift.String
+  public let user: AperoServiceKitSwift.User
+  public init(accessToken: Swift.String, refreshToken: Swift.String, user: AperoServiceKitSwift.User)
+  public static func == (a: AperoServiceKitSwift.LoginResponse, b: AperoServiceKitSwift.LoginResponse) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct RefreshResponse : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let accessToken: Swift.String
+  public let refreshToken: Swift.String
+  public init(accessToken: Swift.String, refreshToken: Swift.String)
+  public static func == (a: AperoServiceKitSwift.RefreshResponse, b: AperoServiceKitSwift.RefreshResponse) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct User : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let id: Swift.String
+  public let deviceId: Swift.String
+  public let displayName: Swift.String?
+  public let nativeLocale: Swift.String?
+  public let targetLanguageId: Swift.String?
+  public let currentLevelId: Swift.String?
+  public let onboardingCompletedAt: Swift.String?
+  public let isActive: Swift.Bool
+  public let createdAt: Swift.String
+  public let email: Swift.String?
+  public let avatar: Swift.String?
+  public let timezone: Swift.String?
+  public let lwRequired: Swift.Int?
+  public let weeklyLessonsCompleted: Swift.Int?
+  public let onboardingData: AperoServiceKitSwift.OnboardingData?
+  public let learningPath: AperoServiceKitSwift.UserLearningPath?
+  public let pathVersion: Swift.Int?
+  public let tokenVersion: Swift.Int?
+  public let updatedAt: Swift.String?
+  public let deletedAt: Swift.String?
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(id: Swift.String, deviceId: Swift.String, displayName: Swift.String?, nativeLocale: Swift.String?, targetLanguageId: Swift.String?, currentLevelId: Swift.String?, onboardingCompletedAt: Swift.String?, isActive: Swift.Bool, createdAt: Swift.String, email: Swift.String? = nil, avatar: Swift.String? = nil, timezone: Swift.String? = nil, lwRequired: Swift.Int? = nil, weeklyLessonsCompleted: Swift.Int? = nil, onboardingData: AperoServiceKitSwift.OnboardingData? = nil, learningPath: AperoServiceKitSwift.UserLearningPath? = nil, pathVersion: Swift.Int? = nil, tokenVersion: Swift.Int? = nil, updatedAt: Swift.String? = nil, deletedAt: Swift.String? = nil)
+  #endif
+  public static func == (a: AperoServiceKitSwift.User, b: AperoServiceKitSwift.User) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct OnboardingData : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let userName: Swift.String?
+  public let age: Swift.Int?
+  public let currentCEFR: Swift.String?
+  public let targetCEFR: Swift.String?
+  public let resolvedCEFR: Swift.String?
+  public let specificTarget: Swift.String?
+  public let topics: [Swift.String]?
+  public let deadlineWeeks: Swift.Int?
+  public let studyDaysPerWeek: Swift.Int?
+  public let lessonsPerWeek: Swift.Int?
+  public let persona: Swift.String?
+  public let accent: Swift.String?
+  public let feedbackStyle: Swift.String?
+  public let l1Language: Swift.String?
+  public let targetLanguage: Swift.String?
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(userName: Swift.String? = nil, age: Swift.Int? = nil, currentCEFR: Swift.String? = nil, targetCEFR: Swift.String? = nil, resolvedCEFR: Swift.String? = nil, specificTarget: Swift.String? = nil, topics: [Swift.String]? = nil, deadlineWeeks: Swift.Int? = nil, studyDaysPerWeek: Swift.Int? = nil, lessonsPerWeek: Swift.Int? = nil, persona: Swift.String? = nil, accent: Swift.String? = nil, feedbackStyle: Swift.String? = nil, l1Language: Swift.String? = nil, targetLanguage: Swift.String? = nil)
+  #endif
+  public static func == (a: AperoServiceKitSwift.OnboardingData, b: AperoServiceKitSwift.OnboardingData) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct UserLearningPath : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let pace: Swift.String?
+  public let target: Swift.String?
+  public let lwRequired: Swift.Int?
+  public let totalLessonsToTarget: Swift.Int?
+  public let totalLessonsJourney: Swift.Int?
+  public let lessonsPerDay: Swift.Int?
+  public let selectedContexts: [Swift.String]?
+  public let levelDistribution: [Swift.String : Swift.Int]?
+  public let user: AperoServiceKitSwift.OnboardingUserSummary?
+  public let lessons: [AperoServiceKitSwift.OnboardingLessonItem]?
+  public let checkpoints: [AperoServiceKitSwift.OnboardingCheckpoint]?
+  public let first3Details: [AperoServiceKitSwift.OnboardingFirst3Detail]?
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(pace: Swift.String? = nil, target: Swift.String? = nil, lwRequired: Swift.Int? = nil, totalLessonsToTarget: Swift.Int? = nil, totalLessonsJourney: Swift.Int? = nil, lessonsPerDay: Swift.Int? = nil, selectedContexts: [Swift.String]? = nil, levelDistribution: [Swift.String : Swift.Int]? = nil, user: AperoServiceKitSwift.OnboardingUserSummary? = nil, lessons: [AperoServiceKitSwift.OnboardingLessonItem]? = nil, checkpoints: [AperoServiceKitSwift.OnboardingCheckpoint]? = nil, first3Details: [AperoServiceKitSwift.OnboardingFirst3Detail]? = nil)
+  #endif
+  public static func == (a: AperoServiceKitSwift.UserLearningPath, b: AperoServiceKitSwift.UserLearningPath) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public enum DashboardPeriod : Swift.String, Swift.Codable, Swift.Sendable {
+  case week, month
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init?(rawValue: Swift.String)
+  #endif
+  public typealias RawValue = Swift.String
+  public var rawValue: Swift.String {
+    get
+  }
+}
+public enum LearningStatus : Swift.String, Swift.Codable, Swift.Sendable {
+  case starter
+  case active
+  case behind
+  case offPace
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init?(rawValue: Swift.String)
+  #endif
+  public typealias RawValue = Swift.String
+  public var rawValue: Swift.String {
+    get
+  }
+}
+public struct DashboardQualityScorePoint : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let date: Swift.String
+  public let avgScore: Swift.Int?
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(date: Swift.String, avgScore: Swift.Int?)
+  #endif
+  public static func == (a: AperoServiceKitSwift.DashboardQualityScorePoint, b: AperoServiceKitSwift.DashboardQualityScorePoint) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct DashboardLearningTimeEntry : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let label: Swift.String
+  public let date: Swift.String?
+  public let startDate: Swift.String?
+  public let endDate: Swift.String?
+  public let durationMinutes: Swift.Int
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(label: Swift.String, date: Swift.String? = nil, startDate: Swift.String? = nil, endDate: Swift.String? = nil, durationMinutes: Swift.Int)
+  #endif
+  public static func == (a: AperoServiceKitSwift.DashboardLearningTimeEntry, b: AperoServiceKitSwift.DashboardLearningTimeEntry) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct DashboardLearningTime : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let period: AperoServiceKitSwift.DashboardPeriod
+  public let entries: [AperoServiceKitSwift.DashboardLearningTimeEntry]
+  public let totalMinutes: Swift.Int
+  public let avgMinutes: Swift.Int?
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(period: AperoServiceKitSwift.DashboardPeriod, entries: [AperoServiceKitSwift.DashboardLearningTimeEntry], totalMinutes: Swift.Int, avgMinutes: Swift.Int?)
+  #endif
+  public static func == (a: AperoServiceKitSwift.DashboardLearningTime, b: AperoServiceKitSwift.DashboardLearningTime) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct DashboardOverallScore : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let lScore: Swift.Int
+  public let dims: [Swift.String : Swift.Int]
+  public let weakestDim: Swift.String?
+  public let strongestDim: Swift.String?
+  public let trend: [Swift.String : Swift.String]?
+  public let lastOverallFeedback: Swift.String?
+  public let lastUpdatedAt: Swift.String?
+  public let batchCount: Swift.Int?
+  public let totalLessons: Swift.Int?
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(lScore: Swift.Int, dims: [Swift.String : Swift.Int], weakestDim: Swift.String?, strongestDim: Swift.String?, trend: [Swift.String : Swift.String]?, lastOverallFeedback: Swift.String?, lastUpdatedAt: Swift.String?, batchCount: Swift.Int?, totalLessons: Swift.Int?)
+  #endif
+  public static func == (a: AperoServiceKitSwift.DashboardOverallScore, b: AperoServiceKitSwift.DashboardOverallScore) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct Dashboard : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let status: AperoServiceKitSwift.LearningStatus
+  public let qualityScore: [AperoServiceKitSwift.DashboardQualityScorePoint]
+  public let learningTime: AperoServiceKitSwift.DashboardLearningTime
+  public let overallScore: AperoServiceKitSwift.DashboardOverallScore?
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(status: AperoServiceKitSwift.LearningStatus, qualityScore: [AperoServiceKitSwift.DashboardQualityScorePoint], learningTime: AperoServiceKitSwift.DashboardLearningTime, overallScore: AperoServiceKitSwift.DashboardOverallScore?)
+  #endif
+  public static func == (a: AperoServiceKitSwift.Dashboard, b: AperoServiceKitSwift.Dashboard) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public enum LessonStatus : Swift.String, Swift.Codable, Swift.Sendable {
+  case available
+  case locked
+  case completed
+  case upcoming
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init?(rawValue: Swift.String)
+  #endif
+  public typealias RawValue = Swift.String
+  public var rawValue: Swift.String {
+    get
+  }
+}
+public struct Mission : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let id: Swift.String
+  public let title: Swift.String
+  public let intro: Swift.String?
+  public let introAudioUrl: Swift.String?
+  public let order: Swift.Int?
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(id: Swift.String, title: Swift.String, intro: Swift.String?, introAudioUrl: Swift.String? = nil, order: Swift.Int? = nil)
+  #endif
+  public static func == (a: AperoServiceKitSwift.Mission, b: AperoServiceKitSwift.Mission) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct Scenario : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let id: Swift.String
+  public let title: Swift.String
+  public let description: Swift.String?
+  public let backgroundImg: Swift.String?
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(id: Swift.String, title: Swift.String, description: Swift.String? = nil, backgroundImg: Swift.String? = nil)
+  #endif
+  public static func == (a: AperoServiceKitSwift.Scenario, b: AperoServiceKitSwift.Scenario) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct NamedRef : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let id: Swift.String
+  public let name: Swift.String
+  public init(id: Swift.String, name: Swift.String)
+  public static func == (a: AperoServiceKitSwift.NamedRef, b: AperoServiceKitSwift.NamedRef) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct LessonLastScore : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let overallScore: Swift.Int
+  public let d1Pronunciation: Swift.Int
+  public let d2Fluency: Swift.Int
+  public let d3Grammar: Swift.Int
+  public let d4Vocabulary: Swift.Int
+  public let d5Task: Swift.Int
+  public let d6Register: Swift.Int
+  public let topTip: Swift.String?
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(overallScore: Swift.Int, d1Pronunciation: Swift.Int, d2Fluency: Swift.Int, d3Grammar: Swift.Int, d4Vocabulary: Swift.Int, d5Task: Swift.Int, d6Register: Swift.Int, topTip: Swift.String?)
+  #endif
+  public static func == (a: AperoServiceKitSwift.LessonLastScore, b: AperoServiceKitSwift.LessonLastScore) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct Lesson : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let id: Swift.String
+  public let lessonRef: Swift.String
+  public let missions: [AperoServiceKitSwift.Mission]
+  public let status: AperoServiceKitSwift.LessonStatus
+  public let unlockedAt: Swift.String?
+  public let completedAt: Swift.String?
+  public let lastScore: AperoServiceKitSwift.LessonLastScore?
+  public let scenario: AperoServiceKitSwift.Scenario
+  public let context: AperoServiceKitSwift.NamedRef
+  public let topic: AperoServiceKitSwift.NamedRef
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(id: Swift.String, lessonRef: Swift.String, missions: [AperoServiceKitSwift.Mission], status: AperoServiceKitSwift.LessonStatus, unlockedAt: Swift.String?, completedAt: Swift.String?, lastScore: AperoServiceKitSwift.LessonLastScore?, scenario: AperoServiceKitSwift.Scenario, context: AperoServiceKitSwift.NamedRef, topic: AperoServiceKitSwift.NamedRef)
+  #endif
+  public static func == (a: AperoServiceKitSwift.Lesson, b: AperoServiceKitSwift.Lesson) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct LevelInfo : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let code: Swift.String
+  public let label: Swift.String
+  public init(code: Swift.String, label: Swift.String)
+  public static func == (a: AperoServiceKitSwift.LevelInfo, b: AperoServiceKitSwift.LevelInfo) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct Vocabulary : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let id: Swift.String
+  public let vocabularyDisplay: Swift.String
+  public let wordType: Swift.String?
+  public let definitionTarget: Swift.String?
+  public let phonetic: Swift.String?
+  public let audioUrl: Swift.String?
+  public let order: Swift.Int?
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(id: Swift.String, vocabularyDisplay: Swift.String, wordType: Swift.String?, definitionTarget: Swift.String?, phonetic: Swift.String?, audioUrl: Swift.String? = nil, order: Swift.Int?)
+  #endif
+  public static func == (a: AperoServiceKitSwift.Vocabulary, b: AperoServiceKitSwift.Vocabulary) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct Phrase : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let id: Swift.String
+  public let text: Swift.String
+  public let audioUrl: Swift.String?
+  public let order: Swift.Int?
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(id: Swift.String, text: Swift.String, audioUrl: Swift.String?, order: Swift.Int?)
+  #endif
+  public static func == (a: AperoServiceKitSwift.Phrase, b: AperoServiceKitSwift.Phrase) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public enum QuizType : Swift.String, Swift.Codable, Swift.Sendable {
+  case mcq
+  case readAloud
+  case sentenceBuild
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init?(rawValue: Swift.String)
+  #endif
+  public typealias RawValue = Swift.String
+  public var rawValue: Swift.String {
+    get
+  }
+}
+public enum QuizPayload : Swift.Sendable, Swift.Equatable {
+  case mcq(options: [Swift.String], correctIndex: Swift.Int)
+  case readAloud(promptDisplay: Swift.String)
+  case sentenceBuild(wordGiven: [Swift.String], examples: [Swift.String])
+  case unknown
+  public static func == (a: AperoServiceKitSwift.QuizPayload, b: AperoServiceKitSwift.QuizPayload) -> Swift.Bool
+}
+public struct Question : Swift.Sendable, Swift.Equatable {
+  public let id: Swift.String
+  public let type: AperoServiceKitSwift.QuizType
+  public let order: Swift.Int?
+  public let prompt: Swift.String?
+  public let quizTime: Swift.Int?
+  public let payload: AperoServiceKitSwift.QuizPayload
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(id: Swift.String, type: AperoServiceKitSwift.QuizType, order: Swift.Int?, prompt: Swift.String?, quizTime: Swift.Int?, payload: AperoServiceKitSwift.QuizPayload)
+  #endif
+  public static func == (a: AperoServiceKitSwift.Question, b: AperoServiceKitSwift.Question) -> Swift.Bool
+}
+extension AperoServiceKitSwift.Question : Swift.Codable {
+  public init(from decoder: any Swift.Decoder) throws
+  public func encode(to encoder: any Swift.Encoder) throws
+}
+public struct LessonDetail : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let id: Swift.String
+  public let lessonRef: Swift.String
+  public let intro: Swift.String?
+  public let introAudioUrl: Swift.String?
+  public let timeTalk: Swift.Int?
+  public let timeQuiz: Swift.Int?
+  public let scenario: AperoServiceKitSwift.Scenario
+  public let level: AperoServiceKitSwift.LevelInfo
+  public let missions: [AperoServiceKitSwift.Mission]
+  public let vocabulary: [AperoServiceKitSwift.Vocabulary]
+  public let phrases: [AperoServiceKitSwift.Phrase]
+  public let questions: [AperoServiceKitSwift.Question]
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(id: Swift.String, lessonRef: Swift.String, intro: Swift.String?, introAudioUrl: Swift.String? = nil, timeTalk: Swift.Int?, timeQuiz: Swift.Int?, scenario: AperoServiceKitSwift.Scenario, level: AperoServiceKitSwift.LevelInfo, missions: [AperoServiceKitSwift.Mission], vocabulary: [AperoServiceKitSwift.Vocabulary], phrases: [AperoServiceKitSwift.Phrase], questions: [AperoServiceKitSwift.Question])
+  #endif
+  public static func == (a: AperoServiceKitSwift.LessonDetail, b: AperoServiceKitSwift.LessonDetail) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public enum CEFRLevel : Swift.String, Swift.Codable, Swift.Sendable {
+  case A0, A1, A2, B1, B2, C1, C2
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init?(rawValue: Swift.String)
+  #endif
+  public typealias RawValue = Swift.String
+  public var rawValue: Swift.String {
+    get
+  }
+}
+public struct OnboardingRequest : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let userName: Swift.String?
+  public let age: Swift.Int?
+  public let currentCEFR: AperoServiceKitSwift.CEFRLevel
+  public let targetCEFR: AperoServiceKitSwift.CEFRLevel?
+  public let specificTarget: Swift.String?
+  public let topics: [Swift.String]?
+  public let deadlineWeeks: Swift.Int?
+  public let studyDaysPerWeek: Swift.Int?
+  public let lessonsPerWeek: Swift.Int?
+  public let persona: Swift.String?
+  public let accent: Swift.String?
+  public let feedbackStyle: Swift.String?
+  public let l1Language: Swift.String
+  public let targetLanguage: Swift.String
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(currentCEFR: AperoServiceKitSwift.CEFRLevel, l1Language: Swift.String, targetLanguage: Swift.String, userName: Swift.String? = nil, age: Swift.Int? = nil, targetCEFR: AperoServiceKitSwift.CEFRLevel? = nil, specificTarget: Swift.String? = nil, topics: [Swift.String]? = nil, deadlineWeeks: Swift.Int? = nil, studyDaysPerWeek: Swift.Int? = nil, lessonsPerWeek: Swift.Int? = nil, persona: Swift.String? = nil, accent: Swift.String? = nil, feedbackStyle: Swift.String? = nil)
+  #endif
+  public static func == (a: AperoServiceKitSwift.OnboardingRequest, b: AperoServiceKitSwift.OnboardingRequest) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct OnboardingResponse : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let user: AperoServiceKitSwift.OnboardingUserSummary
+  public let totalLessonsToTarget: Swift.Int
+  public let totalLessonsJourney: Swift.Int
+  public let lwRequired: Swift.Int
+  public let lessonsPerDay: Swift.Int
+  public let selectedContexts: [Swift.String]
+  public let pace: Swift.String
+  public let levelDistribution: [Swift.String : Swift.Int]
+  public let lessons: [AperoServiceKitSwift.OnboardingLessonItem]
+  public let checkpoints: [AperoServiceKitSwift.OnboardingCheckpoint]
+  public let first3Details: [AperoServiceKitSwift.OnboardingFirst3Detail]
+  public init(user: AperoServiceKitSwift.OnboardingUserSummary, totalLessonsToTarget: Swift.Int, totalLessonsJourney: Swift.Int, lwRequired: Swift.Int, lessonsPerDay: Swift.Int, selectedContexts: [Swift.String], pace: Swift.String, levelDistribution: [Swift.String : Swift.Int], lessons: [AperoServiceKitSwift.OnboardingLessonItem], checkpoints: [AperoServiceKitSwift.OnboardingCheckpoint], first3Details: [AperoServiceKitSwift.OnboardingFirst3Detail])
+  public static func == (a: AperoServiceKitSwift.OnboardingResponse, b: AperoServiceKitSwift.OnboardingResponse) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct OnboardingUserSummary : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let name: Swift.String?
+  public let currentCefr: Swift.String
+  public let targetCefr: Swift.String?
+  public let goal: Swift.String?
+  public let deadline: Swift.String?
+  public let deadlineWeeks: Swift.Int?
+  public let l1Language: Swift.String
+  public let targetLanguage: Swift.String
+  public let studyDaysPerWeek: Swift.Int?
+  public let lwRequired: Swift.Int
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(name: Swift.String?, currentCefr: Swift.String, targetCefr: Swift.String?, goal: Swift.String?, deadline: Swift.String?, deadlineWeeks: Swift.Int?, l1Language: Swift.String, targetLanguage: Swift.String, studyDaysPerWeek: Swift.Int?, lwRequired: Swift.Int)
+  #endif
+  public static func == (a: AperoServiceKitSwift.OnboardingUserSummary, b: AperoServiceKitSwift.OnboardingUserSummary) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct OnboardingLessonItem : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let order: Swift.Int
+  public let lessonRef: Swift.String
+  public let lessonId: Swift.String
+  public let level: Swift.String
+  public let phase: Swift.String?
+  public let context: Swift.String?
+  public let topic: Swift.String?
+  public let scenarioTitle: Swift.String?
+  public let backgroundScenario: Swift.String?
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(order: Swift.Int, lessonRef: Swift.String, lessonId: Swift.String, level: Swift.String, phase: Swift.String?, context: Swift.String?, topic: Swift.String?, scenarioTitle: Swift.String?, backgroundScenario: Swift.String?)
+  #endif
+  public static func == (a: AperoServiceKitSwift.OnboardingLessonItem, b: AperoServiceKitSwift.OnboardingLessonItem) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct OnboardingCheckpoint : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let atLesson: Swift.Int
+  public let type: Swift.String
+  public let message: Swift.String
+  public init(atLesson: Swift.Int, type: Swift.String, message: Swift.String)
+  public static func == (a: AperoServiceKitSwift.OnboardingCheckpoint, b: AperoServiceKitSwift.OnboardingCheckpoint) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct OnboardingFirst3Detail : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let order: Swift.Int
+  public let lessonRef: Swift.String
+  public let setup: Swift.String?
+  public let level: Swift.String
+  public let scenarioTitle: Swift.String?
+  public let scenarioDescription: Swift.String?
+  public let timeTalk: Swift.Int?
+  public let timeQuiz: Swift.Int?
+  public let contextName: Swift.String?
+  public let topicName: Swift.String?
+  public let introLesson: Swift.String?
+  public let missions: [AperoServiceKitSwift.OnboardingMission]
+  public let vocabularies: [AperoServiceKitSwift.OnboardingVocabulary]
+  public let phrases: [AperoServiceKitSwift.OnboardingPhrase]
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(order: Swift.Int, lessonRef: Swift.String, setup: Swift.String?, level: Swift.String, scenarioTitle: Swift.String?, scenarioDescription: Swift.String?, timeTalk: Swift.Int?, timeQuiz: Swift.Int?, contextName: Swift.String?, topicName: Swift.String?, introLesson: Swift.String?, missions: [AperoServiceKitSwift.OnboardingMission], vocabularies: [AperoServiceKitSwift.OnboardingVocabulary], phrases: [AperoServiceKitSwift.OnboardingPhrase])
+  #endif
+  public static func == (a: AperoServiceKitSwift.OnboardingFirst3Detail, b: AperoServiceKitSwift.OnboardingFirst3Detail) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct OnboardingMission : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let missionRef: Swift.String
+  public let title: Swift.String
+  public let intro: Swift.String?
+  public let order: Swift.Int
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(missionRef: Swift.String, title: Swift.String, intro: Swift.String?, order: Swift.Int)
+  #endif
+  public static func == (a: AperoServiceKitSwift.OnboardingMission, b: AperoServiceKitSwift.OnboardingMission) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct OnboardingVocabulary : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let vocabRef: Swift.String
+  public let vocabularyDisplay: Swift.String
+  public let wordType: Swift.String?
+  public let definitionTarget: Swift.String?
+  public let phonetic: Swift.String?
+  public let definitionNative: Swift.String?
+  public let audioUrl: Swift.String?
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(vocabRef: Swift.String, vocabularyDisplay: Swift.String, wordType: Swift.String?, definitionTarget: Swift.String?, phonetic: Swift.String?, definitionNative: Swift.String?, audioUrl: Swift.String?)
+  #endif
+  public static func == (a: AperoServiceKitSwift.OnboardingVocabulary, b: AperoServiceKitSwift.OnboardingVocabulary) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct OnboardingPhrase : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let phraseRef: Swift.String
+  public let text: Swift.String
+  public let meaningTarget: Swift.String?
+  public let meaningNative: Swift.String?
+  public let context: Swift.String?
+  public let phraseAudio: Swift.String?
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(phraseRef: Swift.String, text: Swift.String, meaningTarget: Swift.String?, meaningNative: Swift.String?, context: Swift.String?, phraseAudio: Swift.String?)
+  #endif
+  public static func == (a: AperoServiceKitSwift.OnboardingPhrase, b: AperoServiceKitSwift.OnboardingPhrase) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct LessonStats : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let totalLessons: Swift.Int
+  public let completedLessons: Swift.Int
+  public let availableLessons: Swift.Int
+  public let lockedLessons: Swift.Int
+  public let progressPercent: Swift.Int
+  public let currentLevel: AperoServiceKitSwift.LevelInfo?
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(totalLessons: Swift.Int, completedLessons: Swift.Int, availableLessons: Swift.Int, lockedLessons: Swift.Int, progressPercent: Swift.Int, currentLevel: AperoServiceKitSwift.LevelInfo?)
+  #endif
+  public static func == (a: AperoServiceKitSwift.LessonStats, b: AperoServiceKitSwift.LessonStats) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public enum UserAnswer : Swift.Sendable, Swift.Equatable {
+  case index(Swift.Int)
+  case text(Swift.String)
+  public static func == (a: AperoServiceKitSwift.UserAnswer, b: AperoServiceKitSwift.UserAnswer) -> Swift.Bool
+}
+extension AperoServiceKitSwift.UserAnswer : Swift.Codable {
+  public init(from decoder: any Swift.Decoder) throws
+  public func encode(to encoder: any Swift.Encoder) throws
+}
+public struct QuizEvalRequest : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let quizId: Swift.String
+  public let userAnswer: AperoServiceKitSwift.UserAnswer
+  public init(quizId: Swift.String, userAnswer: AperoServiceKitSwift.UserAnswer)
+  public static func == (a: AperoServiceKitSwift.QuizEvalRequest, b: AperoServiceKitSwift.QuizEvalRequest) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct QuizEvalResponse : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let quizId: Swift.String
+  public let quizType: AperoServiceKitSwift.QuizType
+  public let score: Swift.Double
+  public let feedback: Swift.String?
+  public let quizCompleted: Swift.Int
+  public let quizTotal: Swift.Int
+  public let allQuizCompleted: Swift.Bool
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(quizId: Swift.String, quizType: AperoServiceKitSwift.QuizType, score: Swift.Double, feedback: Swift.String?, quizCompleted: Swift.Int, quizTotal: Swift.Int, allQuizCompleted: Swift.Bool)
+  #endif
+  public static func == (a: AperoServiceKitSwift.QuizEvalResponse, b: AperoServiceKitSwift.QuizEvalResponse) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct LessonScoreMistake : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let wrong: Swift.String
+  public let correct: Swift.String
+  public init(wrong: Swift.String, correct: Swift.String)
+  public static func == (a: AperoServiceKitSwift.LessonScoreMistake, b: AperoServiceKitSwift.LessonScoreMistake) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct LessonScoreLessonInfo : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let scenarioTitle: Swift.String?
+  public let contextName: Swift.String?
+  public let topicName: Swift.String?
+  public let level: Swift.String?
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(scenarioTitle: Swift.String?, contextName: Swift.String?, topicName: Swift.String?, level: Swift.String?)
+  #endif
+  public static func == (a: AperoServiceKitSwift.LessonScoreLessonInfo, b: AperoServiceKitSwift.LessonScoreLessonInfo) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct LessonScoreNextLesson : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let lessonId: Swift.String?
+  public let scenarioTitle: Swift.String?
+  public let contextName: Swift.String?
+  public let topicName: Swift.String?
+  public let level: Swift.String?
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(lessonId: Swift.String?, scenarioTitle: Swift.String?, contextName: Swift.String?, topicName: Swift.String?, level: Swift.String?)
+  #endif
+  public static func == (a: AperoServiceKitSwift.LessonScoreNextLesson, b: AperoServiceKitSwift.LessonScoreNextLesson) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct LessonScoreScores : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let vScore: Swift.Double
+  public let pScore: Swift.Double
+  public let mScore: Swift.Double
+  public let lScore: Swift.Double
+  public init(vScore: Swift.Double, pScore: Swift.Double, mScore: Swift.Double, lScore: Swift.Double)
+  public static func == (a: AperoServiceKitSwift.LessonScoreScores, b: AperoServiceKitSwift.LessonScoreScores) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct LessonScoreCount : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let vocabCompleted: Swift.Int
+  public let vocabTotal: Swift.Int
+  public let phraseCompleted: Swift.Int
+  public let phraseTotal: Swift.Int
+  public let missionCompleted: Swift.Int
+  public let missionTotal: Swift.Int
+  public let topMistakesTotal: Swift.Int
+  public init(vocabCompleted: Swift.Int, vocabTotal: Swift.Int, phraseCompleted: Swift.Int, phraseTotal: Swift.Int, missionCompleted: Swift.Int, missionTotal: Swift.Int, topMistakesTotal: Swift.Int)
+  public static func == (a: AperoServiceKitSwift.LessonScoreCount, b: AperoServiceKitSwift.LessonScoreCount) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct LessonScoreDim : Swift.Sendable, Swift.Equatable {
+  public let score: Swift.Double
+  public let subScores: [Swift.String : Swift.Double]
+  public init(score: Swift.Double, subScores: [Swift.String : Swift.Double] = [:])
+  public static func == (a: AperoServiceKitSwift.LessonScoreDim, b: AperoServiceKitSwift.LessonScoreDim) -> Swift.Bool
+}
+extension AperoServiceKitSwift.LessonScoreDim : Swift.Codable {
+  public init(from decoder: any Swift.Decoder) throws
+  public func encode(to encoder: any Swift.Encoder) throws
+}
+public struct LessonScoreDims : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let d1: AperoServiceKitSwift.LessonScoreDim
+  public let d2: AperoServiceKitSwift.LessonScoreDim
+  public let d3: AperoServiceKitSwift.LessonScoreDim
+  public let d4: AperoServiceKitSwift.LessonScoreDim
+  public let d5: AperoServiceKitSwift.LessonScoreDim
+  public let d6: AperoServiceKitSwift.LessonScoreDim
+  public init(d1: AperoServiceKitSwift.LessonScoreDim, d2: AperoServiceKitSwift.LessonScoreDim, d3: AperoServiceKitSwift.LessonScoreDim, d4: AperoServiceKitSwift.LessonScoreDim, d5: AperoServiceKitSwift.LessonScoreDim, d6: AperoServiceKitSwift.LessonScoreDim)
+  public static func == (a: AperoServiceKitSwift.LessonScoreDims, b: AperoServiceKitSwift.LessonScoreDims) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct LessonScoreDetail : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let lessonId: Swift.String
+  public let scores: AperoServiceKitSwift.LessonScoreScores
+  public let count: AperoServiceKitSwift.LessonScoreCount
+  public let dims: AperoServiceKitSwift.LessonScoreDims
+  public let vocabScores: [Swift.String : Swift.Double]
+  public let phraseScores: [Swift.String : Swift.Double]
+  public let missionScores: [Swift.String : Swift.Double]
+  public let weakestDim: Swift.String?
+  public let weakestSubDim: Swift.String?
+  public let summary: [Swift.String]
+  public let toptip: Swift.String?
+  public let topMistakes: [AperoServiceKitSwift.LessonScoreMistake]
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(lessonId: Swift.String, scores: AperoServiceKitSwift.LessonScoreScores, count: AperoServiceKitSwift.LessonScoreCount, dims: AperoServiceKitSwift.LessonScoreDims, vocabScores: [Swift.String : Swift.Double], phraseScores: [Swift.String : Swift.Double], missionScores: [Swift.String : Swift.Double], weakestDim: Swift.String?, weakestSubDim: Swift.String?, summary: [Swift.String], toptip: Swift.String?, topMistakes: [AperoServiceKitSwift.LessonScoreMistake])
+  #endif
+  public static func == (a: AperoServiceKitSwift.LessonScoreDetail, b: AperoServiceKitSwift.LessonScoreDetail) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct LessonScore : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let lessonScore: AperoServiceKitSwift.LessonScoreDetail
+  public let lesson: AperoServiceKitSwift.LessonScoreLessonInfo?
+  public let nextLesson: AperoServiceKitSwift.LessonScoreNextLesson?
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(lessonScore: AperoServiceKitSwift.LessonScoreDetail, lesson: AperoServiceKitSwift.LessonScoreLessonInfo?, nextLesson: AperoServiceKitSwift.LessonScoreNextLesson?)
+  #endif
+  public static func == (a: AperoServiceKitSwift.LessonScore, b: AperoServiceKitSwift.LessonScore) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct LessonScoreHistoryItem : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let id: Swift.String
+  public let overallScore: Swift.Int
+  public let d1Pronunciation: Swift.Int
+  public let d2Fluency: Swift.Int
+  public let d3Grammar: Swift.Int
+  public let d4Vocabulary: Swift.Int
+  public let d5Task: Swift.Int
+  public let d6Register: Swift.Int
+  public let wordCorrect: Swift.Int?
+  public let wordTotal: Swift.Int?
+  public let phraseCorrect: Swift.Int?
+  public let phraseTotal: Swift.Int?
+  public let missionCompleted: Swift.Int?
+  public let missionTotal: Swift.Int?
+  public let summary: [Swift.String]
+  public let topTip: Swift.String?
+  public let createdAt: Swift.String
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(id: Swift.String, overallScore: Swift.Int, d1Pronunciation: Swift.Int, d2Fluency: Swift.Int, d3Grammar: Swift.Int, d4Vocabulary: Swift.Int, d5Task: Swift.Int, d6Register: Swift.Int, wordCorrect: Swift.Int?, wordTotal: Swift.Int?, phraseCorrect: Swift.Int?, phraseTotal: Swift.Int?, missionCompleted: Swift.Int?, missionTotal: Swift.Int?, summary: [Swift.String], topTip: Swift.String?, createdAt: Swift.String)
+  #endif
+  public static func == (a: AperoServiceKitSwift.LessonScoreHistoryItem, b: AperoServiceKitSwift.LessonScoreHistoryItem) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct SessionTurnRequest : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let message: Swift.String?
+  public let audioUrl: Swift.String?
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(message: Swift.String? = nil, audioUrl: Swift.String? = nil)
+  #endif
+  public static func == (a: AperoServiceKitSwift.SessionTurnRequest, b: AperoServiceKitSwift.SessionTurnRequest) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct CreateConversationRequest : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let lessonId: Swift.String
+  public init(lessonId: Swift.String)
+  public static func == (a: AperoServiceKitSwift.CreateConversationRequest, b: AperoServiceKitSwift.CreateConversationRequest) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct ConversationMessage : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let id: Swift.String
+  public let role: Swift.String
+  public let content: Swift.String?
+  public let audioUrl: Swift.String?
+  public let createdAt: Swift.String?
+  public let providerMessageId: Swift.String?
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(id: Swift.String, role: Swift.String, content: Swift.String? = nil, audioUrl: Swift.String? = nil, createdAt: Swift.String? = nil, providerMessageId: Swift.String? = nil)
+  #endif
+  public static func == (a: AperoServiceKitSwift.ConversationMessage, b: AperoServiceKitSwift.ConversationMessage) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct PaginatedMessages : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let items: [AperoServiceKitSwift.ConversationMessage]
+  public let total: Swift.Int
+  public let page: Swift.Int
+  public let limit: Swift.Int
+  public init(items: [AperoServiceKitSwift.ConversationMessage], total: Swift.Int, page: Swift.Int, limit: Swift.Int)
+  public static func == (a: AperoServiceKitSwift.PaginatedMessages, b: AperoServiceKitSwift.PaginatedMessages) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct CreateConversationResponse : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let id: Swift.String
+  public let title: Swift.String?
+  public let lessonId: Swift.String?
+  public let providerThreadId: Swift.String?
+  public let userId: Swift.String?
+  public let createdAt: Swift.String?
+  public let updatedAt: Swift.String?
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(id: Swift.String, title: Swift.String? = nil, lessonId: Swift.String? = nil, providerThreadId: Swift.String? = nil, userId: Swift.String? = nil, createdAt: Swift.String? = nil, updatedAt: Swift.String? = nil)
+  #endif
+  public static func == (a: AperoServiceKitSwift.CreateConversationResponse, b: AperoServiceKitSwift.CreateConversationResponse) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct LessonTurnFlags : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let isFinished: Swift.Bool
+  public let missionMoment: Swift.Bool
+  public let justCompleted: [Swift.String]
+  public init(isFinished: Swift.Bool, missionMoment: Swift.Bool = false, justCompleted: [Swift.String] = [])
+  public init(from decoder: any Swift.Decoder) throws
+  public static func == (a: AperoServiceKitSwift.LessonTurnFlags, b: AperoServiceKitSwift.LessonTurnFlags) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+}
+public struct LessonTurnProgress : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let completed: Swift.Int
+  public let total: Swift.Int
+  public init(completed: Swift.Int, total: Swift.Int)
+  public static func == (a: AperoServiceKitSwift.LessonTurnProgress, b: AperoServiceKitSwift.LessonTurnProgress) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public typealias LessonTurnPhase = Swift.String
+public struct NpcLine : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let emotion: Swift.String?
+  public let action: Swift.String?
+  public let pace: Swift.String?
+  public let emphasis: [Swift.String]?
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(emotion: Swift.String?, action: Swift.String?, pace: Swift.String?, emphasis: [Swift.String]?)
+  #endif
+  public static func == (a: AperoServiceKitSwift.NpcLine, b: AperoServiceKitSwift.NpcLine) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct LessonTurnPayload : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let botText: Swift.String?
+  public let situation: Swift.String?
+  public let npcLines: [AperoServiceKitSwift.NpcLine]
+  public let correction: Swift.String?
+  public let hint: Swift.String?
+  public let displayMissions: [Swift.String]
+  public let flags: AperoServiceKitSwift.LessonTurnFlags
+  public let progress: AperoServiceKitSwift.LessonTurnProgress?
+  public let selectedQuizIds: [Swift.String]
+  public let phase: AperoServiceKitSwift.LessonTurnPhase?
+  public let reason: Swift.String?
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(botText: Swift.String?, situation: Swift.String?, npcLines: [AperoServiceKitSwift.NpcLine], correction: Swift.String?, hint: Swift.String?, displayMissions: [Swift.String], flags: AperoServiceKitSwift.LessonTurnFlags, progress: AperoServiceKitSwift.LessonTurnProgress?, selectedQuizIds: [Swift.String], phase: AperoServiceKitSwift.LessonTurnPhase?, reason: Swift.String? = nil)
+  #endif
+  public init(from decoder: any Swift.Decoder) throws
+  public static func == (a: AperoServiceKitSwift.LessonTurnPayload, b: AperoServiceKitSwift.LessonTurnPayload) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+}
+public struct PresignedURLResponse : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let url: Foundation.URL
+  public let path: Swift.String
+  public init(url: Foundation.URL, path: Swift.String)
+  public static func == (a: AperoServiceKitSwift.PresignedURLResponse, b: AperoServiceKitSwift.PresignedURLResponse) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public enum MultipartPart : Swift.Sendable {
+  case text(name: Swift.String, value: Swift.String)
+  case file(name: Swift.String, filename: Swift.String, mimeType: Swift.String, data: Foundation.Data)
+  public static func image(name: Swift.String = "file", filename: Swift.String, data: Foundation.Data, mimeType: Swift.String = "image/jpeg") -> AperoServiceKitSwift.MultipartPart
+}
+public struct RetryPolicy : Swift.Sendable {
+  public let maxRetries: Swift.Int
+  public let baseDelay: Foundation.TimeInterval
+  public let maxDelay: Foundation.TimeInterval
+  public let jitter: Foundation.TimeInterval
+  public init(maxRetries: Swift.Int = 3, baseDelay: Foundation.TimeInterval = 1.0, maxDelay: Foundation.TimeInterval = 30.0, jitter: Foundation.TimeInterval = 0.5)
+  public static let none: AperoServiceKitSwift.RetryPolicy
+  public static let `default`: AperoServiceKitSwift.RetryPolicy
+  public static let aggressive: AperoServiceKitSwift.RetryPolicy
+}
+public enum LearningStreamEvent : Swift.Sendable, Swift.Equatable {
+  case streamChunk(content: Swift.String)
+  case lessonTurn(AperoServiceKitSwift.LessonTurnPayload)
+  case ttsReady(audioUrl: Swift.String)
+  case ttsError(code: Swift.String, reason: Swift.String, retryable: Swift.Bool)
+  case ttsTimeout(code: Swift.String, reason: Swift.String, retryable: Swift.Bool)
+  case streamEnd(text: Swift.String?, audioUrl: Swift.String?, isFinished: Swift.Bool, selectedQuizIds: [Swift.String], reason: Swift.String?)
+  case error(message: Swift.String)
+  public static func == (a: AperoServiceKitSwift.LearningStreamEvent, b: AperoServiceKitSwift.LearningStreamEvent) -> Swift.Bool
+}
+extension AperoServiceKitSwift.HeaderMode : Swift.Equatable {}
+extension AperoServiceKitSwift.HeaderMode : Swift.Hashable {}
+extension AperoServiceKitSwift.ApeErrorCode : Swift.Equatable {}
+extension AperoServiceKitSwift.ApeErrorCode : Swift.Hashable {}
+extension AperoServiceKitSwift.ApeErrorCode : Swift.RawRepresentable {}
+extension AperoServiceKitSwift.DashboardPeriod : Swift.Equatable {}
+extension AperoServiceKitSwift.DashboardPeriod : Swift.Hashable {}
+extension AperoServiceKitSwift.DashboardPeriod : Swift.RawRepresentable {}
+extension AperoServiceKitSwift.LearningStatus : Swift.Equatable {}
+extension AperoServiceKitSwift.LearningStatus : Swift.Hashable {}
+extension AperoServiceKitSwift.LearningStatus : Swift.RawRepresentable {}
+extension AperoServiceKitSwift.LessonStatus : Swift.Equatable {}
+extension AperoServiceKitSwift.LessonStatus : Swift.Hashable {}
+extension AperoServiceKitSwift.LessonStatus : Swift.RawRepresentable {}
+extension AperoServiceKitSwift.QuizType : Swift.Equatable {}
+extension AperoServiceKitSwift.QuizType : Swift.Hashable {}
+extension AperoServiceKitSwift.QuizType : Swift.RawRepresentable {}
+extension AperoServiceKitSwift.CEFRLevel : Swift.Equatable {}
+extension AperoServiceKitSwift.CEFRLevel : Swift.Hashable {}
+extension AperoServiceKitSwift.CEFRLevel : Swift.RawRepresentable {}

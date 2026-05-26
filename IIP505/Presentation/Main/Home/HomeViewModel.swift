@@ -6,13 +6,14 @@
 //
 
 import Observation
+import OSLog
 import SwiftUI
 import FactoryKit
 
 // MARK: - Models
 
 struct LessonScoreDetail {
-    let overallScore: Int
+    let overallScore: Double
     let skills: [SkillProgress]
 }
 
@@ -76,15 +77,18 @@ enum LearningPathItemState {
 class HomeViewModel: BaseViewModel {
     var streak: Int = 2
     var isPro: Bool = true
-    var personalTarget: String =
-        "I can join online discussions (Reddit, Discord, etc.) and express opinions clearly"
+    private(set) var weeklyTarget: WeeklyTarget?
     private(set) var state: ViewState<[LearningPathItem]> = .idle
 
     @ObservationIgnored
     @Injected(\.getLessonsUseCase) private var getLessonsUseCase
 
+    @ObservationIgnored
+    @Injected(\.getWeeklyTargetUseCase) private var getWeeklyTargetUseCase
+
     init() {
         Task { await loadLessons() }
+        Task { await loadWeeklyTarget() }
     }
 
     func loadLessons() async {
@@ -94,6 +98,14 @@ class HomeViewModel: BaseViewModel {
             state = .loaded(lessons.map { $0.toLearningPathItem() })
         } catch {
             state = .error(error.localizedDescription)
+        }
+    }
+
+    func loadWeeklyTarget() async {
+        do {
+            weeklyTarget = try await getWeeklyTargetUseCase.execute()
+        } catch {
+            AppLogger.app.error("Failed to load weekly target: \(error.localizedDescription)")
         }
     }
 }
@@ -137,14 +149,14 @@ private extension AssessmentLevel {
 extension LessonScore {
     func toScoreDetail() -> LessonScoreDetail {
         LessonScoreDetail(
-            overallScore: overallScore,
+            overallScore: Double(overallScore),
             skills: [
-                SkillProgress(name: "Pronunciation",    value: d1Pronunciation, color: Color(hex: "9272F2")),
-                SkillProgress(name: "Fluency",          value: d2Fluency,       color: Color(hex: "F46906")),
-                SkillProgress(name: "Grammar",          value: d3Grammar,       color: Color(hex: "18CFD6")),
-                SkillProgress(name: "Vocabulary",       value: d4Vocabulary,    color: Color(hex: "F66BA7")),
-                SkillProgress(name: "Task Completion",  value: d5Task,          color: Color(hex: "42CE0F")),
-                SkillProgress(name: "Register",         value: d6Register,      color: Color(hex: "F66BF4")),
+                SkillProgress(name: "Pronunciation",    value: Double(d1Pronunciation), color: Color(hex: "9272F2")),
+                SkillProgress(name: "Fluency",          value: Double(d2Fluency),       color: Color(hex: "F46906")),
+                SkillProgress(name: "Grammar",          value: Double(d3Grammar),       color: Color(hex: "18CFD6")),
+                SkillProgress(name: "Vocabulary",       value: Double(d4Vocabulary),    color: Color(hex: "F66BA7")),
+                SkillProgress(name: "Task Completion",  value: Double(d5Task),          color: Color(hex: "42CE0F")),
+                SkillProgress(name: "Register",         value: Double(d6Register),      color: Color(hex: "F66BF4")),
             ]
         )
     }

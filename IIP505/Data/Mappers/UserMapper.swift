@@ -19,6 +19,14 @@ nonisolated enum UserMapper {
             createdAt: ISO8601.parse(dto.createdAt) ?? Date(timeIntervalSince1970: 0)
         )
     }
+
+    static func toWeeklyTarget(_ dto: AperoServiceKitSwift.User) -> WeeklyTarget {
+        WeeklyTarget(
+            goal: dto.learningPath?.target ?? "",
+            targetPerWeek: dto.learningPath?.lwRequired ?? dto.lwRequired ?? 0,
+            completedThisWeek: dto.weeklyLessonsCompleted ?? 0
+        )
+    }
 }
 
 nonisolated enum ISO8601 {

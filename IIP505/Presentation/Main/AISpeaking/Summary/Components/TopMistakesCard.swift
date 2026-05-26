@@ -20,6 +20,7 @@ struct TopMistakeItem: Identifiable, Hashable {
 }
 
 struct TopMistakesCard: View {
+    var iconName: String? = nil
     let title: String
     let items: [TopMistakeItem]
     var isInitiallyExpanded: Bool = true
@@ -30,7 +31,7 @@ struct TopMistakesCard: View {
 
     var body: some View {
         SummaryGlassCard(
-            iconName: nil,
+            iconName: iconName,
             title: title,
             isInitiallyExpanded: isInitiallyExpanded
         ) {
@@ -47,27 +48,41 @@ struct TopMistakesCard: View {
 
     private func row(for item: TopMistakeItem) -> some View {
         HStack(alignment: .center, spacing: 8) {
-            statusIcon
+            statusIcon(for: item)
             VStack(alignment: .leading, spacing: 2) {
-                Text(item.mistakeText)
-                    .font(AppFont.custom(size: 14, weight: .regular, relativeTo: .subheadline))
-                    .foregroundStyle(mistakeColor)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .lineLimit(2)
+                // Chỉ hiển thị dòng đỏ khi có nội dung (AI feedback items không có mistakeText)
+                if !item.mistakeText.isEmpty {
+                    Text(item.mistakeText)
+                        .font(AppFont.custom(size: 14, weight: .regular, relativeTo: .subheadline))
+                        .foregroundStyle(mistakeColor)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .lineLimit(2)
+                }
                 Text(item.correctionText)
                     .font(AppFont.custom(size: 14, weight: .semibold, relativeTo: .subheadline))
                     .foregroundStyle(correctionColor)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .lineLimit(2)
+                    .lineLimit(3)
             }
         }
     }
 
-    private var statusIcon: some View {
-        Image(systemName: "xmark.circle.fill")
-            .font(.system(size: 18, weight: .regular))
-            .foregroundStyle(.white, mistakeColor)
-            .frame(width: 20, height: 20)
+    /// Icon thay đổi tuỳ theo loại item:
+    /// - Có `mistakeText`  → xmark đỏ (lỗi cần sửa)
+    /// - Không `mistakeText` → checkmark xanh (gợi ý / feedback tích cực)
+    @ViewBuilder
+    private func statusIcon(for item: TopMistakeItem) -> some View {
+        if item.mistakeText.isEmpty {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 18, weight: .regular))
+                .foregroundStyle(.white, correctionColor)
+                .frame(width: 20, height: 20)
+        } else {
+            Image(systemName: "xmark.circle.fill")
+                .font(.system(size: 18, weight: .regular))
+                .foregroundStyle(.white, mistakeColor)
+                .frame(width: 20, height: 20)
+        }
     }
 
     private var divider: some View {

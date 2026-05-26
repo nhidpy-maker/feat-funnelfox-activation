@@ -2165,6 +2165,14 @@ Authorization: Bearer <accessToken>
 }
 ```
 
+> **pathVersion filtering**: This endpoint only returns scores from the user's **current learning path version**. Scores from previous path versions (before re-onboarding) are excluded. If the user re-onboarded and has not yet completed this lesson in the new path, `data` will be `[]`. This is expected behavior — the user must re-complete the lesson to generate a score for the new path.
+
+**Failure cases**
+
+| Condition                                         | HTTP | errorCode |
+| ------------------------------------------------- | ---- | --------- |
+| `lessonId` not found for current path version     | 404  | `ERR24`   |
+
 ---
 
 ### 5.14 List Messages
@@ -2236,41 +2244,50 @@ Authorization: Bearer <accessToken>
 Get a presigned S3 URL to upload a file directly from the device — no auth required.
 
 ```
-GET /upload/presigned-url?fileName=audio.mp3&contentType=audio%2Fmpeg
+GET /upload/presigned-url?fileName=profile-image.jpg&contentType=image%2Fjpeg&expiresIn=3600
 ```
 
 | Query param   | Required | Example          |
 | ------------- | -------- | ---------------- |
 | `fileName`    | Yes      | `audio.mp3`      |
 | `contentType` | Yes      | `audio/mpeg`     |
-| `size`        | No       | `204800` (bytes) |
+| `expiresIn`   | No       | `3600` (seconds, default 3600) |
 
-**Success — HTTP 200**
+**Success — HTTP 201**
 
 ```json
 {
+  "statusCode": 201,
+  "message": "Success",
   "data": {
-    "url": "https://s3.amazonaws.com/bucket/uploads/audio.mp3?X-Amz-Signature=...",
-    "key": "uploads/audio.mp3",
-    "expiresIn": 3600
-  }
+    "url": "https://cdn-dev-static-aperovn.s3.ap-southeast-1.amazonaws.com/iip505/20260525/<traceId>/<uuid>.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Signature=...&x-id=PutObject",
+    "path": "iip505/20260525/<traceId>/<uuid>.jpg"
+  },
+  "timestamp": "25/05/2026 02:38:59",
+  "path": "/api/v1/upload/presigned-url?fileName=profile-image.jpg&contentType=image%2Fjpeg&expiresIn=3600",
+  "traceId": "uuid-correlation-id"
 }
 ```
+
+| Field  | Description |
+| ------ | ----------- |
+| `url`  | Presigned S3 PUT URL — upload directly to this URL |
+| `path` | S3 key to use when referencing the file (e.g. as `audioUrl` in session turns) |
 
 **Upload flow**
 
 ```
 1. GET /upload/presigned-url?fileName=recording.mp3&contentType=audio%2Fmpeg
-   → receive { url, key }
+   → receive { url, path }
 
 2. PUT <url>
    Content-Type: audio/mpeg
    Body: <raw binary audio data>
    → HTTP 200 (direct S3 response, no backend involved)
 
-3. Use <key> as audioUrl when sending session turns:
+3. Use <path> as audioUrl when sending session turns:
    POST /learning/session/:convId
-   { "message": "Hello", "audioUrl": "uploads/recording.mp3" }
+   { "message": "Hello", "audioUrl": "iip505/20260525/.../recording.mp3" }
 ```
 
 **Failure cases**
@@ -2640,3 +2657,254 @@ request.addHeader("x-api-signature", makeSignature(apiKey, publicKeyPem, timesta
 | `ERR07`   | 503  | Connection fail to api key service | Key verification service unreachable           | Retry with exponential backoff                       |
 | `ERR08`   | 400  | Require header                     | `x-api-signature` or `x-api-timestamp` missing | Include all three signature headers on every request |
 | `ERR09`   | 400  | Missing signature params           | Header present but empty                       | Ensure header values are non-empty strings           |
+
+---
+
+## 10. User Profile — `GET /auth/me`
+
+```
+GET /api/v1/auth/me
+Authorization: Bearer <accessToken>
+```
+
+Returns the full user profile including learning path and weekly progress stats needed for the **Target** widget.
+
+### 10.1 Response Example
+
+```json
+{
+  "statusCode": 200,
+  "message": "Success",
+  "data": {
+    "id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+    "deviceId": "device-001",
+    "email": null,
+    "displayName": "Alex",
+    "avatar": null,
+    "nativeLocale": "vi",
+    "timezone": null,
+    "lwRequired": 22,
+    "targetLanguageId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+    "currentLevelId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+    "onboardingCompletedAt": "2026-05-22T04:39:04.566Z",
+    "weeklyLessonsCompleted": 2,
+    "onboardingData": {
+      "age": 28,
+      "accent": "british",
+      "topics": ["technology", "daily conversation", "startup"],
+      "persona": "motivational",
+      "user_name": "Alex",
+      "l1_language": "vi",
+      "target_cefr": "C1",
+      "current_cefr": "A2",
+      "resolvedCefr": "A2",
+      "deadline_weeks": 16,
+      "feedback_style": "constructive",
+      "targetLanguage": "en",
+      "specific_target": "I want to improve my English for job interviews and remote meetings",
+      "lessons_per_week": 12,
+      "study_days_per_week": 6
+    },
+    "metadata": null,
+    "learningPath": {
+      "pace": "aggressive",
+      "target": "Improve English for job interviews and remote meetings",
+      "lwRequired": 22,
+      "totalLessonsToTarget": 30,
+      "totalLessonsJourney": 350,
+      "lessonsPerDay": 4,
+      "selectedContexts": ["Work", "Social Media"],
+      "levelDistribution": { "A2": 2, "B1": 8, "B2": 10, "C1": 10 },
+      "user": {
+        "name": "Alex",
+        "goal": "I want to improve my English for job interviews and remote meetings",
+        "l1Language": "vi",
+        "lwRequired": 22,
+        "targetCefr": "C1",
+        "currentCefr": "A2",
+        "deadlineWeeks": 16,
+        "targetLanguage": "en",
+        "studyDaysPerWeek": 6
+      },
+      "lessons": [
+        { "level": "A2", "order": 1,  "phase": "Warm-up", "topic": "HR & Recruitment",          "context": "Work",         "lessonId": "fc83bce4-ea54-5cb9-abbe-10970619aad5", "lessonRef": "lesson.002", "scenarioTitle": "Tech company HR phone screen",                  "backgroundScenario": "https://static.apero.vn/content/uploads/test_15_e4650b8956.png" },
+        { "level": "A2", "order": 2,  "phase": "Warm-up", "topic": "Meetings & Presentations",  "context": "Work",         "lessonId": "a6f09c6b-4785-501c-b7ba-79e277b0ecf1", "lessonRef": "lesson.020", "scenarioTitle": "Leading weekly team stand-up",                  "backgroundScenario": "https://static.apero.vn/content/uploads/Open_plan_office_stand_up_area_202605141627_4_5ccdb51b7d_jpg_202605151549_1543858601.jpeg" },
+        { "level": "B1", "order": 3,  "phase": "Bridge",  "topic": "Remote Work & Teamwork",    "context": "Work",         "lessonId": "1e721a3f-8cfc-591a-9b0d-7e5df0b82db6", "lessonRef": "lesson.075", "scenarioTitle": "Remote onboarding via video call",              "backgroundScenario": "https://static.apero.vn/content/uploads/Home_video_call_setup_desk_202605151637_4077c1b610.jpeg" },
+        { "level": "B1", "order": 4,  "phase": "Bridge",  "topic": "HR & Recruitment",          "context": "Work",         "lessonId": "33ec6a64-6c44-5111-b40c-cce7a4473297", "lessonRef": "lesson.009", "scenarioTitle": "Following up after job interview",              "backgroundScenario": "https://static.apero.vn/content/uploads/Tidy_desk_with_laptop_notebook_202605150908_44cf13caa9.jpeg" },
+        { "level": "B1", "order": 5,  "phase": "Bridge",  "topic": "Performance & Feedback",    "context": "Work",         "lessonId": "9ff35d04-f74a-5ac8-be56-d20460239425", "lessonRef": "lesson.063", "scenarioTitle": "Responding to performance review",              "backgroundScenario": "https://static.apero.vn/content/uploads/Executive_office_with_desk_and_202605151624_f7dac3762c.jpeg" },
+        { "level": "B1", "order": 6,  "phase": "Bridge",  "topic": "Meetings & Presentations",  "context": "Work",         "lessonId": "4ace1c70-8b65-54f4-a7f1-c1c309157c42", "lessonRef": "lesson.033", "scenarioTitle": "Presenting project update to team",             "backgroundScenario": "https://static.apero.vn/content/uploads/Team_meeting_room_with_table_202605141707_a6816a20d1.jpeg" },
+        { "level": "B1", "order": 7,  "phase": "Bridge",  "topic": "Emails & Communication",    "context": "Work",         "lessonId": "56570263-f376-54cf-8058-8441aae2bd53", "lessonRef": "lesson.039", "scenarioTitle": "Apologising for missed deadline",               "backgroundScenario": "https://static.apero.vn/content/uploads/A_modern_office_workspace_soft_202605141723_ab87c5eff8.jpeg" },
+        { "level": "B1", "order": 8,  "phase": "Bridge",  "topic": "Remote Work & Teamwork",    "context": "Work",         "lessonId": "558737b1-0135-5a32-aeff-d5e3c57a47c9", "lessonRef": "lesson.087", "scenarioTitle": "Requesting better remote work tools",           "backgroundScenario": "https://static.apero.vn/content/uploads/Home_video_call_setup_desk_202605151637_6ac1080ab9.jpeg" },
+        { "level": "B1", "order": 9,  "phase": "Bridge",  "topic": "HR & Recruitment",          "context": "Work",         "lessonId": "9b2094fb-6380-55e5-829d-4a61090518e4", "lessonRef": "lesson.015", "scenarioTitle": "Salary negotiation with HR",                    "backgroundScenario": "https://static.apero.vn/content/uploads/Corporate_meeting_room_with_table_202605141626_3_2dc11722e8.jpeg" },
+        { "level": "B1", "order": 10, "phase": "Bridge",  "topic": "Performance & Feedback",    "context": "Work",         "lessonId": "b79f378e-a158-5124-9347-2e63b420022a", "lessonRef": "lesson.069", "scenarioTitle": "Promotion discussion with manager",             "backgroundScenario": "https://static.apero.vn/content/uploads/Executive_office_with_desk_and_202605151624_7841c9dcb9.jpeg" },
+        { "level": "B2", "order": 11, "phase": "Core",    "topic": "Creating Content",           "context": "Social Media", "lessonId": "3b8cd9d6-d52d-5e86-a56e-0896ce2e03f5", "lessonRef": "lesson.634", "scenarioTitle": "Planning short social media video",             "backgroundScenario": "https://static.apero.vn/content/uploads/Content_creator_home_studio_back_202605161738_d2b115bd0b.jpeg" },
+        { "level": "B2", "order": 12, "phase": "Core",    "topic": "Engaging with Posts",        "context": "Social Media", "lessonId": "13cb564f-3f07-5d7b-a72a-68dfa3d86c49", "lessonRef": "lesson.652", "scenarioTitle": "Leaving thoughtful comment on post",            "backgroundScenario": "https://static.apero.vn/content/uploads/Home_desk_lounge_pastel_render_202605161742_2806f9d203.jpeg" },
+        { "level": "B2", "order": 13, "phase": "Core",    "topic": "Emails & Communication",    "context": "Work",         "lessonId": "2e9fdcaf-a1a3-5ec9-bb4d-5ea09cff1d99", "lessonRef": "lesson.046", "scenarioTitle": "Responding to customer complaint",              "backgroundScenario": "https://static.apero.vn/content/uploads/Office_workspace_desk_monitor_ke_202605141730_3_f820485a3c.jpeg" },
+        { "level": "B2", "order": 14, "phase": "Core",    "topic": "Remote Work & Teamwork",    "context": "Work",         "lessonId": "8d3e8d42-c250-5803-a495-1e4fa82e9d09", "lessonRef": "lesson.082", "scenarioTitle": "Resolving remote team conflict",                "backgroundScenario": "https://static.apero.vn/content/uploads/Home_video_call_setup_desk_202605151637_64cf8a7e4b.jpeg" },
+        { "level": "B2", "order": 15, "phase": "Core",    "topic": "Influencer & Brand Deals",  "context": "Social Media", "lessonId": "9c68f773-5d6b-578c-966a-6fc7e6a15511", "lessonRef": "lesson.712", "scenarioTitle": "Disclosing sponsored post to audience",         "backgroundScenario": "https://static.apero.vn/content/uploads/Content_creator_studio_with_camera_202605161745_855b686e86.jpeg" },
+        { "level": "B2", "order": 16, "phase": "Core",    "topic": "Building a Following",      "context": "Social Media", "lessonId": "de2b758e-a504-5e3b-ac36-c305da939aa8", "lessonRef": "lesson.670", "scenarioTitle": "Pitching content niche to audience",           "backgroundScenario": "https://static.apero.vn/content/uploads/Content_creator_studio_with_camera_202605161745_b4fda4be89.jpeg" },
+        { "level": "B2", "order": 17, "phase": "Core",    "topic": "Creating Content",           "context": "Social Media", "lessonId": "97bdeeba-5f02-50a8-a952-8d394a88b86a", "lessonRef": "lesson.640", "scenarioTitle": "Writing Instagram photo caption",               "backgroundScenario": "https://static.apero.vn/content/uploads/Content_creator_home_studio_back_202605161738_b40350ada4.jpeg" },
+        { "level": "B2", "order": 18, "phase": "Core",    "topic": "Engaging with Posts",        "context": "Social Media", "lessonId": "669860f9-5210-5b32-8caa-33b3b8542e72", "lessonRef": "lesson.658", "scenarioTitle": "Responding to negative comments professionally", "backgroundScenario": "https://static.apero.vn/content/uploads/Home_desk_lounge_pastel_render_202605161742_217584cb55.jpeg" },
+        { "level": "B2", "order": 19, "phase": "Core",    "topic": "Creating Content",           "context": "Social Media", "lessonId": "f860e514-c4bf-5e70-a226-1ce20c359c43", "lessonRef": "lesson.646", "scenarioTitle": "Recording a podcast episode intro",             "backgroundScenario": "https://static.apero.vn/content/uploads/Content_creator_home_studio_back_202605161738_d4a655ab09.jpeg" },
+        { "level": "B2", "order": 20, "phase": "Core",    "topic": "Engaging with Posts",        "context": "Social Media", "lessonId": "d9bd97ad-a625-5587-b84c-cc4d03b19741", "lessonRef": "lesson.664", "scenarioTitle": "Sharing and crediting creator's work",          "backgroundScenario": "https://static.apero.vn/content/uploads/Home_desk_lounge_pastel_render_202605161742_cec9cda37f.jpeg" },
+        { "level": "C1", "order": 21, "phase": "Stretch", "topic": "Online Safety & Privacy",   "context": "Social Media", "lessonId": "1b1b7080-6587-56cd-8363-3ad44cbf5746", "lessonRef": "lesson.689", "scenarioTitle": "Reporting fake account or scam",                "backgroundScenario": "https://static.apero.vn/content/uploads/Group_study_room_with_table_202605161555_ae8028ee2e.jpeg" },
+        { "level": "C1", "order": 22, "phase": "Stretch", "topic": "Building a Following",      "context": "Social Media", "lessonId": "d169fc72-83c6-5a01-9f5b-a9bfd2d51e1a", "lessonRef": "lesson.677", "scenarioTitle": "Collaborating with creator for growth",         "backgroundScenario": "https://static.apero.vn/content/uploads/Home_desk_lounge_pastel_render_202605161742_85d61cd09b.jpeg" },
+        { "level": "C1", "order": 23, "phase": "Stretch", "topic": "Influencer & Brand Deals",  "context": "Social Media", "lessonId": "a8132588-b527-58e2-ba2c-945224b7485e", "lessonRef": "lesson.707", "scenarioTitle": "Negotiating paid brand partnership",           "backgroundScenario": "https://static.apero.vn/content/uploads/Meeting_room_with_desk_and_202605161751_ab8a937023.jpeg" },
+        { "level": "C1", "order": 24, "phase": "Stretch", "topic": "Meetings & Presentations",  "context": "Work",         "lessonId": "18ac3568-f7ac-5637-9f04-c965421e71a6", "lessonRef": "lesson.029", "scenarioTitle": "Quarterly roadmap stakeholder presentation",    "backgroundScenario": "https://static.apero.vn/content/uploads/Corporate_boardroom_with_confere_202605141704_4_d82ac90de3.jpeg" },
+        { "level": "C1", "order": 25, "phase": "Stretch", "topic": "Emails & Communication",    "context": "Work",         "lessonId": "b1b13a56-a943-538c-90d4-57b7bf1bc5fd", "lessonRef": "lesson.053", "scenarioTitle": "Introducing yourself to new client",           "backgroundScenario": "https://static.apero.vn/content/uploads/Office_lobby_reception_table_flo_202605141741_87649f7309.jpeg" },
+        { "level": "C1", "order": 26, "phase": "Stretch", "topic": "Performance & Feedback",    "context": "Work",         "lessonId": "a8767084-451c-55e0-b32d-c07652869aeb", "lessonRef": "lesson.059", "scenarioTitle": "Feedback session with junior colleague",        "backgroundScenario": "https://static.apero.vn/content/uploads/Executive_office_with_desk_and_202605151624_497e1e4f21.jpeg" },
+        { "level": "C1", "order": 27, "phase": "Stretch", "topic": "Online Safety & Privacy",   "context": "Social Media", "lessonId": "99ae8464-9236-502f-97e1-9b04e9e3a84c", "lessonRef": "lesson.695", "scenarioTitle": "Setting social platform privacy settings",      "backgroundScenario": "https://static.apero.vn/content/uploads/Corporate_office_interior_desk_l_202605141621_d1ecf54804.jpeg" },
+        { "level": "C1", "order": 28, "phase": "Stretch", "topic": "Building a Following",      "context": "Social Media", "lessonId": "f796149c-410d-5d34-b2d4-9d3f65020398", "lessonRef": "lesson.683", "scenarioTitle": "Analysing follower engagement data",           "backgroundScenario": "https://static.apero.vn/content/uploads/Home_desk_lounge_pastel_render_202605161742_3b605be40f.jpeg" },
+        { "level": "C1", "order": 29, "phase": "Stretch", "topic": "Influencer & Brand Deals",  "context": "Social Media", "lessonId": "aa43edf1-4e75-5102-9452-34cfc8270529", "lessonRef": "lesson.719", "scenarioTitle": "Declining conflicting brand deal",              "backgroundScenario": "https://static.apero.vn/content/uploads/Home_desk_lounge_pastel_render_202605161742_b6d15880dd.jpeg" },
+        { "level": "C1", "order": 30, "phase": "Stretch", "topic": "Online Safety & Privacy",   "context": "Social Media", "lessonId": "93cfe850-4cdf-55c4-986b-b06f986f3317", "lessonRef": "lesson.701", "scenarioTitle": "Online safety talk with youth",                 "backgroundScenario": "https://static.apero.vn/content/uploads/Counselling_office_with_couch_bo_202605161442_bd0d673ef5.jpeg" }
+      ],
+      "checkpoints": [
+        { "type": "phase_start",   "message": "Interview English begins now",              "atLesson": 1 },
+        { "type": "level_up",      "message": "Stepping into B1 meeting talk",             "atLesson": 3 },
+        { "type": "level_up",      "message": "First taste: core interview skills",        "atLesson": 11 },
+        { "type": "midpoint",      "message": "Halfway — remote work momentum",            "atLesson": 15 },
+        { "type": "level_up",      "message": "Previewing advanced negotiation language",  "atLesson": 21 },
+        { "type": "final_stretch", "message": "Strong start — career ready",               "atLesson": 26 }
+      ],
+      "first3Details": [
+        {
+          "level": "A2",
+          "order": 1,
+          "phase": "Warm-up",
+          "lessonId": "fc83bce4-ea54-5cb9-abbe-10970619aad5",
+          "lessonRef": "lesson.002",
+          "topicName": "HR & Recruitment",
+          "contextName": "Work",
+          "scenarioTitle": "Tech company HR phone screen",
+          "scenarioDescription": "Today you are going to attend a job interview at a local company.",
+          "introLesson": "Hi Alex! To reach your goal of improving English for job interviews, let's kick off with your first lesson today. You smooth your shirt and take a deep breath as you walk into the bright office.",
+          "timeTalk": 300,
+          "timeQuiz": 150,
+          "setup": "You are a professional HR interviewer at a tech company conducting an interview. Speak in a polite, structured, and evaluative tone. Ask the learner questions about their background, product experience, and motivation.",
+          "vocabularies": [
+            { "vocabRef": "vocab.002",  "vocabularyDisplay": "interview", "wordType": "noun/verb", "phonetic": "/ˈɪntəvjuː/",  "definitionTarget": "a formal conversation to assess suitability", "definitionNative": "phỏng vấn",    "vocabAudioUrl": "https://static.apero.vn/content/uploads/vocab_002_49e62a2301.mp3" },
+            { "vocabRef": "vocab.722",  "vocabularyDisplay": "schedule",  "wordType": "noun/verb", "phonetic": "/ˈʃedjuːl/",   "definitionTarget": "a plan of times; to arrange a time",          "definitionNative": "lịch trình",   "vocabAudioUrl": "https://static.apero.vn/content/uploads/vocab_722_dc4e427967.mp3" },
+            { "vocabRef": "vocab.1441", "vocabularyDisplay": "meeting",   "wordType": "noun",      "phonetic": "/ˈmiːtɪŋ/",    "definitionTarget": "a gathering of people to discuss",            "definitionNative": "cuộc họp",     "vocabAudioUrl": "https://static.apero.vn/content/uploads/vocab_1441_43be766286.mp3" },
+            { "vocabRef": "vocab.2161", "vocabularyDisplay": "apply",     "wordType": "adverb",    "phonetic": null,            "definitionTarget": "(see: apply)",                                "definitionNative": "apply",        "vocabAudioUrl": "https://static.apero.vn/content/uploads/vocab_2161_e3c29f0513.mp3" },
+            { "vocabRef": "vocab.2881", "vocabularyDisplay": "salary",    "wordType": "noun",      "phonetic": "/ˈsæləri/",    "definitionTarget": "a fixed regular payment from an employer",    "definitionNative": "lương",        "vocabAudioUrl": "https://static.apero.vn/content/uploads/vocab_2881_fd0717ddaa.mp3" }
+          ],
+          "phrases": [
+            { "phraseRef": "phrase.002",  "text": "I would like to know more about HR & Recruitment.", "meaningTarget": "A polite request for more information on a subject.", "meaningNative": "Tôi muốn tìm hiểu thêm về Tuyển dụng nhân sự.",      "phraseAudio": "https://static.apero.vn/content/uploads/phrase_002_cc3b593a17.mp3",  "context": null },
+            { "phraseRef": "phrase.722",  "text": "Could you help me with this, please?",              "meaningTarget": "A polite request for assistance.",                    "meaningNative": "Bạn có thể giúp tôi với việc này được không?",       "phraseAudio": "https://static.apero.vn/content/uploads/phrase_722_480cbad9c9.mp3",  "context": null },
+            { "phraseRef": "phrase.1441", "text": "I understand. Thank you very much.",                "meaningTarget": "Confirming comprehension and expressing gratitude.",   "meaningNative": "Tôi hiểu. Cảm ơn bạn rất nhiều.",                   "phraseAudio": "https://static.apero.vn/content/uploads/phrase_1441_3323f8de89.mp3", "context": null }
+          ],
+          "missions": [
+            { "missionRef": "mission.002",  "order": 1, "title": "Introduce yourself briefly and mention your role.",        "intro": "Introduce yourself and your role." },
+            { "missionRef": "mission.722",  "order": 2, "title": "Ask one simple question about HR & Recruitment.",          "intro": "Ask one question about HR." },
+            { "missionRef": "mission.1441", "order": 3, "title": "Use a short phrase to express a preference or feeling.",   "intro": "Share a short preference or feeling." }
+          ],
+          "backgroundScenario": "https://static.apero.vn/content/uploads/test_15_e4650b8956.png"
+        },
+        {
+          "level": "A2",
+          "order": 2,
+          "phase": "Warm-up",
+          "lessonId": "a6f09c6b-4785-501c-b7ba-79e277b0ecf1",
+          "lessonRef": "lesson.020",
+          "topicName": "Meetings & Presentations",
+          "contextName": "Work",
+          "scenarioTitle": "Leading weekly team stand-up",
+          "scenarioDescription": "Leading a weekly team stand-up meeting",
+          "introLesson": "The room is quiet except for the soft hum of the projector. You stand up and look at your team, ready to share your update. It is time to speak.",
+          "timeTalk": 300,
+          "timeQuiz": 150,
+          "setup": "You are a team lead facilitating a weekly stand-up meeting. Prompt each team member to share their update: what they did, what they plan to do, and any blockers.",
+          "vocabularies": [
+            { "vocabRef": "vocab.020",  "vocabularyDisplay": "agenda",    "wordType": "noun",      "phonetic": "/əˈdʒendə/",   "definitionTarget": "a list of items to be discussed",             "definitionNative": "chương trình nghị sự", "vocabAudioUrl": "https://static.apero.vn/content/uploads/vocab_020_795b1c93d6.mp3" },
+            { "vocabRef": "vocab.740",  "vocabularyDisplay": "summary",   "wordType": "noun",      "phonetic": "/ˈsʌməri/",    "definitionTarget": "a brief account of main points",              "definitionNative": "tóm tắt",             "vocabAudioUrl": "https://static.apero.vn/content/uploads/vocab_740_f108859150.mp3" },
+            { "vocabRef": "vocab.1459", "vocabularyDisplay": "report",    "wordType": "verb/noun", "phonetic": "/rɪˈpɔːt/",    "definitionTarget": "to give an account of; an official statement", "definitionNative": "báo cáo",             "vocabAudioUrl": "https://static.apero.vn/content/uploads/vocab_1459_e041ba58e6.mp3" },
+            { "vocabRef": "vocab.2179", "vocabularyDisplay": "discuss",   "wordType": "verb",      "phonetic": "/dɪˈskʌs/",    "definitionTarget": "to talk about a topic in detail",             "definitionNative": "thảo luận",           "vocabAudioUrl": "https://static.apero.vn/content/uploads/vocab_2179_077a4b13eb.mp3" },
+            { "vocabRef": "vocab.2899", "vocabularyDisplay": "schedule",  "wordType": "noun/verb", "phonetic": "/ˈʃedjuːl/",   "definitionTarget": "a plan of times; to arrange a time",          "definitionNative": "lịch trình",          "vocabAudioUrl": "https://static.apero.vn/content/uploads/vocab_2899_7cde7c6214.mp3" }
+          ],
+          "phrases": [
+            { "phraseRef": "phrase.020",  "text": "I would like to know more about Meetings & Presentations.", "meaningTarget": "A polite request for more information on a subject.", "meaningNative": "Tôi muốn tìm hiểu thêm về Họp và Thuyết trình.",   "phraseAudio": "https://static.apero.vn/content/uploads/phrase_020_c11fa0abe5.mp3",  "context": null },
+            { "phraseRef": "phrase.740",  "text": "Could you help me with this, please?",                      "meaningTarget": "A polite request for assistance.",                    "meaningNative": "Bạn có thể giúp tôi với việc này được không?",       "phraseAudio": "https://static.apero.vn/content/uploads/phrase_740_a6e08507f2.mp3",  "context": null },
+            { "phraseRef": "phrase.1459", "text": "I understand. Thank you very much.",                        "meaningTarget": "Confirming comprehension and expressing gratitude.",   "meaningNative": "Tôi hiểu. Cảm ơn bạn rất nhiều.",                   "phraseAudio": "https://static.apero.vn/content/uploads/phrase_1459_e5208dbef4.mp3", "context": null }
+          ],
+          "missions": [
+            { "missionRef": "mission.020",  "order": 1, "title": "Introduce yourself briefly and mention your role.",        "intro": "Introduce yourself and your role." },
+            { "missionRef": "mission.740",  "order": 2, "title": "Ask one simple question about Meetings & Presentations.", "intro": "Ask a question about meetings." },
+            { "missionRef": "mission.1459", "order": 3, "title": "Use a short phrase to express a preference or feeling.",  "intro": "Share a feeling or preference." }
+          ],
+          "backgroundScenario": "https://static.apero.vn/content/uploads/Open_plan_office_stand_up_area_202605141627_4_5ccdb51b7d_jpg_202605151549_1543858601.jpeg"
+        },
+        {
+          "level": "B1",
+          "order": 3,
+          "phase": "Bridge",
+          "lessonId": "1e721a3f-8cfc-591a-9b0d-7e5df0b82db6",
+          "lessonRef": "lesson.075",
+          "topicName": "Remote Work & Teamwork",
+          "contextName": "Work",
+          "scenarioTitle": "Remote onboarding via video call",
+          "scenarioDescription": "Onboarding a new remote team member via video call",
+          "introLesson": "You adjust your camera, the soft click of the lens focusing breaking the quiet of your room. A notification pops up on your screen: the new team is joining the call. You smile, ready to introduce yourself.",
+          "timeTalk": 420,
+          "timeQuiz": 210,
+          "setup": "You are a new remote team member joining via video call for your first onboarding session. Ask questions about tools, workflows, team culture, and expectations.",
+          "vocabularies": [
+            { "vocabRef": "vocab.075",  "vocabularyDisplay": "asynchronous", "wordType": "adjective", "phonetic": null,                    "definitionTarget": "(see: asynchronous)",               "definitionNative": "asynchronous",            "vocabAudioUrl": "https://static.apero.vn/content/uploads/vocab_075_70d10eb043.mp3" },
+            { "vocabRef": "vocab.795",  "vocabularyDisplay": "productivity", "wordType": "noun",      "phonetic": "/ˌprɒdʌkˈtɪvɪti/",    "definitionTarget": "the efficiency of output",          "definitionNative": "năng suất",               "vocabAudioUrl": "https://static.apero.vn/content/uploads/vocab_795_29a18f0499.mp3" },
+            { "vocabRef": "vocab.1514", "vocabularyDisplay": "accountability","wordType": "noun",     "phonetic": "/əˌkaʊntəˈbɪlɪti/",   "definitionTarget": "responsibility for one's actions",  "definitionNative": "trách nhiệm giải trình",  "vocabAudioUrl": "https://static.apero.vn/content/uploads/vocab_1514_ec77f0c010.mp3" },
+            { "vocabRef": "vocab.2234", "vocabularyDisplay": "distributed",  "wordType": "adjective", "phonetic": null,                    "definitionTarget": "(see: distributed)",                "definitionNative": "distributed",             "vocabAudioUrl": "https://static.apero.vn/content/uploads/vocab_2234_a62b174948.mp3" },
+            { "vocabRef": "vocab.2954", "vocabularyDisplay": "facilitate",   "wordType": "verb",      "phonetic": "/fəˈsɪlɪteɪt/",        "definitionTarget": "to make an action easier",          "definitionNative": "tạo điều kiện",           "vocabAudioUrl": "https://static.apero.vn/content/uploads/vocab_2954_a0f1fefe31.mp3" }
+          ],
+          "phrases": [
+            { "phraseRef": "phrase.075",  "text": "I have some experience with Remote Work & Teamwork and I am keen to learn more.", "meaningTarget": "Sharing relevant experience and showing enthusiasm to develop further.", "meaningNative": "Tôi có một số kinh nghiệm về Làm việc từ xa và rất muốn học hỏi thêm.", "phraseAudio": "https://static.apero.vn/content/uploads/phrase_075_a8f839096b.mp3", "context": null },
+            { "phraseRef": "phrase.795",  "text": "Could you explain that in a little more detail, please?",                        "meaningTarget": "A polite request for a more thorough explanation.",                       "meaningNative": "Bạn có thể giải thích điều đó chi tiết hơn một chút được không?",  "phraseAudio": "https://static.apero.vn/content/uploads/phrase_795_c30b0a60c7.mp3",  "context": null },
+            { "phraseRef": "phrase.1514", "text": "I would be happy to help with that.",                                            "meaningTarget": "Expressing willingness and enthusiasm to offer assistance.",               "meaningNative": "Tôi rất vui lòng giúp đỡ điều đó.",                               "phraseAudio": "https://static.apero.vn/content/uploads/phrase_1514_dc8d63c03a.mp3", "context": null }
+          ],
+          "missions": [
+            { "missionRef": "mission.075",  "order": 1, "title": "Describe your experience or background related to Remote Work & Teamwork.",              "intro": "Share your remote work experience." },
+            { "missionRef": "mission.795",  "order": 2, "title": "Explain one key idea about the Onboarding a new remote team member via video call situation.", "intro": "Explain one onboarding idea." },
+            { "missionRef": "mission.1514", "order": 3, "title": "Ask a follow-up question to continue the conversation.",                                    "intro": "Ask a follow-up question." }
+          ],
+          "backgroundScenario": "https://static.apero.vn/content/uploads/Home_video_call_setup_desk_202605151637_4077c1b610.jpeg"
+        }
+      ]
+    },
+    "overallScoreCache": null,
+    "pathVersion": 8,
+    "tokenVersion": 0,
+    "isActive": true,
+    "metadata": null,
+    "createdAt": "2026-05-20T04:51:49.616Z",
+    "updatedAt": "2026-05-22T04:39:04.567Z",
+    "deletedAt": null,
+    "weeklyLessonsCompleted": 2
+  },
+  "timestamp": "22/05/2026 13:42:59",
+  "path": "/api/v1/auth/me",
+  "traceId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+}
+```
+
+### 10.2 Key Response Fields
+
+| Field | Type | Description |
+| ----- | ---- | ----------- |
+| `data.weeklyLessonsCompleted` | `number` | Lessons completed since Monday 00:00:00 UTC of the current week |
+| `data.learningPath.lwRequired` | `number` | Weekly lesson target — lessons/week needed to hit the goal on time |
+| `data.learningPath.target` | `string` | User's learning goal text |
+| `data.learningPath.lessons` | `array` | Ordered list of lessons in this user's path |
+| `data.learningPath.totalLessonsToTarget` | `number` | Total lessons in this path to reach target CEFR level |
+| `data.learningPath.totalLessonsJourney` | `number` | Total lessons available in the content library |
+
+### 10.3 Target Widget Mapping
+
+```
+Target label       → data.learningPath.target
+This week's target → data.weeklyLessonsCompleted / data.learningPath.lwRequired lessons
+```
+
+### 10.4 Failure Cases
+
+| Condition     | HTTP | errorCode |
+| ------------- | ---- | --------- |
+| No token      | 401  | `ERR15`   |
+| Token expired | 401  | `ERR108`  |

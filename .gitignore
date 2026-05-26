@@ -48,5 +48,17 @@ fastlane/test_output
 # Pencil design files
 *.pen
 
+# Bruno API client
+API_IIP505/*.yml
+API_IIP505/*.yaml
+
+# Root-level docs (not the IIP505/doc inside the app)
+/doc/
+
 # Claude Code
 .claude/
+
+# Local API specs (không commit). Root-level /doc/ đã ignore ở trên;
+# KHÔNG dùng `doc/` không-rooted vì sẽ match cả IIP505/doc/.
+API_IIP505/
+confluence-export/

@@ -25,4 +25,9 @@ nonisolated struct AuthRepositoryImpl: AuthRepository {
         TokenStorage.save(access: response.accessToken, refresh: response.refreshToken)
         return AuthMapper.toDomain(response)
     }
+
+    func getWeeklyTarget() async throws -> WeeklyTarget {
+        let dto = try await sdk.auth.me()
+        return UserMapper.toWeeklyTarget(dto)
+    }
 }

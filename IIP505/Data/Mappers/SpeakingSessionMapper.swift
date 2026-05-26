@@ -2,7 +2,7 @@
 //  SpeakingSessionMapper.swift
 //  IIP505
 //
-//  Created by QuangDV1 on 22/5/26.
+//  Updated by QuanTA on 26/5/26.
 //
 
 import Foundation
@@ -32,26 +32,68 @@ nonisolated enum SpeakingSessionMapper {
                 : .error("Stream ended unexpectedly")
         case .error(message: let msg):
             return .error(msg)
+        @unknown default:
+            return .error("Unknown stream event")
         }
     }
 
+    /// API v2 — `LessonScore` shape nested: `lessonScore { scores, count, dims, … }` + `lesson` + `nextLesson`.
     static func toDomain(_ dto: AperoServiceKitSwift.LessonScore) -> SessionScore {
-        let dims = dto.dims
-        let overallScore = Int(
-            ((dims.d1.score + dims.d2.score + dims.d3.score +
-              dims.d4.score + dims.d5.score + dims.d6.score) / 6.0).rounded()
-        )
+        let detail = dto.lessonScore
         return SessionScore(
-            overallScore: overallScore,
-            d1Pronunciation: Int(dims.d1.score.rounded()),
-            d2Fluency: Int(dims.d2.score.rounded()),
-            d3Grammar: Int(dims.d3.score.rounded()),
-            d4Vocabulary: Int(dims.d4.score.rounded()),
-            d5Task: Int(dims.d5.score.rounded()),
-            d6Register: Int(dims.d6.score.rounded()),
-            summary: dto.summary,
-            topTip: dto.topTip,
-            weakestDimension: dto.weakestDim
+            lessonId:        detail.lessonId,
+            overallScore:    detail.scores.lScore,
+            vScore:          detail.scores.vScore,
+            pScore:          detail.scores.pScore,
+            mScore:          detail.scores.mScore,
+            d1Pronunciation: detail.dims.d1.score,
+            d2Fluency:       detail.dims.d2.score,
+            d3Grammar:       detail.dims.d3.score,
+            d4Vocabulary:    detail.dims.d4.score,
+            d5Task:          detail.dims.d5.score,
+            d6Register:      detail.dims.d6.score,
+            subDims: [
+                "D1": detail.dims.d1.subScores,
+                "D2": detail.dims.d2.subScores,
+                "D3": detail.dims.d3.subScores,
+                "D4": detail.dims.d4.subScores,
+                "D5": detail.dims.d5.subScores,
+                "D6": detail.dims.d6.subScores,
+            ],
+            vocabCompleted:   detail.count.vocabCompleted,
+            vocabTotal:       detail.count.vocabTotal,
+            phraseCompleted:  detail.count.phraseCompleted,
+            phraseTotal:      detail.count.phraseTotal,
+            missionCompleted: detail.count.missionCompleted,
+            missionTotal:     detail.count.missionTotal,
+            topMistakesTotal: detail.count.topMistakesTotal,
+            vocabScores:      detail.vocabScores,
+            phraseScores:     detail.phraseScores,
+            missionScores:    detail.missionScores,
+            weakestDim:       detail.weakestDim,
+            weakestSubDim:    detail.weakestSubDim,
+            summary:          detail.summary,
+            topTip:           detail.toptip,
+            topMistakes:      detail.topMistakes.map {
+                SessionScoreMistake(wrong: $0.wrong, correct: $0.correct)
+            },
+            lessonInfo: dto.lesson.map {
+                SessionScoreLessonInfo(
+                    scenarioTitle: $0.scenarioTitle,
+                    contextName:   $0.contextName,
+                    topicName:     $0.topicName,
+                    level:         $0.level
+                )
+            },
+            nextLesson: dto.nextLesson.map {
+                SessionScoreNextLesson(
+                    lessonId:      $0.lessonId,
+                    scenarioTitle: $0.scenarioTitle,
+                    contextName:   $0.contextName,
+                    topicName:     $0.topicName,
+                    level:         $0.level
+                )
+            }
         )
     }
 }

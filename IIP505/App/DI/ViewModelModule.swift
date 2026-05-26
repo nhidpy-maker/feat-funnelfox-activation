@@ -36,23 +36,33 @@ extension Container {
 
     var scenarioDetailViewModel: ParameterFactory<String, ScenarioDetailViewModel> {
         self { id in
-            ScenarioDetailViewModel(id: id, getLessonDetailUseCase: self.getLessonDetailUseCase())
-        }
-    }
-
-    // todo 
-    var quizViewModel: ParameterFactory<AudioSource?, QuizViewModel> {
-        self { introAudio in
-            QuizViewModel(
-                questions: Quiz.previewSamples,
-                introAudio: introAudio,
+            ScenarioDetailViewModel(
+                id: id,
+                getLessonDetailUseCase: self.getLessonDetailUseCase(),
                 audioPlayer: self.audioPlayer()
             )
         }
     }
 
-    var summaryViewModel: Factory<SummaryViewModel> {
-        self { SummaryViewModel() }
+    var quizViewModel: ParameterFactory<String, QuizViewModel> {
+        self { conversationId in
+            QuizViewModel(
+                conversationId: conversationId,
+                getQuizListUseCase: self.getQuizListUseCase(),
+                getQuizDetailUseCase: self.getQuizDetailUseCase(),
+                evaluateQuizUseCase: self.evaluateQuizUseCase(),
+                audioPlayer: self.audioPlayer()
+            )
+        }
+    }
+
+    var summaryViewModel: ParameterFactory<String, SummaryViewModel> {
+        self { conversationId in
+            SummaryViewModel(
+                conversationId: conversationId,
+                speakingSessionUseCase: self.speakingSessionUseCase()
+            )
+        }
     }
 
     var settingViewModel: Factory<SettingViewModel> {

@@ -28,6 +28,10 @@ extension Container {
     var speakingSessionRepository: Factory<any SpeakingSessionRepository> {
         self { SpeakingSessionRepositoryImpl(sdk: self.apeClient()) }
     }
+
+    var quizRepository: Factory<any QuizRepository> {
+        self { QuizRepositoryImpl(sdk: self.apeClient()) }
+    }
 }
 
 @MainActor

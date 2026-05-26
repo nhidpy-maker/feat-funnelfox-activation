@@ -16,7 +16,7 @@ nonisolated struct LessonRepositoryImpl: LessonRepository {
     }
 
     func fetchLessons() async throws -> [Lesson] {
-        let dtos = try await sdk.learning.listLessons()
+        let dtos = try await sdk.learning.listLessons(page: 1, limit: 10)
         return dtos.data.map(LessonMapper.toDomain)
     }
 

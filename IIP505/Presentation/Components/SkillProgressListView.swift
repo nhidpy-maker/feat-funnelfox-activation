@@ -3,7 +3,7 @@ import SwiftUI
 struct SkillProgress: Identifiable {
     let id = UUID()
     let name: String
-    let value: Int
+    let value: Double
     let color: Color
 }
 
@@ -46,7 +46,7 @@ private struct SkillProgressRow: View {
             }
             .frame(height: 6)
 
-            Text("\(skill.value)")
+            Text(String(format: "%.0f", skill.value))
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(Color(red: 0.07, green: 0.07, blue: 0.07))
                 .frame(width: 24, alignment: .trailing)
@@ -64,7 +64,7 @@ private struct SkillProgressRow: View {
 
 #Preview {
     SkillProgressListView(skills: [
-        SkillProgress(name: "Pronunciation", value: 20, color: Color(hex: "9272F2")),
+        SkillProgress(name: "Pronounciation", value: 20, color: Color(hex: "9272F2")),
         SkillProgress(name: "Fluency", value: 50, color: Color(hex: "F46906")),
         SkillProgress(name: "Grammar", value: 100, color: Color(hex: "18CFD6")),
         SkillProgress(name: "Vocabulary", value: 70, color: Color(hex: "F66BA7")),

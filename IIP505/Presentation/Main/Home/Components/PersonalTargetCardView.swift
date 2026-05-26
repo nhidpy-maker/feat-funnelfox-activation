@@ -16,7 +16,7 @@ struct PersonalTargetCardView: View {
     @State private var showMoreInfo = false
 
     var body: some View {
-        VStack(alignment: .center, spacing: 6) {
+        VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .center, spacing: 10) {
                 Image("ic_target")
                     .resizable()
@@ -91,6 +91,28 @@ struct PersonalTargetCardView: View {
                             .scaledToFill()
                             .frame(width: 12, height: 12)
                     }
+                }
+            }
+            
+            // only this version
+            if targetLessons > 30 {
+                HStack(alignment: .center) {
+                    Image("ic_home_warning")
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 15, height: 13)
+                    
+                    Text("Too much too fast — lower your target or extend your deadline")
+                        .font(
+                            AppFont.custom(
+                                size: 12,
+                                weight: .medium,
+                                relativeTo: .subheadline
+                            )
+                        )
+                        .foregroundStyle(Color(hex: "D89700"))
+                        .lineLimit(2)
+                        .lineSpacing(3)
                 }
             }
 

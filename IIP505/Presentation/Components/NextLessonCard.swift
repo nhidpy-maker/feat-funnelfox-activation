@@ -4,31 +4,35 @@ struct NextLessonCard: View {
     let title: String
     let category: String
     let subCategory: String
+    var label: String = "Next lesson"
+    var showsLessonInfo: Bool = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Next lesson")
+            Text(label)
                 .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(AppColor.NextLesson.label)
                 .tracking(-0.4)
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title)
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(AppColor.NextLesson.title)
+            if showsLessonInfo {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title)
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(AppColor.NextLesson.title)
 
-                HStack(spacing: 6) {
-                    Text(category)
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(AppColor.NextLesson.category)
+                    HStack(spacing: 6) {
+                        Text(category)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(AppColor.NextLesson.category)
 
-                    Circle()
-                        .fill(AppColor.NextLesson.subCategory)
-                        .frame(width: 3, height: 3)
+                        Circle()
+                            .fill(AppColor.NextLesson.subCategory)
+                            .frame(width: 3, height: 3)
 
-                    Text(subCategory)
-                        .font(.system(size: 11))
-                        .foregroundStyle(AppColor.NextLesson.subCategory)
+                        Text(subCategory)
+                            .font(.system(size: 11))
+                            .foregroundStyle(AppColor.NextLesson.subCategory)
+                    }
                 }
             }
         }

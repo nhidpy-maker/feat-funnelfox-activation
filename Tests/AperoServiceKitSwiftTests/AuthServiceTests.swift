@@ -104,6 +104,103 @@ final class AuthServiceTests: XCTestCase {
         XCTAssertTrue(user.isActive)
     }
 
+    func testUpdateProfileSendsPatchWithOnlyProvidedFields() async throws {
+        var capturedBody: Data?
+        MockURLProtocol.responder = { req in
+            XCTAssertEqual(req.url?.path, "/v1/auth/me")
+            XCTAssertEqual(req.httpMethod, "PATCH")
+            capturedBody = req.httpBody ?? req.httpBodyStream.flatMap { stream -> Data? in
+                stream.open()
+                defer { stream.close() }
+                var data = Data()
+                var buffer = [UInt8](repeating: 0, count: 1024)
+                while stream.hasBytesAvailable {
+                    let read = stream.read(&buffer, maxLength: buffer.count)
+                    if read <= 0 { break }
+                    data.append(buffer, count: read)
+                }
+                return data
+            }
+            let body = #"""
+            {"statusCode":200,"data":{
+              "id":"u1","deviceId":"d1","displayName":"Nguyen Van A","nativeLocale":"vi",
+              "targetLanguageId":null,"currentLevelId":null,"onboardingCompletedAt":null,
+              "isActive":true,"createdAt":"2026-01-01T00:00:00.000Z",
+              "email":"a@example.com","avatar":null,"timezone":"Asia/Ho_Chi_Minh",
+              "updatedAt":"2026-05-26T08:00:00.000Z"
+            }}
+            """#
+            let resp = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (resp, Data(body.utf8))
+        }
+        let http = makeHTTP(tokenStore: TokenStore(accessToken: "a1", refreshToken: "r1"))
+        let auth = AuthService(http: http)
+        let user = try await auth.updateProfile(
+            UpdateProfileRequest(displayName: "Nguyen Van A", timezone: "Asia/Ho_Chi_Minh")
+        )
+        XCTAssertEqual(user.displayName, "Nguyen Van A")
+        XCTAssertEqual(user.timezone, "Asia/Ho_Chi_Minh")
+        XCTAssertEqual(user.email, "a@example.com")
+
+        let json = try XCTUnwrap(
+            (capturedBody.flatMap { try? JSONSerialization.jsonObject(with: $0) }) as? [String: Any]
+        )
+        XCTAssertEqual(json["displayName"] as? String, "Nguyen Van A")
+        XCTAssertEqual(json["timezone"] as? String, "Asia/Ho_Chi_Minh")
+        XCTAssertNil(json["email"], "nil fields phải bị omit, không encode thành null")
+        XCTAssertNil(json["avatar"])
+        XCTAssertNil(json["nativeLocale"])
+        XCTAssertEqual(json.count, 2)
+    }
+
+    func testUpdateProfileLocaleInvalidThrowsERR16() async throws {
+        MockURLProtocol.responder = { req in
+            let body = #"""
+            {"statusCode":400,"message":"nativeLocale must be one of the allowed values",
+             "errorCode":"ERR16","timestamp":"2026-05-26T08:00:00.000Z","path":"/api/v1/auth/me"}
+            """#
+            let resp = HTTPURLResponse(url: req.url!, statusCode: 400, httpVersion: nil, headerFields: nil)!
+            return (resp, Data(body.utf8))
+        }
+        let http = makeHTTP(tokenStore: TokenStore(accessToken: "a1", refreshToken: "r1"))
+        let auth = AuthService(http: http)
+        do {
+            _ = try await auth.updateProfile(UpdateProfileRequest(nativeLocale: "xx"))
+            XCTFail("Expected throw")
+        } catch let error as ApeError {
+            guard case .api(let code, let errorCode, _, _) = error else {
+                XCTFail("Expected .api, got \(error)")
+                return
+            }
+            XCTAssertEqual(code, 400)
+            XCTAssertEqual(errorCode, "ERR16")
+        }
+    }
+
+    func testUpdateProfileEmailConflictThrowsERR111() async throws {
+        MockURLProtocol.responder = { req in
+            let body = #"""
+            {"statusCode":409,"message":"Email already exists",
+             "errorCode":"ERR111","timestamp":"2026-05-26T08:00:00.000Z","path":"/api/v1/auth/me"}
+            """#
+            let resp = HTTPURLResponse(url: req.url!, statusCode: 409, httpVersion: nil, headerFields: nil)!
+            return (resp, Data(body.utf8))
+        }
+        let http = makeHTTP(tokenStore: TokenStore(accessToken: "a1", refreshToken: "r1"))
+        let auth = AuthService(http: http)
+        do {
+            _ = try await auth.updateProfile(UpdateProfileRequest(email: "dup@example.com"))
+            XCTFail("Expected throw")
+        } catch let error as ApeError {
+            guard case .api(let code, let errorCode, _, _) = error else {
+                XCTFail("Expected .api, got \(error)")
+                return
+            }
+            XCTAssertEqual(code, 409)
+            XCTAssertEqual(errorCode, "ERR111")
+        }
+    }
+
     func testLogout() async throws {
         var capturedMethod: String?
         MockURLProtocol.responder = { req in

@@ -57,6 +57,11 @@
     - [11.2 List Topics & Scenarios](#112-list-topics--scenarios)
     - [11.3 Start Explore Session](#113-start-explore-session)
     - [11.4 Reset Scenario Progress](#114-reset-scenario-progress)
+  - [12. Update User Profile](#12-update-user-profile)
+    - [12.1 PATCH /auth/me](#121-patch-authme)
+    - [12.2 Supported Fields](#122-supported-fields)
+    - [12.3 Supported Native Locales](#123-supported-native-locales)
+    - [12.4 Failure Cases](#124-failure-cases)
 
 ---
 
@@ -3208,5 +3213,99 @@ Sau đó stream Talk → Quiz → Score **y hệt LP** (xem Section 5.4–5.8).
 **Errors:**
 - `404` — `scenarioId` không tồn tại
 - `400` — đang có session chưa hoàn thành thuộc scenario này
+
+---
+
+## 12. Update User Profile
+
+### 12.1 PATCH /auth/me
+
+Cập nhật thông tin cá nhân của user đang đăng nhập.
+
+```
+PATCH /v1/auth/me
+Authorization: Bearer <accessToken>
+Content-Type: application/json
+```
+
+**Request body** (tất cả fields đều optional — chỉ gửi field cần thay đổi):
+
+```json
+{
+  "displayName": "Nguyen Van A",
+  "avatar": "https://cdn.example.com/avatar.jpg",
+  "nativeLocale": "vi",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "email": "user@example.com"
+}
+```
+
+**Success — HTTP 200**
+
+```json
+{
+  "statusCode": 200,
+  "message": "Success",
+  "data": {
+    "id": "550e8400-e29b-41d4-a716-446655440000",
+    "deviceId": "device-abc-123",
+    "displayName": "Nguyen Van A",
+    "avatar": "https://cdn.example.com/avatar.jpg",
+    "nativeLocale": "vi",
+    "timezone": "Asia/Ho_Chi_Minh",
+    "email": "user@example.com",
+    "isActive": true,
+    "createdAt": "2026-05-18T00:00:00.000Z",
+    "updatedAt": "2026-05-26T08:00:00.000Z"
+  }
+}
+```
+
+---
+
+### 12.2 Supported Fields
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `displayName` | `string` | Tên hiển thị của user |
+| `avatar` | `string` | URL ảnh đại diện |
+| `nativeLocale` | `string` | Ngôn ngữ mẹ đẻ (xem 12.3) |
+| `timezone` | `string` | Timezone string (e.g. `"Asia/Ho_Chi_Minh"`) |
+| `email` | `string` | Địa chỉ email (unique) |
+
+> Chỉ gửi các field cần cập nhật. Field không gửi sẽ giữ nguyên giá trị cũ.
+
+---
+
+### 12.3 Supported Native Locales
+
+`nativeLocale` ảnh hưởng trực tiếp đến nội dung trả về trong lesson (định nghĩa vocab/phrase) và AI score feedback sau session.
+
+| Code | Language |
+|------|----------|
+| `vi` | Tiếng Việt |
+| `ja` | 日本語 |
+| `ko` | 한국어 |
+| `zh` | 中文 |
+| `en` | English |
+| `th` | ภาษาไทย |
+| `pt` | Português |
+| `es` | Español |
+| `fr` | Français |
+| `de` | Deutsch |
+| `hi` | हिन्दी |
+
+> **Effect timing:** Ngay lập tức — lesson mở sau khi save sẽ dùng locale mới.  
+> **Phạm vi:** Chỉ ảnh hưởng vocab/phrase definitions và AI score summary. UI labels/navigation vẫn giữ tiếng Anh.
+
+---
+
+### 12.4 Failure Cases
+
+| Condition | HTTP | errorCode | Message |
+|-----------|------|-----------|---------|
+| No token / token expired | 401 | `ERR15` / `ERR108` | Unauthorized |
+| `nativeLocale` không hợp lệ | 400 | `ERR16` | `"nativeLocale must be one of the allowed values"` |
+| `email` đã tồn tại (unique conflict) | 409 | `ERR111` | Email already exists |
 
 ---

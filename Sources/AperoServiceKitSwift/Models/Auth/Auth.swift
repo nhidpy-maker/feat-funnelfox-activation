@@ -34,6 +34,55 @@ public struct RefreshResponse: Codable, Sendable, Equatable {
     }
 }
 
+// MARK: - Update Profile
+
+/// Body cho `PATCH /auth/me`.
+///
+/// Tất cả field đều optional — chỉ field non-nil mới được serialize vào JSON
+/// (dùng `encodeIfPresent`). Field bỏ qua sẽ giữ nguyên giá trị cũ ở server;
+/// gửi `null` sẽ ghi đè thành null, đó là lý do SDK chủ đích **bỏ qua nil**
+/// thay vì encode `null`.
+///
+/// `nativeLocale` chấp nhận một trong các ISO code do server hỗ trợ
+/// (`vi`, `ja`, `ko`, `zh`, `en`, `th`, `pt`, `es`, `fr`, `de`, `hi`).
+/// Giá trị không hợp lệ → server trả `400 ERR16`.
+///
+/// `email` là unique trên server; trùng → `409 ERR111`.
+public struct UpdateProfileRequest: Encodable, Sendable, Equatable {
+    public var displayName: String?
+    public var avatar: String?
+    public var nativeLocale: String?
+    public var timezone: String?
+    public var email: String?
+
+    public init(
+        displayName: String? = nil,
+        avatar: String? = nil,
+        nativeLocale: String? = nil,
+        timezone: String? = nil,
+        email: String? = nil
+    ) {
+        self.displayName = displayName
+        self.avatar = avatar
+        self.nativeLocale = nativeLocale
+        self.timezone = timezone
+        self.email = email
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case displayName, avatar, nativeLocale, timezone, email
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encodeIfPresent(displayName, forKey: .displayName)
+        try c.encodeIfPresent(avatar, forKey: .avatar)
+        try c.encodeIfPresent(nativeLocale, forKey: .nativeLocale)
+        try c.encodeIfPresent(timezone, forKey: .timezone)
+        try c.encodeIfPresent(email, forKey: .email)
+    }
+}
+
 // MARK: - User
 
 /// User trả về từ `/auth/login` và `/auth/me`.

@@ -69,15 +69,17 @@ final class HTTPClient: @unchecked Sendable {
                                     userInfo: [NSLocalizedDescriptionKey: "Upload requires body"])
             )
         }
-        return try await withAuth401Retry { [self] in
-            try await Self.withRetry(policy: policy) { [self] in
-                // Build request mỗi attempt (timestamp + accessToken có thể đã refresh)
-                let request = try await buildRequest(endpoint, streaming: false, omitBody: true)
-                return try await foregroundUploader.upload(
-                    request: request,
-                    body: body,
-                    onProgress: onProgress
-                )
+        return try await withTimestampRetry { [self] in
+            try await withAuth401Retry { [self] in
+                try await Self.withRetry(policy: policy) { [self] in
+                    // Build request mỗi attempt (timestamp + accessToken có thể đã refresh)
+                    let request = try await buildRequest(endpoint, streaming: false, omitBody: true)
+                    return try await foregroundUploader.upload(
+                        request: request,
+                        body: body,
+                        onProgress: onProgress
+                    )
+                }
             }
         }
     }
@@ -107,6 +109,27 @@ final class HTTPClient: @unchecked Sendable {
                     throw ApeError.cancelled
                 }
             }
+        }
+    }
+
+    // MARK: - Timestamp-retry-on-ERR05 wrapper
+
+    /// Bọc `operation`. Nếu throw `.api(_, "ERR05", ...)` (signature expired do clock drift),
+    /// gọi `timestampManager.refresh()` rồi retry **đúng 1 lần**. Nếu không có
+    /// `timestampManager` → bubble nguyên error.
+    private func withTimestampRetry<T>(
+        operation: () async throws -> T
+    ) async throws -> T {
+        do {
+            return try await operation()
+        } catch let error as ApeError {
+            guard case .api(_, let errorCode, _, _) = error,
+                  errorCode == ApeErrorCode.ERR05.rawValue,
+                  let mgr = timestampManager else {
+                throw error
+            }
+            await mgr.refresh()
+            return try await operation()
         }
     }
 
@@ -155,8 +178,10 @@ final class HTTPClient: @unchecked Sendable {
         _ endpoint: Endpoint,
         decode: T.Type
     ) async throws -> T {
-        try await withAuth401Retry { [self] in
-            try await sendUnwrappedNoAuthRetry(endpoint, decode: T.self)
+        try await withTimestampRetry { [self] in
+            try await withAuth401Retry { [self] in
+                try await sendUnwrappedNoAuthRetry(endpoint, decode: T.self)
+            }
         }
     }
 
@@ -185,8 +210,10 @@ final class HTTPClient: @unchecked Sendable {
     /// Decode response thẳng (không qua envelope). Dùng cho endpoint không follow schema chuẩn,
     /// vd: presigned URL response chứa raw cho 3rd-party.
     func send<T: Decodable>(_ endpoint: Endpoint, decode: T.Type) async throws -> T {
-        try await withAuth401Retry { [self] in
-            try await sendRawDecoded(endpoint)
+        try await withTimestampRetry { [self] in
+            try await withAuth401Retry { [self] in
+                try await sendRawDecoded(endpoint)
+            }
         }
     }
 
@@ -213,18 +240,20 @@ final class HTTPClient: @unchecked Sendable {
     // MARK: - Raw data request (no decode)
 
     func sendRaw(_ endpoint: Endpoint) async throws -> Data {
-        try await withAuth401Retry { [self] in
-            let request = try await buildRequest(endpoint, streaming: false)
-            do {
-                let (data, response) = try await session.data(for: request)
-                try Self.validate(response: response, data: data)
-                return data
-            } catch let error as ApeError {
-                throw error
-            } catch let urlError as URLError where urlError.code == .cancelled {
-                throw ApeError.cancelled
-            } catch {
-                throw ApeError.transport(underlying: error)
+        try await withTimestampRetry { [self] in
+            try await withAuth401Retry { [self] in
+                let request = try await buildRequest(endpoint, streaming: false)
+                do {
+                    let (data, response) = try await session.data(for: request)
+                    try Self.validate(response: response, data: data)
+                    return data
+                } catch let error as ApeError {
+                    throw error
+                } catch let urlError as URLError where urlError.code == .cancelled {
+                    throw ApeError.cancelled
+                } catch {
+                    throw ApeError.transport(underlying: error)
+                }
             }
         }
     }
@@ -234,18 +263,20 @@ final class HTTPClient: @unchecked Sendable {
     /// Mở SSE stream. Auth-retry chỉ áp cho lỗi *trước khi* stream mở (validate 401).
     /// Sau khi byte đầu tiên về, stream tự sống/chết — caller chịu.
     func bytes(for endpoint: Endpoint) async throws -> (URLSession.AsyncBytes, URLResponse) {
-        try await withAuth401Retry { [self] in
-            let request = try await buildRequest(endpoint, streaming: true)
-            do {
-                let (bytes, response) = try await session.bytes(for: request)
-                try Self.validate(response: response, data: nil)
-                return (bytes, response)
-            } catch let error as ApeError {
-                throw error
-            } catch let urlError as URLError where urlError.code == .cancelled {
-                throw ApeError.cancelled
-            } catch {
-                throw ApeError.transport(underlying: error)
+        try await withTimestampRetry { [self] in
+            try await withAuth401Retry { [self] in
+                let request = try await buildRequest(endpoint, streaming: true)
+                do {
+                    let (bytes, response) = try await session.bytes(for: request)
+                    try Self.validate(response: response, data: nil)
+                    return (bytes, response)
+                } catch let error as ApeError {
+                    throw error
+                } catch let urlError as URLError where urlError.code == .cancelled {
+                    throw ApeError.cancelled
+                } catch {
+                    throw ApeError.transport(underlying: error)
+                }
             }
         }
     }

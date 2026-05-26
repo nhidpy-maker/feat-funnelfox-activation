@@ -64,6 +64,21 @@ public actor AuthService {
         return try await http.sendUnwrapped(endpoint, decode: User.self)
     }
 
+    /// `PATCH /auth/me` — cập nhật profile của user đang đăng nhập.
+    ///
+    /// Chỉ các field non-nil trong `UpdateProfileRequest` được gửi đi; field bỏ
+    /// qua sẽ giữ nguyên giá trị cũ ở server. Trả về `User` đã update.
+    ///
+    /// Lỗi thường gặp:
+    /// - `400 ERR16` — `nativeLocale` không hợp lệ.
+    /// - `409 ERR111` — `email` đã tồn tại.
+    /// - `401 ERR15` / `ERR108` — token thiếu hoặc hết hạn.
+    public func updateProfile(_ request: UpdateProfileRequest) async throws -> User {
+        let body = try encodeBody(request)
+        let endpoint = Endpoint(path: "auth/me", method: .patch, body: body)
+        return try await http.sendUnwrapped(endpoint, decode: User.self)
+    }
+
     /// `POST /auth/logout`. Caller nên `await http.config.tokenStore.clear()` sau khi thành công.
     public func logout() async throws {
         let endpoint = Endpoint(path: "auth/logout", method: .post)

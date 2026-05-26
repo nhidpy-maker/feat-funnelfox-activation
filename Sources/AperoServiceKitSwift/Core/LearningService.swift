@@ -202,8 +202,20 @@ public final class LearningService: @unchecked Sendable {
     ///
     /// HTTP 201. Trả nguyên `CreateConversationResponse` để caller có thêm metadata
     /// (`title`, `providerThreadId`, ...). Dùng `.id` làm `conversationId` cho session/quiz/score.
-    public func createConversation(lessonId: String) async throws -> CreateConversationResponse {
-        let body = try encodeBody(CreateConversationRequest(lessonId: lessonId))
+    ///
+    /// - Parameters:
+    ///   - lessonId: ID của lesson cần gắn.
+    ///   - source: `.lp` (default server-side) hoặc `.explore` cho session từ tab Explore.
+    ///     Bỏ qua → server hiểu là LP.
+    ///   - title: Tiêu đề custom; nil → server auto-generate.
+    public func createConversation(
+        lessonId: String,
+        source: ConversationSource? = nil,
+        title: String? = nil
+    ) async throws -> CreateConversationResponse {
+        let body = try encodeBody(
+            CreateConversationRequest(lessonId: lessonId, source: source, title: title)
+        )
         let endpoint = Endpoint(path: "conversations", method: .post, body: body)
         return try await http.sendUnwrapped(endpoint, decode: CreateConversationResponse.self)
     }

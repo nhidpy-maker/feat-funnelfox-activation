@@ -1,6 +1,9 @@
 import SwiftUI
 
 struct LessonLoadingView: View {
+    var title: String = "One moment please..."
+    var subtitle: String = "Loading your lesson"
+
     var body: some View {
         ZStack {
             Image("bg_quiz")
@@ -27,11 +30,11 @@ struct LessonLoadingView: View {
                     .frame(width: 64, height: 64)
 
                 VStack(spacing: 8) {
-                    Text("One moment please...")
+                    Text(title)
                         .font(AppFont.custom(size: 16, weight: .regular, relativeTo: .body))
                         .foregroundStyle(.white.opacity(0.85))
 
-                    Text("Loading your lesson")
+                    Text(subtitle)
                         .font(AppFont.custom(size: 24, weight: .bold, relativeTo: .title))
                         .foregroundStyle(.white)
                 }

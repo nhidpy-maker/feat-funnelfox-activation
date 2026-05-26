@@ -4,7 +4,7 @@ struct LessonReportCardHeaderView: View {
     let title: String
     let subCategory: String
     let category: String
-    let overallScore: Int
+    let overallScore: Double
 
     var body: some View {
         HStack(alignment: .center, spacing: 20) {
@@ -36,12 +36,18 @@ struct LessonReportCardHeaderView: View {
 // MARK: - Score Circle
 
 private struct ScoreCircle: View {
-    let score: Int
+    let score: Double
 
     @State private var animatedProgress: Double = 0
 
-    private var targetProgress: Double { Double(score) / 100.0 }
-    private var scoreColor: Color { Color(red: 0.09, green: 0.83, blue: 0.56) }
+    private var targetProgress: Double { score / 100.0 }
+    private var scoreColor: Color {
+        switch score {
+        case 70...:    return Color(hex: "17D38F")
+        case 50..<70:  return Color(hex: "F5A623")
+        default:       return Color(hex: "EA4B4B")
+        }
+    }
 
     var body: some View {
         ZStack {
@@ -53,8 +59,8 @@ private struct ScoreCircle: View {
                 .stroke(scoreColor, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                 .rotationEffect(.degrees(-90))
 
-            Text("\(score)")
-                .font(.system(size: 16, weight: .semibold))
+            Text(String(format: "%.1f", score))
+                .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(scoreColor)
         }
         .onAppear {

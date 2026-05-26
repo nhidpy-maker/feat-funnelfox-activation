@@ -5,10 +5,14 @@
 //  Created by Tran Anh Quan on 13-05-2026.
 //
 
+import FactoryKit
 import SwiftUI
 
 struct QuizView: View {
     @State private var viewModel: QuizViewModel
+    @StateObject private var mascotController = Container.shared
+        .mascotController()
+    @Injected(\.audioPlayer) private var audioPlayer
     @Environment(\.dismiss) private var dismiss
     private let onFinished: (() -> Void)?
 
@@ -21,16 +25,9 @@ struct QuizView: View {
         ZStack {
             backgroundLayer
 
-            GeometryReader { proxy in
-                Image("img_robot")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: proxy.size.width * 0.70)
-                    .position(
-                        x: proxy.size.width / 2,
-                        y: proxy.size.height * 0.65
-                    )
-            }
+            MascotGLBView(controller: mascotController)
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
 
             VStack(spacing: 0) {
                 headerBlock
@@ -57,12 +54,57 @@ struct QuizView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .toolbar(.hidden, for: .navigationBar)
-        .onAppear { viewModel.start() }
-        .onDisappear { viewModel.stop() }
+        .onAppear {
+            viewModel.start()
+            resetMascot()
+        }
+        .onDisappear {
+            viewModel.stop()
+            resetMascot()
+        }
         .onChange(of: viewModel.phase) { _, newPhase in
             if newPhase == .finished {
                 onFinished?()
             }
+        }
+        .onChange(of: viewModel.currentIndex) { _, _ in
+            resetMascot()
+        }
+        .onChange(of: viewModel.answerState) { _, newState in
+            applyAnswerReaction(newState)
+        }
+        .onChange(of: viewModel.isReadingQuestion) { _, isReading in
+            if isReading, let prompt = viewModel.currentSpokenPrompt {
+                mascotController.chatState = "speaking"
+                mascotController.startLipsync(
+                    text: prompt,
+                    audioPlayer: audioPlayer
+                )
+            } else {
+                mascotController.stopLipsync()
+                mascotController.chatState = "idle"
+            }
+        }
+    }
+
+    private func resetMascot() {
+        mascotController.stopLipsync()
+        mascotController.pendingGesture = nil
+        mascotController.heldEmotion = nil
+        mascotController.chatState = "idle"
+    }
+
+    private func applyAnswerReaction(_ state: QuizAnswerState) {
+        switch state {
+        case .none:
+            mascotController.heldEmotion = nil
+            mascotController.pendingGesture = nil
+        case .correct:
+            mascotController.heldEmotion = "smile"
+            mascotController.pendingGesture = "nod_yes"
+        case .incorrect:
+            mascotController.heldEmotion = "sad"
+            mascotController.pendingGesture = "shake_no_soft"
         }
     }
 
@@ -338,5 +380,13 @@ struct QuizView: View {
             if index == viewModel.selectedOptionIndex { return .incorrect }
             return .default
         }
+    }
+}
+
+#Preview("Mascot only") {
+    ZStack {
+        Color.black.ignoresSafeArea()
+        MascotGLBView(controller: MascotGLBController())
+            .ignoresSafeArea()
     }
 }

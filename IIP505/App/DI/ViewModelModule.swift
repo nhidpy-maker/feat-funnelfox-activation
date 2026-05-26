@@ -19,7 +19,12 @@ extension Container {
     }
     
     var reportViewModel: Factory<ReportViewModel> {
-        self { ReportViewModel() }
+        self {
+            ReportViewModel(
+                getDashboardUseCase: self.getDashboardUseCase(),
+                getCurrentUserUseCase: self.getCurrentUserUseCase()
+            )
+        }
     }
 
     var speakingViewModel: ParameterFactory<String, SpeakingViewModel> {

@@ -30,4 +30,9 @@ nonisolated struct AuthRepositoryImpl: AuthRepository {
         let dto = try await sdk.auth.me()
         return UserMapper.toWeeklyTarget(dto)
     }
+
+    func getCurrentUser() async throws -> User {
+        let dto = try await sdk.auth.me()
+        return UserMapper.toDomain(dto)
+    }
 }

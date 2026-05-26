@@ -28,9 +28,9 @@ struct ReportView: View {
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(spacing: 20) {
 
-                        ProfileSummary()
+                        ProfileSummary(user: viewModel.user, lScore: viewModel.lScore)
 
-                        LearningCardView(card: .starter, onTap: {})
+                        LearningCardView(card: viewModel.cardType, onTap: {})
 
                         SkillProgressListView(skills: viewModel.skills)
                             .padding(20)
@@ -41,23 +41,66 @@ struct ReportView: View {
                             .overlay(
                                 RoundedRectangle(cornerRadius: 30).stroke(
                                     LinearGradient(
-                                        colors: [
-                                            .white,
-                                            .white.opacity(0),
-                                            .white.opacity(0.5),
-                                        ],
+                                        colors: [.white, .white.opacity(0), .white.opacity(0.5)],
                                         startPoint: .leading,
                                         endPoint: .trailing
                                     ),
                                     lineWidth: 2
                                 )
                             )
+
+                        QualityScoreChart(data: viewModel.qualityChartData)
+
+                        weeklyActivityCard
+
                     }
                 }
-            }.safeAreaPadding(.top)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-        }.frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .safeAreaPadding(.top)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .task { await viewModel.loadReport() }
+    }
+
+    private var weeklyActivityCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Weekly Activity")
+                    .font(AppFont.custom(size: 16, weight: .bold, relativeTo: .headline))
+                    .foregroundStyle(Color(hex: "#202020"))
+                    .kerning(-0.4)
+                Spacer(minLength: 8)
+                Text("This week")
+                    .font(AppFont.custom(size: 12, weight: .regular, relativeTo: .caption))
+                    .foregroundStyle(Color(hex: "#878787"))
+                    .kerning(-0.4)
+            }
+            WeeklyBarChart(data: viewModel.weeklyChartData)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(Color.white.opacity(0.4))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(
+                            LinearGradient(
+                                stops: [
+                                    .init(color: .white, location: 0.0),
+                                    .init(color: .white.opacity(0.0), location: 0.5),
+                                    .init(color: .white, location: 1.0),
+                                ],
+                                startPoint: .topTrailing,
+                                endPoint: .bottomLeading
+                            ),
+                            lineWidth: 1
+                        )
+                )
+                .shadow(color: Color.black.opacity(0.05), radius: 14, x: 0, y: 4)
+        )
     }
 }
 

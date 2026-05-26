@@ -8,16 +8,30 @@
 import SwiftUI
 
 struct ProfileImageView: View {
-    let profileImage: String
+    let profileImageURL: String?   // nil or empty → falls back to local default asset
     var size: CGFloat = 100
     let onEditImage: () -> Void
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
-            Image(!profileImage.isEmpty ? profileImage : "img_default_avt")
-                .resizable()
-                .scaledToFit()
-                .clipShape(Circle())
+            Group {
+                if let urlStr = profileImageURL,
+                   !urlStr.isEmpty,
+                   let url = URL(string: urlStr) {
+                    AsyncImage(url: url) { phase in
+                        switch phase {
+                        case .success(let image):
+                            image.resizable().scaledToFill()
+                        default:
+                            Image("img_default_avt").resizable().scaledToFit()
+                        }
+                    }
+                } else {
+                    Image("img_default_avt").resizable().scaledToFit()
+                }
+            }
+            .clipShape(Circle())
+
             Button(action: onEditImage) {
                 Image("ic_edit")
                     .resizable()
@@ -27,12 +41,7 @@ struct ProfileImageView: View {
                     .padding(size * 0.1)
                     .background(
                         Circle().fill(Color(hex: "3EA5EF"))
-                            .shadow(
-                                color: .black.opacity(0.2),
-                                radius: 0,
-                                x: -4,
-                                y: -4
-                            )
+                            .shadow(color: .black.opacity(0.2), radius: 0, x: -4, y: -4)
                     )
             }
             .buttonStyle(.plain)
@@ -43,9 +52,9 @@ struct ProfileImageView: View {
 
 #Preview {
     VStack(spacing: 40) {
-        ProfileImageView(profileImage: "", onEditImage: {})  // default 100
-        ProfileImageView(profileImage: "", size: 72, onEditImage: {})  // compact
-        ProfileImageView(profileImage: "", size: 56, onEditImage: {})  // small
+        ProfileImageView(profileImageURL: nil, onEditImage: {})
+        ProfileImageView(profileImageURL: "", size: 72, onEditImage: {})
+        ProfileImageView(profileImageURL: nil, size: 56, onEditImage: {})
     }
     .padding()
 }

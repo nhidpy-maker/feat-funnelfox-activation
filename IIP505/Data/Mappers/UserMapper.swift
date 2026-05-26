@@ -9,14 +9,26 @@ import Foundation
 import AperoServiceKitSwift
 
 nonisolated enum UserMapper {
+
     static func toDomain(_ dto: AperoServiceKitSwift.User) -> User {
         User(
             id: dto.id,
             deviceId: dto.deviceId,
-            displayName: dto.displayName,
-            onboardingCompletedAt: dto.onboardingCompletedAt.flatMap(ISO8601.parse),
             isActive: dto.isActive,
-            createdAt: ISO8601.parse(dto.createdAt) ?? Date(timeIntervalSince1970: 0)
+            createdAt: ISO8601.parse(dto.createdAt) ?? Date(timeIntervalSince1970: 0),
+            displayName: dto.displayName,
+            nativeLocale: dto.nativeLocale,
+            targetLanguageId: dto.targetLanguageId,
+            currentLevelId: dto.currentLevelId,
+            onboardingCompletedAt: dto.onboardingCompletedAt.flatMap(ISO8601.parse),
+            email: dto.email,
+            avatar: dto.avatar,
+            timezone: dto.timezone,
+            updatedAt: dto.updatedAt.flatMap(ISO8601.parse),
+            lwRequired: dto.lwRequired,
+            weeklyLessonsCompleted: dto.weeklyLessonsCompleted,
+            learningPath: dto.learningPath.map(learningPathToDomain),
+            onboardingData: dto.onboardingData.map(onboardingDataToDomain)
         )
     }
 
@@ -25,6 +37,26 @@ nonisolated enum UserMapper {
             goal: dto.learningPath?.target ?? "",
             targetPerWeek: dto.learningPath?.lwRequired ?? dto.lwRequired ?? 0,
             completedThisWeek: dto.weeklyLessonsCompleted ?? 0
+        )
+    }
+
+    private static func learningPathToDomain(_ dto: AperoServiceKitSwift.UserLearningPath) -> UserLearningPath {
+        UserLearningPath(
+            pace: dto.pace,
+            target: dto.target,
+            lwRequired: dto.lwRequired,
+            totalLessonsToTarget: dto.totalLessonsToTarget
+        )
+    }
+
+    private static func onboardingDataToDomain(_ dto: AperoServiceKitSwift.OnboardingData) -> UserOnboardingData {
+        UserOnboardingData(
+            currentCEFR: dto.currentCEFR,
+            targetCEFR: dto.targetCEFR,
+            specificTarget: dto.specificTarget,
+            l1Language: dto.l1Language,
+            topics: dto.topics ?? [],
+            deadlineWeeks: dto.deadlineWeeks
         )
     }
 }

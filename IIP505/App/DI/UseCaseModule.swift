@@ -44,6 +44,14 @@ extension Container {
     var evaluateQuizUseCase: Factory<EvaluateQuizUseCase> {
         self { EvaluateQuizUseCase(repository: self.quizRepository()) }
     }
+
+    var getDashboardUseCase: Factory<GetDashboardUseCase> {
+        self { GetDashboardUseCase(repository: self.dashboardRepository()) }
+    }
+
+    var getCurrentUserUseCase: Factory<GetCurrentUserUseCase> {
+        self { GetCurrentUserUseCase(repository: self.authRepository()) }
+    }
 }
 
 @MainActor

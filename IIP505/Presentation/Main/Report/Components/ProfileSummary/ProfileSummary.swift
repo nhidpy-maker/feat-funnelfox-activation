@@ -8,24 +8,26 @@
 import SwiftUI
 
 struct ProfileSummary: View {
-    @State private var currentTarget = "Pass an English-speaking job interview"
-    @State private var currentLevel = "B2"
-    @State private var currentDuration = 6
+    let user: User?
+    let lScore: Int
 
+    @State private var currentTarget = ""
+    @State private var currentLevel = ""
+    @State private var currentDuration = 0
     @State private var showTargetEditor = false
 
     var body: some View {
         VStack {
             HStack {
                 ProfileImageView(
-                    profileImage: "",
+                    profileImageURL: user?.avatar,
                     size: 60,
-                    onEditImage: {},
+                    onEditImage: {}
                 )
 
                 Spacer().frame(width: 20)
 
-                Text("Quang")
+                Text(user?.displayName ?? "")
                     .font(
                         AppFont.custom(
                             size: 22,
@@ -39,7 +41,7 @@ struct ProfileSummary: View {
 
                 Spacer()
 
-                ScoreView(score: 80, size: 60, onTooltipTap: {})
+                ScoreView(score: Double(lScore), size: 60, onTooltipTap: {})
             }.frame(maxWidth: .infinity)
 
             TargetCardView(
@@ -69,6 +71,11 @@ struct ProfileSummary: View {
                 lineWidth: 2
             )
         )
+        .onChange(of: user, initial: true) { _, u in
+            currentTarget   = u?.onboardingData?.specificTarget ?? ""
+            currentLevel    = u?.onboardingData?.targetCEFR ?? ""
+            currentDuration = (u?.onboardingData?.deadlineWeeks ?? 0) / 4
+        }
         .baseBottomSheet(
             isPresented: $showTargetEditor,
             title: "Your Target",
@@ -79,7 +86,6 @@ struct ProfileSummary: View {
                 targetLevel: currentLevel,
                 learningDuration: currentDuration,
                 onConfirm: { newTarget, newLevel, newDuration in
-                    // Update displayed data — sheet self-dismisses via @Environment(\.dismiss)
                     currentTarget   = newTarget
                     currentLevel    = newLevel
                     currentDuration = newDuration
@@ -91,5 +97,5 @@ struct ProfileSummary: View {
 }
 
 #Preview {
-    ProfileSummary()
+    ProfileSummary(user: nil, lScore: 0)
 }

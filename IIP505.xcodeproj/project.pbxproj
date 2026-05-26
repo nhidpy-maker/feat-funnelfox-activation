@@ -9,20 +9,8 @@
 /* Begin PBXBuildFile section */
 		043E565C2FC27D8C00024F99 /* GLTFKit2 in Frameworks */ = {isa = PBXBuildFile; productRef = 043E565B2FC27D8C00024F99 /* GLTFKit2 */; };
 		04C404AE2FB8CD6E00FEA210 /* FactoryKit in Frameworks */ = {isa = PBXBuildFile; productRef = 04C404AD2FB8CD6E00FEA210 /* FactoryKit */; };
+		CCD1E43A2FC5B48D00D56D32 /* AperoServiceKitSwift in Frameworks */ = {isa = PBXBuildFile; productRef = CCD1E4392FC5B48D00D56D32 /* AperoServiceKitSwift */; };
 /* End PBXBuildFile section */
-
-/* Begin PBXCopyFilesBuildPhase section */
-		CCD1CA342FC437DD00D56D32 /* Embed Frameworks */ = {
-			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
-			dstPath = "";
-			dstSubfolderSpec = 10;
-			files = (
-			);
-			name = "Embed Frameworks";
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		CCF9AC912FAAE1D600BF265A /* IIP505.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = IIP505.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -38,25 +26,11 @@
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
-/* Begin PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet section */
-		CCD1DCD32FC5538500D56D32 /* Exceptions for "IIP505" folder in "Embed Frameworks" phase from "IIP505" target */ = {
-			isa = PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet;
-			attributesByRelativePath = {
-				Frameworks/AperoServiceKitSwift.xcframework = (CodeSignOnCopy, RemoveHeadersOnCopy, );
-			};
-			buildPhase = CCD1CA342FC437DD00D56D32 /* Embed Frameworks */;
-			membershipExceptions = (
-				Frameworks/AperoServiceKitSwift.xcframework,
-			);
-		};
-/* End PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet section */
-
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		CCF9AC932FAAE1D600BF265A /* IIP505 */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				D00DD00DD00DD00DD00DD00D /* Exceptions for "IIP505" folder in "IIP505" target */,
-				CCD1DCD32FC5538500D56D32 /* Exceptions for "IIP505" folder in "Embed Frameworks" phase from "IIP505" target */,
 			);
 			path = IIP505;
 			sourceTree = "<group>";
@@ -69,6 +43,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				04C404AE2FB8CD6E00FEA210 /* FactoryKit in Frameworks */,
+				CCD1E43A2FC5B48D00D56D32 /* AperoServiceKitSwift in Frameworks */,
 				043E565C2FC27D8C00024F99 /* GLTFKit2 in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -110,7 +85,6 @@
 				CCF9AC8D2FAAE1D600BF265A /* Sources */,
 				CCF9AC8E2FAAE1D600BF265A /* Frameworks */,
 				CCF9AC8F2FAAE1D600BF265A /* Resources */,
-				CCD1CA342FC437DD00D56D32 /* Embed Frameworks */,
 			);
 			buildRules = (
 			);
@@ -123,6 +97,7 @@
 			packageProductDependencies = (
 				04C404AD2FB8CD6E00FEA210 /* FactoryKit */,
 				043E565B2FC27D8C00024F99 /* GLTFKit2 */,
+				CCD1E4392FC5B48D00D56D32 /* AperoServiceKitSwift */,
 			);
 			productName = IIP505;
 			productReference = CCF9AC912FAAE1D600BF265A /* IIP505.app */;
@@ -155,6 +130,7 @@
 			packageReferences = (
 				04C404AC2FB8CD6E00FEA210 /* XCRemoteSwiftPackageReference "Factory" */,
 				043E565A2FC27D8C00024F99 /* XCRemoteSwiftPackageReference "GLTFKit2" */,
+				CCD1E4382FC5B48D00D56D32 /* XCRemoteSwiftPackageReference "AperoServiceKitSwift" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = CCF9AC922FAAE1D600BF265A /* Products */;
@@ -409,6 +385,14 @@
 				minimumVersion = 3.0.4;
 			};
 		};
+		CCD1E4382FC5B48D00D56D32 /* XCRemoteSwiftPackageReference "AperoServiceKitSwift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/AperoVN/AperoServiceKitSwift.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.1.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -421,6 +405,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 04C404AC2FB8CD6E00FEA210 /* XCRemoteSwiftPackageReference "Factory" */;
 			productName = FactoryKit;
+		};
+		CCD1E4392FC5B48D00D56D32 /* AperoServiceKitSwift */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = CCD1E4382FC5B48D00D56D32 /* XCRemoteSwiftPackageReference "AperoServiceKitSwift" */;
+			productName = AperoServiceKitSwift;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

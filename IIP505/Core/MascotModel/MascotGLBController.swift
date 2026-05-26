@@ -113,6 +113,10 @@ final class MascotGLBController: NSObject, ObservableObject,
         lipSsyncDriver.startSyncing(text: text, with: audioPlayer)
     }
 
+    func stopLipsync() {
+        lipSsyncDriver.stopSyncing()
+    }
+
     private func applyAmbient() {
         guard let n = ambientLightNode else { return }
         n.light?.intensity = ambientOn ? ambientIntensity : 0

@@ -20,10 +20,11 @@ Tên module SPM: `AperoServiceKitSwift` — `import AperoServiceKitSwift`
 4. [Auth (login / refresh / me / logout)](#4-auth)
 5. [Learning flow — non-stream](#5-learning-non-stream)
 6. [Learning flow — stream session (SSE)](#6-learning-stream-session)
-7. [Upload qua presigned URL](#7-upload-qua-presigned-url)
-8. [Error model + retry](#8-error-model--retry)
-9. [Test với `URLProtocol` mock](#9-test)
-10. [Mở rộng](#10-mở-rộng)
+7. [Explore flow](#7-explore-flow)
+8. [Upload qua presigned URL](#8-upload-qua-presigned-url)
+9. [Error model + retry](#9-error-model--retry)
+10. [Test với `URLProtocol` mock](#10-test)
+11. [Mở rộng](#11-mở-rộng)
 
 ---
 
@@ -223,7 +224,49 @@ let cancellable = client.learning
 
 ---
 
-## 7. Upload qua presigned URL
+## 7. Explore flow
+
+Flow song song với Learning Path: user duyệt **Context → Topic → Scenario**, chọn 1 lesson (1 lesson / CEFR level), rồi vào pipeline session/quiz/score **y hệt LP**.
+
+```swift
+// 1. List context (Work, Daily Life, Travel, ...)
+let contexts = try await client.explore.listContexts()
+
+// 2. Topics + scenarios trong 1 context. `level` optional — bỏ qua = tất cả level.
+let topics = try await client.explore.listTopics(
+    contextId: contexts[0].id,
+    level: .B1
+)
+
+// 3. Mỗi scenario có sẵn `availableLessons` (A1→C2, 1 lesson/level).
+//    Pick lesson user chọn (UI nên highlight `recommended == true`).
+let scenario = topics[0].scenarios[0]
+let lesson = scenario.availableLessons.first { $0.recommended } ?? scenario.availableLessons[0]
+
+// 4. Tạo conversation với `source: .explore` — bắt buộc cho Explore.
+let conv = try await client.learning.createConversation(
+    lessonId: lesson.lessonId,
+    source: .explore
+)
+
+// 5. Stream session → quiz → score — IDENTICAL với LP flow ở §6.
+for try await event in client.learning.streamSession(conversationId: conv.id) { ... }
+let score = try await client.learning.scoreLesson(conversationId: conv.id)
+
+// 6. Reset progress 1 scenario (mất hết completion, conversation cũ bị soft-delete).
+_ = try await client.explore.resetScenario(scenarioId: scenario.id)
+```
+
+**`ExploreScenarioState` cho UI button**:
+- `.start` — chưa học bài nào trong scenario.
+- `.resume` — đang dở (`0 < completedCount < totalCount`).
+- `.startOver` — đã hoàn thành tất cả level (gợi ý gọi `resetScenario`).
+
+> Side-effect của `scoreLesson` ở Explore: `ExploreCompletion` được upsert (progress % auto-update), conversation bị soft-delete, **không** lưu `LessonScore` vào DB. `nextLesson` có thể `nil` khi user đang ở `C2`.
+
+---
+
+## 8. Upload qua presigned URL
 
 ```swift
 // Upload audio mp3
@@ -246,7 +289,7 @@ Flow internal:
 
 ---
 
-## 8. Error model + retry
+## 9. Error model + retry
 
 `ApeError` cases caller có thể catch:
 
@@ -270,7 +313,7 @@ Auto retry-on-401: SDK detect `ERR108` (access expired) → gọi `tokenRefreshe
 
 ---
 
-## 9. Test
+## 10. Test
 
 Mock URLSession qua `URLProtocol` — tham khảo `Tests/AperoServiceKitSwiftTests/MockURLProtocol.swift`:
 
@@ -291,7 +334,7 @@ Background upload **không** mock được qua `URLProtocol` — phải test tr�
 
 ---
 
-## 10. Mở rộng
+## 11. Mở rộng
 
 Thêm endpoint mới — bắt buộc qua `HTTPClient` (đừng build `URLRequest` tự do):
 

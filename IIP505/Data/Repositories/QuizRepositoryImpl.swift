@@ -35,10 +35,14 @@ nonisolated struct QuizRepositoryImpl: QuizRepository {
             quizId: quizId,
             userAnswer: QuizMapper.answerToDTO(answer)
         )
-        let dto = try await sdk.learning.quizEval(
-            conversationId: conversationId,
-            request: request
-        )
-        return QuizMapper.evaluationToDomain(dto)
+        do {
+            let dto = try await sdk.learning.quizEval(
+                conversationId: conversationId,
+                request: request
+            )
+            return QuizMapper.evaluationToDomain(dto)
+        } catch ApeError.api(_, let errorCode, _, _) where errorCode == ApeErrorCode.ERR111.rawValue {
+            throw QuizEvaluationError.alreadyAnswered
+        }
     }
 }

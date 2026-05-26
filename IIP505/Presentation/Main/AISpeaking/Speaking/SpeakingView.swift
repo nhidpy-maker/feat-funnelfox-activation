@@ -16,12 +16,12 @@ struct SpeakingView: View {
 
     @Environment(ToastManager.self) private var toast
     private let onBack: () -> Void
-    private let onNavigateToQuiz: () -> Void
+    private let onNavigateToQuiz: (String) -> Void
 
     init(
         viewModel: SpeakingViewModel,
         onBack: @escaping () -> Void = {},
-        onNavigateToQuiz: @escaping () -> Void = {}
+        onNavigateToQuiz: @escaping (String) -> Void = { _ in }
     ) {
         _viewModel = State(initialValue: viewModel)
         self.onBack = onBack
@@ -86,7 +86,10 @@ struct SpeakingView: View {
             }
         }
         .onChange(of: viewModel.sessionManager.completedQuizIds) { _, ids in
-            if !ids.isEmpty { onNavigateToQuiz() }
+            guard !ids.isEmpty,
+                  let conversationId = viewModel.sessionManager.conversationId
+            else { return }
+            onNavigateToQuiz(conversationId)
         }
         .onChange(of: viewModel.sessionManager.isMascotSpeaking) {
             _,

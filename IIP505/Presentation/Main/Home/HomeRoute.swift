@@ -10,6 +10,6 @@ import Foundation
 enum HomeRoute: Routable {
     case toSpeaking(id: String)
     case toScenarioDetail(id: String)
-    case toQuiz
-    case toSummary
+    case toQuiz(conversationId: String)
+    case toSummary(conversationId: String)
 }

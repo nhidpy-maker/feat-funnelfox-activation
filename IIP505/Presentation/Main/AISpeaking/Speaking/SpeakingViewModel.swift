@@ -189,21 +189,11 @@ final class SpeakingViewModel: BaseViewModel {
         if reason == .userExited { return }
 
         let useCase = self.recordingUseCase
-        let isEnoughTurns = sessionManager.turnCount > 2
 
+        // Chỉ lưu session — scoreLesson được gọi ở SummaryViewModel sau khi user
+        // trả lời xong toàn bộ câu hỏi quiz.
         Task.detached { [weak self] in
             await self?.sessionManager.saveSession(usecase: useCase)
-
-            // AC11.4: Session <= 2 turn -> Skip Quiz. Navigate Summary.
-            if isEnoughTurns {
-                await self?.scoreAndFinish()
-            } else {
-                await MainActor.run {
-                    AppLogger.app.info(
-                        "Session <= 2 turns. Skipping Quiz API. Ready to navigate to Summary."
-                    )
-                }
-            }
         }
     }
 
@@ -380,19 +370,4 @@ final class SpeakingViewModel: BaseViewModel {
         }
     }
 
-    private func scoreAndFinish() async {
-        guard let conversationId = sessionManager.conversationId else { return }
-        do {
-            let score = try await speakingSessionUseCase.scoreLesson(
-                conversationId: conversationId
-            )
-            AppLogger.app.info(
-                "Session scored — overall: \(score.overallScore)"
-            )
-        } catch {
-            AppLogger.app.error(
-                "scoreLesson failed: \(error.localizedDescription)"
-            )
-        }
-    }
 }

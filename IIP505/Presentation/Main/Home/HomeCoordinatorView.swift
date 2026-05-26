@@ -43,20 +43,20 @@ struct HomeCoordinatorView: View {
                     onBack: {
                         router.pop()
                     },
-                    onNavigateToQuiz: {
-                        router.push(.toQuiz)
+                    onNavigateToQuiz: { conversationId in
+                        router.push(.toQuiz(conversationId: conversationId))
                     }
                 ).toolbar(.hidden, for: .navigationBar)
             )
-        case .toQuiz:
-            let viewModel = Container.shared.quizViewModel(nil)
+        case .toQuiz(let conversationId):
+            let viewModel = Container.shared.quizViewModel(conversationId)
             return AnyView(
                 QuizView(viewModel: viewModel, onFinished: {
-                    router.push(.toSummary)
+                    router.push(.toSummary(conversationId: conversationId))
                 })
             )
-        case .toSummary:
-            let viewModel = Container.shared.summaryViewModel()
+        case .toSummary(let conversationId):
+            let viewModel = Container.shared.summaryViewModel(conversationId)
             return AnyView(
                 SummaryView(viewModel: viewModel, onClose: {
                     router.popToRoot()

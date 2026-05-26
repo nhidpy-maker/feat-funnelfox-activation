@@ -74,6 +74,8 @@ public final class ApeClient: @unchecked Sendable {
     public let learning: LearningService
     /// Service `/upload/*` + flow presigned PUT lên S3.
     public let upload: UploadService
+    /// Service `/explore/*` — list contexts/topics/scenarios + reset progress.
+    public let explore: ExploreService
 
     public init(config: ApeConfig) {
         let http = HTTPClient(config: config)
@@ -81,6 +83,7 @@ public final class ApeClient: @unchecked Sendable {
         self.auth = AuthService(http: http)
         self.learning = LearningService(http: http)
         self.upload = UploadService(http: http)
+        self.explore = ExploreService(http: http)
 
         // Pre-warm timestamp background nếu config có. Fire-and-forget.
         if config.timestampConfig != nil {
@@ -101,6 +104,18 @@ public final class ApeClient: @unchecked Sendable {
     /// Đọc timestamp đang cache (ms). Nil nếu `timestampConfig == nil`.
     public func currentTimestamp() async -> Int? {
         await http.timestampManager?.currentTimestamp()
+    }
+
+    /// Gọi `GET /api/timestamp` (spec §9.5) và trả `ServerTimestamp` (epoch ms + ISO string).
+    /// Request này **không** kèm auth/signature header.
+    ///
+    /// Side effect: cập nhật cache trong `TimestampManager` — request sau đó sẽ dùng giá trị mới.
+    /// - Throws: `ApeError.invalidURL` nếu `timestampConfig == nil`; `.transport` / `.server` nếu fetch fail.
+    public func serverTimestamp() async throws -> ServerTimestamp {
+        guard let mgr = http.timestampManager else {
+            throw ApeError.invalidURL
+        }
+        return try await mgr.fetchServerTimestamp()
     }
 
     // MARK: - AppDelegate hook (background upload)

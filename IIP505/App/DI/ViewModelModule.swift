@@ -44,18 +44,24 @@ extension Container {
         }
     }
 
-    // todo 
-    var quizViewModel: ParameterFactory<AudioSource?, QuizViewModel> {
-        self { introAudio in
+    var quizViewModel: ParameterFactory<String, QuizViewModel> {
+        self { conversationId in
             QuizViewModel(
-                questions: Quiz.previewSamples,
-                introAudio: introAudio,
+                conversationId: conversationId,
+                getQuizListUseCase: self.getQuizListUseCase(),
+                getQuizDetailUseCase: self.getQuizDetailUseCase(),
+                evaluateQuizUseCase: self.evaluateQuizUseCase(),
                 audioPlayer: self.audioPlayer()
             )
         }
     }
 
-    var summaryViewModel: Factory<SummaryViewModel> {
-        self { SummaryViewModel() }
+    var summaryViewModel: ParameterFactory<String, SummaryViewModel> {
+        self { conversationId in
+            SummaryViewModel(
+                conversationId: conversationId,
+                speakingSessionUseCase: self.speakingSessionUseCase()
+            )
+        }
     }
 }

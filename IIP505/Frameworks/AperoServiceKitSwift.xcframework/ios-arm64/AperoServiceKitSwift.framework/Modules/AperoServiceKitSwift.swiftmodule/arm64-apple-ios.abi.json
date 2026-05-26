@@ -29101,24 +29101,24 @@
       },
       {
         "kind": "TypeDecl",
-        "name": "DimensionScore",
-        "printedName": "DimensionScore",
+        "name": "LessonScoreMistake",
+        "printedName": "LessonScoreMistake",
         "children": [
           {
             "kind": "Var",
-            "name": "score",
-            "printedName": "score",
+            "name": "wrong",
+            "printedName": "wrong",
             "children": [
               {
                 "kind": "TypeNominal",
-                "name": "Double",
-                "printedName": "Swift.Double",
-                "usr": "s:Sd"
+                "name": "String",
+                "printedName": "Swift.String",
+                "usr": "s:SS"
               }
             ],
             "declKind": "Var",
-            "usr": "s:20AperoServiceKitSwift14DimensionScoreV5scoreSdvp",
-            "mangledName": "$s20AperoServiceKitSwift14DimensionScoreV5scoreSdvp",
+            "usr": "s:20AperoServiceKitSwift18LessonScoreMistakeV5wrongSSvp",
+            "mangledName": "$s20AperoServiceKitSwift18LessonScoreMistakeV5wrongSSvp",
             "moduleName": "AperoServiceKitSwift",
             "declAttributes": [
               "HasStorage",
@@ -29134,14 +29134,14 @@
                 "children": [
                   {
                     "kind": "TypeNominal",
-                    "name": "Double",
-                    "printedName": "Swift.Double",
-                    "usr": "s:Sd"
+                    "name": "String",
+                    "printedName": "Swift.String",
+                    "usr": "s:SS"
                   }
                 ],
                 "declKind": "Accessor",
-                "usr": "s:20AperoServiceKitSwift14DimensionScoreV5scoreSdvg",
-                "mangledName": "$s20AperoServiceKitSwift14DimensionScoreV5scoreSdvg",
+                "usr": "s:20AperoServiceKitSwift18LessonScoreMistakeV5wrongSSvg",
+                "mangledName": "$s20AperoServiceKitSwift18LessonScoreMistakeV5wrongSSvg",
                 "moduleName": "AperoServiceKitSwift",
                 "implicit": true,
                 "accessorKind": "get"
@@ -29150,33 +29150,19 @@
           },
           {
             "kind": "Var",
-            "name": "subScores",
-            "printedName": "subScores",
+            "name": "correct",
+            "printedName": "correct",
             "children": [
               {
                 "kind": "TypeNominal",
-                "name": "Dictionary",
-                "printedName": "[Swift.String : Swift.Double]",
-                "children": [
-                  {
-                    "kind": "TypeNominal",
-                    "name": "String",
-                    "printedName": "Swift.String",
-                    "usr": "s:SS"
-                  },
-                  {
-                    "kind": "TypeNominal",
-                    "name": "Double",
-                    "printedName": "Swift.Double",
-                    "usr": "s:Sd"
-                  }
-                ],
-                "usr": "s:SD"
+                "name": "String",
+                "printedName": "Swift.String",
+                "usr": "s:SS"
               }
             ],
             "declKind": "Var",
-            "usr": "s:20AperoServiceKitSwift14DimensionScoreV9subScoresSDySSSdGvp",
-            "mangledName": "$s20AperoServiceKitSwift14DimensionScoreV9subScoresSDySSSdGvp",
+            "usr": "s:20AperoServiceKitSwift18LessonScoreMistakeV7correctSSvp",
+            "mangledName": "$s20AperoServiceKitSwift18LessonScoreMistakeV7correctSSvp",
             "moduleName": "AperoServiceKitSwift",
             "declAttributes": [
               "HasStorage",
@@ -29192,28 +29178,256 @@
                 "children": [
                   {
                     "kind": "TypeNominal",
-                    "name": "Dictionary",
-                    "printedName": "[Swift.String : Swift.Double]",
+                    "name": "String",
+                    "printedName": "Swift.String",
+                    "usr": "s:SS"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:20AperoServiceKitSwift18LessonScoreMistakeV7correctSSvg",
+                "mangledName": "$s20AperoServiceKitSwift18LessonScoreMistakeV7correctSSvg",
+                "moduleName": "AperoServiceKitSwift",
+                "implicit": true,
+                "accessorKind": "get"
+              }
+            ]
+          },
+          {
+            "kind": "Constructor",
+            "name": "init",
+            "printedName": "init(wrong:correct:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "LessonScoreMistake",
+                "printedName": "AperoServiceKitSwift.LessonScoreMistake",
+                "usr": "s:20AperoServiceKitSwift18LessonScoreMistakeV"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "String",
+                "printedName": "Swift.String",
+                "usr": "s:SS"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "String",
+                "printedName": "Swift.String",
+                "usr": "s:SS"
+              }
+            ],
+            "declKind": "Constructor",
+            "usr": "s:20AperoServiceKitSwift18LessonScoreMistakeV5wrong7correctACSS_SStcfc",
+            "mangledName": "$s20AperoServiceKitSwift18LessonScoreMistakeV5wrong7correctACSS_SStcfc",
+            "moduleName": "AperoServiceKitSwift",
+            "declAttributes": [
+              "AccessControl"
+            ],
+            "init_kind": "Designated"
+          },
+          {
+            "kind": "Constructor",
+            "name": "init",
+            "printedName": "init(from:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "LessonScoreMistake",
+                "printedName": "AperoServiceKitSwift.LessonScoreMistake",
+                "usr": "s:20AperoServiceKitSwift18LessonScoreMistakeV"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "Decoder",
+                "printedName": "any Swift.Decoder",
+                "usr": "s:s7DecoderP"
+              }
+            ],
+            "declKind": "Constructor",
+            "usr": "s:20AperoServiceKitSwift18LessonScoreMistakeV4fromACs7Decoder_p_tKcfc",
+            "mangledName": "$s20AperoServiceKitSwift18LessonScoreMistakeV4fromACs7Decoder_p_tKcfc",
+            "moduleName": "AperoServiceKitSwift",
+            "implicit": true,
+            "throwing": true,
+            "init_kind": "Designated"
+          },
+          {
+            "kind": "Function",
+            "name": "encode",
+            "printedName": "encode(to:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "Encoder",
+                "printedName": "any Swift.Encoder",
+                "usr": "s:s7EncoderP"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:20AperoServiceKitSwift18LessonScoreMistakeV6encode2toys7Encoder_p_tKF",
+            "mangledName": "$s20AperoServiceKitSwift18LessonScoreMistakeV6encode2toys7Encoder_p_tKF",
+            "moduleName": "AperoServiceKitSwift",
+            "implicit": true,
+            "throwing": true,
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
+            "name": "==",
+            "printedName": "==(_:_:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Bool",
+                "printedName": "Swift.Bool",
+                "usr": "s:Sb"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "LessonScoreMistake",
+                "printedName": "AperoServiceKitSwift.LessonScoreMistake",
+                "usr": "s:20AperoServiceKitSwift18LessonScoreMistakeV"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "LessonScoreMistake",
+                "printedName": "AperoServiceKitSwift.LessonScoreMistake",
+                "usr": "s:20AperoServiceKitSwift18LessonScoreMistakeV"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:20AperoServiceKitSwift18LessonScoreMistakeV2eeoiySbAC_ACtFZ",
+            "mangledName": "$s20AperoServiceKitSwift18LessonScoreMistakeV2eeoiySbAC_ACtFZ",
+            "moduleName": "AperoServiceKitSwift",
+            "static": true,
+            "implicit": true,
+            "funcSelfKind": "NonMutating"
+          }
+        ],
+        "declKind": "Struct",
+        "usr": "s:20AperoServiceKitSwift18LessonScoreMistakeV",
+        "mangledName": "$s20AperoServiceKitSwift18LessonScoreMistakeV",
+        "moduleName": "AperoServiceKitSwift",
+        "declAttributes": [
+          "AccessControl",
+          "RawDocComment"
+        ],
+        "conformances": [
+          {
+            "kind": "Conformance",
+            "name": "Copyable",
+            "printedName": "Copyable",
+            "usr": "s:s8CopyableP",
+            "mangledName": "$ss8CopyableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Escapable",
+            "printedName": "Escapable",
+            "usr": "s:s9EscapableP",
+            "mangledName": "$ss9EscapableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Decodable",
+            "printedName": "Decodable",
+            "usr": "s:Se",
+            "mangledName": "$sSe"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Encodable",
+            "printedName": "Encodable",
+            "usr": "s:SE",
+            "mangledName": "$sSE"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Sendable",
+            "printedName": "Sendable",
+            "usr": "s:s8SendableP",
+            "mangledName": "$ss8SendableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Equatable",
+            "printedName": "Equatable",
+            "usr": "s:SQ",
+            "mangledName": "$sSQ"
+          },
+          {
+            "kind": "Conformance",
+            "name": "SendableMetatype",
+            "printedName": "SendableMetatype",
+            "usr": "s:s16SendableMetatypeP",
+            "mangledName": "$ss16SendableMetatypeP"
+          }
+        ]
+      },
+      {
+        "kind": "TypeDecl",
+        "name": "LessonScoreLessonInfo",
+        "printedName": "LessonScoreLessonInfo",
+        "children": [
+          {
+            "kind": "Var",
+            "name": "scenarioTitle",
+            "printedName": "scenarioTitle",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "Swift.String?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "String",
+                    "printedName": "Swift.String",
+                    "usr": "s:SS"
+                  }
+                ],
+                "usr": "s:Sq"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:20AperoServiceKitSwift011LessonScoreE4InfoV13scenarioTitleSSSgvp",
+            "mangledName": "$s20AperoServiceKitSwift011LessonScoreE4InfoV13scenarioTitleSSSgvp",
+            "moduleName": "AperoServiceKitSwift",
+            "declAttributes": [
+              "HasStorage",
+              "AccessControl"
+            ],
+            "isLet": true,
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Optional",
+                    "printedName": "Swift.String?",
                     "children": [
                       {
                         "kind": "TypeNominal",
                         "name": "String",
                         "printedName": "Swift.String",
                         "usr": "s:SS"
-                      },
-                      {
-                        "kind": "TypeNominal",
-                        "name": "Double",
-                        "printedName": "Swift.Double",
-                        "usr": "s:Sd"
                       }
                     ],
-                    "usr": "s:SD"
+                    "usr": "s:Sq"
                   }
                 ],
                 "declKind": "Accessor",
-                "usr": "s:20AperoServiceKitSwift14DimensionScoreV9subScoresSDySSSdGvg",
-                "mangledName": "$s20AperoServiceKitSwift14DimensionScoreV9subScoresSDySSSdGvg",
+                "usr": "s:20AperoServiceKitSwift011LessonScoreE4InfoV13scenarioTitleSSSgvg",
+                "mangledName": "$s20AperoServiceKitSwift011LessonScoreE4InfoV13scenarioTitleSSSgvg",
                 "moduleName": "AperoServiceKitSwift",
                 "implicit": true,
                 "accessorKind": "get"
@@ -29221,222 +29435,28 @@
             ]
           },
           {
-            "kind": "Constructor",
-            "name": "init",
-            "printedName": "init(score:subScores:)",
+            "kind": "Var",
+            "name": "contextName",
+            "printedName": "contextName",
             "children": [
               {
                 "kind": "TypeNominal",
-                "name": "DimensionScore",
-                "printedName": "AperoServiceKitSwift.DimensionScore",
-                "usr": "s:20AperoServiceKitSwift14DimensionScoreV"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "Double",
-                "printedName": "Swift.Double",
-                "usr": "s:Sd"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "Dictionary",
-                "printedName": "[Swift.String : Swift.Double]",
+                "name": "Optional",
+                "printedName": "Swift.String?",
                 "children": [
                   {
                     "kind": "TypeNominal",
                     "name": "String",
                     "printedName": "Swift.String",
                     "usr": "s:SS"
-                  },
-                  {
-                    "kind": "TypeNominal",
-                    "name": "Double",
-                    "printedName": "Swift.Double",
-                    "usr": "s:Sd"
                   }
                 ],
-                "usr": "s:SD"
-              }
-            ],
-            "declKind": "Constructor",
-            "usr": "s:20AperoServiceKitSwift14DimensionScoreV5score9subScoresACSd_SDySSSdGtcfc",
-            "mangledName": "$s20AperoServiceKitSwift14DimensionScoreV5score9subScoresACSd_SDySSSdGtcfc",
-            "moduleName": "AperoServiceKitSwift",
-            "declAttributes": [
-              "AccessControl"
-            ],
-            "init_kind": "Designated"
-          },
-          {
-            "kind": "Function",
-            "name": "==",
-            "printedName": "==(_:_:)",
-            "children": [
-              {
-                "kind": "TypeNominal",
-                "name": "Bool",
-                "printedName": "Swift.Bool",
-                "usr": "s:Sb"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "DimensionScore",
-                "printedName": "AperoServiceKitSwift.DimensionScore",
-                "usr": "s:20AperoServiceKitSwift14DimensionScoreV"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "DimensionScore",
-                "printedName": "AperoServiceKitSwift.DimensionScore",
-                "usr": "s:20AperoServiceKitSwift14DimensionScoreV"
-              }
-            ],
-            "declKind": "Func",
-            "usr": "s:20AperoServiceKitSwift14DimensionScoreV2eeoiySbAC_ACtFZ",
-            "mangledName": "$s20AperoServiceKitSwift14DimensionScoreV2eeoiySbAC_ACtFZ",
-            "moduleName": "AperoServiceKitSwift",
-            "static": true,
-            "implicit": true,
-            "funcSelfKind": "NonMutating"
-          },
-          {
-            "kind": "Constructor",
-            "name": "init",
-            "printedName": "init(from:)",
-            "children": [
-              {
-                "kind": "TypeNominal",
-                "name": "DimensionScore",
-                "printedName": "AperoServiceKitSwift.DimensionScore",
-                "usr": "s:20AperoServiceKitSwift14DimensionScoreV"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "Decoder",
-                "printedName": "any Swift.Decoder",
-                "usr": "s:s7DecoderP"
-              }
-            ],
-            "declKind": "Constructor",
-            "usr": "s:20AperoServiceKitSwift14DimensionScoreV4fromACs7Decoder_p_tKcfc",
-            "mangledName": "$s20AperoServiceKitSwift14DimensionScoreV4fromACs7Decoder_p_tKcfc",
-            "moduleName": "AperoServiceKitSwift",
-            "declAttributes": [
-              "AccessControl"
-            ],
-            "isFromExtension": true,
-            "throwing": true,
-            "init_kind": "Designated"
-          },
-          {
-            "kind": "Function",
-            "name": "encode",
-            "printedName": "encode(to:)",
-            "children": [
-              {
-                "kind": "TypeNominal",
-                "name": "Void",
-                "printedName": "()"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "Encoder",
-                "printedName": "any Swift.Encoder",
-                "usr": "s:s7EncoderP"
-              }
-            ],
-            "declKind": "Func",
-            "usr": "s:20AperoServiceKitSwift14DimensionScoreV6encode2toys7Encoder_p_tKF",
-            "mangledName": "$s20AperoServiceKitSwift14DimensionScoreV6encode2toys7Encoder_p_tKF",
-            "moduleName": "AperoServiceKitSwift",
-            "declAttributes": [
-              "AccessControl"
-            ],
-            "isFromExtension": true,
-            "throwing": true,
-            "funcSelfKind": "NonMutating"
-          }
-        ],
-        "declKind": "Struct",
-        "usr": "s:20AperoServiceKitSwift14DimensionScoreV",
-        "mangledName": "$s20AperoServiceKitSwift14DimensionScoreV",
-        "moduleName": "AperoServiceKitSwift",
-        "declAttributes": [
-          "AccessControl",
-          "RawDocComment"
-        ],
-        "conformances": [
-          {
-            "kind": "Conformance",
-            "name": "Copyable",
-            "printedName": "Copyable",
-            "usr": "s:s8CopyableP",
-            "mangledName": "$ss8CopyableP"
-          },
-          {
-            "kind": "Conformance",
-            "name": "Escapable",
-            "printedName": "Escapable",
-            "usr": "s:s9EscapableP",
-            "mangledName": "$ss9EscapableP"
-          },
-          {
-            "kind": "Conformance",
-            "name": "Sendable",
-            "printedName": "Sendable",
-            "usr": "s:s8SendableP",
-            "mangledName": "$ss8SendableP"
-          },
-          {
-            "kind": "Conformance",
-            "name": "Equatable",
-            "printedName": "Equatable",
-            "usr": "s:SQ",
-            "mangledName": "$sSQ"
-          },
-          {
-            "kind": "Conformance",
-            "name": "SendableMetatype",
-            "printedName": "SendableMetatype",
-            "usr": "s:s16SendableMetatypeP",
-            "mangledName": "$ss16SendableMetatypeP"
-          },
-          {
-            "kind": "Conformance",
-            "name": "Decodable",
-            "printedName": "Decodable",
-            "usr": "s:Se",
-            "mangledName": "$sSe"
-          },
-          {
-            "kind": "Conformance",
-            "name": "Encodable",
-            "printedName": "Encodable",
-            "usr": "s:SE",
-            "mangledName": "$sSE"
-          }
-        ]
-      },
-      {
-        "kind": "TypeDecl",
-        "name": "DimensionScoreMap",
-        "printedName": "DimensionScoreMap",
-        "children": [
-          {
-            "kind": "Var",
-            "name": "d1",
-            "printedName": "d1",
-            "children": [
-              {
-                "kind": "TypeNominal",
-                "name": "DimensionScore",
-                "printedName": "AperoServiceKitSwift.DimensionScore",
-                "usr": "s:20AperoServiceKitSwift14DimensionScoreV"
+                "usr": "s:Sq"
               }
             ],
             "declKind": "Var",
-            "usr": "s:20AperoServiceKitSwift17DimensionScoreMapV2d1AA0eF0Vvp",
-            "mangledName": "$s20AperoServiceKitSwift17DimensionScoreMapV2d1AA0eF0Vvp",
+            "usr": "s:20AperoServiceKitSwift011LessonScoreE4InfoV11contextNameSSSgvp",
+            "mangledName": "$s20AperoServiceKitSwift011LessonScoreE4InfoV11contextNameSSSgvp",
             "moduleName": "AperoServiceKitSwift",
             "declAttributes": [
               "HasStorage",
@@ -29452,14 +29472,22 @@
                 "children": [
                   {
                     "kind": "TypeNominal",
-                    "name": "DimensionScore",
-                    "printedName": "AperoServiceKitSwift.DimensionScore",
-                    "usr": "s:20AperoServiceKitSwift14DimensionScoreV"
+                    "name": "Optional",
+                    "printedName": "Swift.String?",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "String",
+                        "printedName": "Swift.String",
+                        "usr": "s:SS"
+                      }
+                    ],
+                    "usr": "s:Sq"
                   }
                 ],
                 "declKind": "Accessor",
-                "usr": "s:20AperoServiceKitSwift17DimensionScoreMapV2d1AA0eF0Vvg",
-                "mangledName": "$s20AperoServiceKitSwift17DimensionScoreMapV2d1AA0eF0Vvg",
+                "usr": "s:20AperoServiceKitSwift011LessonScoreE4InfoV11contextNameSSSgvg",
+                "mangledName": "$s20AperoServiceKitSwift011LessonScoreE4InfoV11contextNameSSSgvg",
                 "moduleName": "AperoServiceKitSwift",
                 "implicit": true,
                 "accessorKind": "get"
@@ -29468,19 +29496,27 @@
           },
           {
             "kind": "Var",
-            "name": "d2",
-            "printedName": "d2",
+            "name": "topicName",
+            "printedName": "topicName",
             "children": [
               {
                 "kind": "TypeNominal",
-                "name": "DimensionScore",
-                "printedName": "AperoServiceKitSwift.DimensionScore",
-                "usr": "s:20AperoServiceKitSwift14DimensionScoreV"
+                "name": "Optional",
+                "printedName": "Swift.String?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "String",
+                    "printedName": "Swift.String",
+                    "usr": "s:SS"
+                  }
+                ],
+                "usr": "s:Sq"
               }
             ],
             "declKind": "Var",
-            "usr": "s:20AperoServiceKitSwift17DimensionScoreMapV2d2AA0eF0Vvp",
-            "mangledName": "$s20AperoServiceKitSwift17DimensionScoreMapV2d2AA0eF0Vvp",
+            "usr": "s:20AperoServiceKitSwift011LessonScoreE4InfoV9topicNameSSSgvp",
+            "mangledName": "$s20AperoServiceKitSwift011LessonScoreE4InfoV9topicNameSSSgvp",
             "moduleName": "AperoServiceKitSwift",
             "declAttributes": [
               "HasStorage",
@@ -29496,14 +29532,22 @@
                 "children": [
                   {
                     "kind": "TypeNominal",
-                    "name": "DimensionScore",
-                    "printedName": "AperoServiceKitSwift.DimensionScore",
-                    "usr": "s:20AperoServiceKitSwift14DimensionScoreV"
+                    "name": "Optional",
+                    "printedName": "Swift.String?",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "String",
+                        "printedName": "Swift.String",
+                        "usr": "s:SS"
+                      }
+                    ],
+                    "usr": "s:Sq"
                   }
                 ],
                 "declKind": "Accessor",
-                "usr": "s:20AperoServiceKitSwift17DimensionScoreMapV2d2AA0eF0Vvg",
-                "mangledName": "$s20AperoServiceKitSwift17DimensionScoreMapV2d2AA0eF0Vvg",
+                "usr": "s:20AperoServiceKitSwift011LessonScoreE4InfoV9topicNameSSSgvg",
+                "mangledName": "$s20AperoServiceKitSwift011LessonScoreE4InfoV9topicNameSSSgvg",
                 "moduleName": "AperoServiceKitSwift",
                 "implicit": true,
                 "accessorKind": "get"
@@ -29512,19 +29556,27 @@
           },
           {
             "kind": "Var",
-            "name": "d3",
-            "printedName": "d3",
+            "name": "level",
+            "printedName": "level",
             "children": [
               {
                 "kind": "TypeNominal",
-                "name": "DimensionScore",
-                "printedName": "AperoServiceKitSwift.DimensionScore",
-                "usr": "s:20AperoServiceKitSwift14DimensionScoreV"
+                "name": "Optional",
+                "printedName": "Swift.String?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "String",
+                    "printedName": "Swift.String",
+                    "usr": "s:SS"
+                  }
+                ],
+                "usr": "s:Sq"
               }
             ],
             "declKind": "Var",
-            "usr": "s:20AperoServiceKitSwift17DimensionScoreMapV2d3AA0eF0Vvp",
-            "mangledName": "$s20AperoServiceKitSwift17DimensionScoreMapV2d3AA0eF0Vvp",
+            "usr": "s:20AperoServiceKitSwift011LessonScoreE4InfoV5levelSSSgvp",
+            "mangledName": "$s20AperoServiceKitSwift011LessonScoreE4InfoV5levelSSSgvp",
             "moduleName": "AperoServiceKitSwift",
             "declAttributes": [
               "HasStorage",
@@ -29540,146 +29592,22 @@
                 "children": [
                   {
                     "kind": "TypeNominal",
-                    "name": "DimensionScore",
-                    "printedName": "AperoServiceKitSwift.DimensionScore",
-                    "usr": "s:20AperoServiceKitSwift14DimensionScoreV"
+                    "name": "Optional",
+                    "printedName": "Swift.String?",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "String",
+                        "printedName": "Swift.String",
+                        "usr": "s:SS"
+                      }
+                    ],
+                    "usr": "s:Sq"
                   }
                 ],
                 "declKind": "Accessor",
-                "usr": "s:20AperoServiceKitSwift17DimensionScoreMapV2d3AA0eF0Vvg",
-                "mangledName": "$s20AperoServiceKitSwift17DimensionScoreMapV2d3AA0eF0Vvg",
-                "moduleName": "AperoServiceKitSwift",
-                "implicit": true,
-                "accessorKind": "get"
-              }
-            ]
-          },
-          {
-            "kind": "Var",
-            "name": "d4",
-            "printedName": "d4",
-            "children": [
-              {
-                "kind": "TypeNominal",
-                "name": "DimensionScore",
-                "printedName": "AperoServiceKitSwift.DimensionScore",
-                "usr": "s:20AperoServiceKitSwift14DimensionScoreV"
-              }
-            ],
-            "declKind": "Var",
-            "usr": "s:20AperoServiceKitSwift17DimensionScoreMapV2d4AA0eF0Vvp",
-            "mangledName": "$s20AperoServiceKitSwift17DimensionScoreMapV2d4AA0eF0Vvp",
-            "moduleName": "AperoServiceKitSwift",
-            "declAttributes": [
-              "HasStorage",
-              "AccessControl"
-            ],
-            "isLet": true,
-            "hasStorage": true,
-            "accessors": [
-              {
-                "kind": "Accessor",
-                "name": "Get",
-                "printedName": "Get()",
-                "children": [
-                  {
-                    "kind": "TypeNominal",
-                    "name": "DimensionScore",
-                    "printedName": "AperoServiceKitSwift.DimensionScore",
-                    "usr": "s:20AperoServiceKitSwift14DimensionScoreV"
-                  }
-                ],
-                "declKind": "Accessor",
-                "usr": "s:20AperoServiceKitSwift17DimensionScoreMapV2d4AA0eF0Vvg",
-                "mangledName": "$s20AperoServiceKitSwift17DimensionScoreMapV2d4AA0eF0Vvg",
-                "moduleName": "AperoServiceKitSwift",
-                "implicit": true,
-                "accessorKind": "get"
-              }
-            ]
-          },
-          {
-            "kind": "Var",
-            "name": "d5",
-            "printedName": "d5",
-            "children": [
-              {
-                "kind": "TypeNominal",
-                "name": "DimensionScore",
-                "printedName": "AperoServiceKitSwift.DimensionScore",
-                "usr": "s:20AperoServiceKitSwift14DimensionScoreV"
-              }
-            ],
-            "declKind": "Var",
-            "usr": "s:20AperoServiceKitSwift17DimensionScoreMapV2d5AA0eF0Vvp",
-            "mangledName": "$s20AperoServiceKitSwift17DimensionScoreMapV2d5AA0eF0Vvp",
-            "moduleName": "AperoServiceKitSwift",
-            "declAttributes": [
-              "HasStorage",
-              "AccessControl"
-            ],
-            "isLet": true,
-            "hasStorage": true,
-            "accessors": [
-              {
-                "kind": "Accessor",
-                "name": "Get",
-                "printedName": "Get()",
-                "children": [
-                  {
-                    "kind": "TypeNominal",
-                    "name": "DimensionScore",
-                    "printedName": "AperoServiceKitSwift.DimensionScore",
-                    "usr": "s:20AperoServiceKitSwift14DimensionScoreV"
-                  }
-                ],
-                "declKind": "Accessor",
-                "usr": "s:20AperoServiceKitSwift17DimensionScoreMapV2d5AA0eF0Vvg",
-                "mangledName": "$s20AperoServiceKitSwift17DimensionScoreMapV2d5AA0eF0Vvg",
-                "moduleName": "AperoServiceKitSwift",
-                "implicit": true,
-                "accessorKind": "get"
-              }
-            ]
-          },
-          {
-            "kind": "Var",
-            "name": "d6",
-            "printedName": "d6",
-            "children": [
-              {
-                "kind": "TypeNominal",
-                "name": "DimensionScore",
-                "printedName": "AperoServiceKitSwift.DimensionScore",
-                "usr": "s:20AperoServiceKitSwift14DimensionScoreV"
-              }
-            ],
-            "declKind": "Var",
-            "usr": "s:20AperoServiceKitSwift17DimensionScoreMapV2d6AA0eF0Vvp",
-            "mangledName": "$s20AperoServiceKitSwift17DimensionScoreMapV2d6AA0eF0Vvp",
-            "moduleName": "AperoServiceKitSwift",
-            "declAttributes": [
-              "HasStorage",
-              "AccessControl"
-            ],
-            "isLet": true,
-            "hasStorage": true,
-            "accessors": [
-              {
-                "kind": "Accessor",
-                "name": "Get",
-                "printedName": "Get()",
-                "children": [
-                  {
-                    "kind": "TypeNominal",
-                    "name": "DimensionScore",
-                    "printedName": "AperoServiceKitSwift.DimensionScore",
-                    "usr": "s:20AperoServiceKitSwift14DimensionScoreV"
-                  }
-                ],
-                "declKind": "Accessor",
-                "usr": "s:20AperoServiceKitSwift17DimensionScoreMapV2d6AA0eF0Vvg",
-                "mangledName": "$s20AperoServiceKitSwift17DimensionScoreMapV2d6AA0eF0Vvg",
+                "usr": "s:20AperoServiceKitSwift011LessonScoreE4InfoV5levelSSSgvg",
+                "mangledName": "$s20AperoServiceKitSwift011LessonScoreE4InfoV5levelSSSgvg",
                 "moduleName": "AperoServiceKitSwift",
                 "implicit": true,
                 "accessorKind": "get"
@@ -29689,54 +29617,74 @@
           {
             "kind": "Constructor",
             "name": "init",
-            "printedName": "init(d1:d2:d3:d4:d5:d6:)",
+            "printedName": "init(scenarioTitle:contextName:topicName:level:)",
             "children": [
               {
                 "kind": "TypeNominal",
-                "name": "DimensionScoreMap",
-                "printedName": "AperoServiceKitSwift.DimensionScoreMap",
-                "usr": "s:20AperoServiceKitSwift17DimensionScoreMapV"
+                "name": "LessonScoreLessonInfo",
+                "printedName": "AperoServiceKitSwift.LessonScoreLessonInfo",
+                "usr": "s:20AperoServiceKitSwift011LessonScoreE4InfoV"
               },
               {
                 "kind": "TypeNominal",
-                "name": "DimensionScore",
-                "printedName": "AperoServiceKitSwift.DimensionScore",
-                "usr": "s:20AperoServiceKitSwift14DimensionScoreV"
+                "name": "Optional",
+                "printedName": "Swift.String?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "String",
+                    "printedName": "Swift.String",
+                    "usr": "s:SS"
+                  }
+                ],
+                "usr": "s:Sq"
               },
               {
                 "kind": "TypeNominal",
-                "name": "DimensionScore",
-                "printedName": "AperoServiceKitSwift.DimensionScore",
-                "usr": "s:20AperoServiceKitSwift14DimensionScoreV"
+                "name": "Optional",
+                "printedName": "Swift.String?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "String",
+                    "printedName": "Swift.String",
+                    "usr": "s:SS"
+                  }
+                ],
+                "usr": "s:Sq"
               },
               {
                 "kind": "TypeNominal",
-                "name": "DimensionScore",
-                "printedName": "AperoServiceKitSwift.DimensionScore",
-                "usr": "s:20AperoServiceKitSwift14DimensionScoreV"
+                "name": "Optional",
+                "printedName": "Swift.String?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "String",
+                    "printedName": "Swift.String",
+                    "usr": "s:SS"
+                  }
+                ],
+                "usr": "s:Sq"
               },
               {
                 "kind": "TypeNominal",
-                "name": "DimensionScore",
-                "printedName": "AperoServiceKitSwift.DimensionScore",
-                "usr": "s:20AperoServiceKitSwift14DimensionScoreV"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "DimensionScore",
-                "printedName": "AperoServiceKitSwift.DimensionScore",
-                "usr": "s:20AperoServiceKitSwift14DimensionScoreV"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "DimensionScore",
-                "printedName": "AperoServiceKitSwift.DimensionScore",
-                "usr": "s:20AperoServiceKitSwift14DimensionScoreV"
+                "name": "Optional",
+                "printedName": "Swift.String?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "String",
+                    "printedName": "Swift.String",
+                    "usr": "s:SS"
+                  }
+                ],
+                "usr": "s:Sq"
               }
             ],
             "declKind": "Constructor",
-            "usr": "s:20AperoServiceKitSwift17DimensionScoreMapV2d12d22d32d42d52d6AcA0eF0V_A5Ktcfc",
-            "mangledName": "$s20AperoServiceKitSwift17DimensionScoreMapV2d12d22d32d42d52d6AcA0eF0V_A5Ktcfc",
+            "usr": "s:20AperoServiceKitSwift011LessonScoreE4InfoV13scenarioTitle11contextName05topicK05levelACSSSg_A3Htcfc",
+            "mangledName": "$s20AperoServiceKitSwift011LessonScoreE4InfoV13scenarioTitle11contextName05topicK05levelACSSSg_A3Htcfc",
             "moduleName": "AperoServiceKitSwift",
             "declAttributes": [
               "AccessControl"
@@ -29750,9 +29698,9 @@
             "children": [
               {
                 "kind": "TypeNominal",
-                "name": "DimensionScoreMap",
-                "printedName": "AperoServiceKitSwift.DimensionScoreMap",
-                "usr": "s:20AperoServiceKitSwift17DimensionScoreMapV"
+                "name": "LessonScoreLessonInfo",
+                "printedName": "AperoServiceKitSwift.LessonScoreLessonInfo",
+                "usr": "s:20AperoServiceKitSwift011LessonScoreE4InfoV"
               },
               {
                 "kind": "TypeNominal",
@@ -29762,8 +29710,8 @@
               }
             ],
             "declKind": "Constructor",
-            "usr": "s:20AperoServiceKitSwift17DimensionScoreMapV4fromACs7Decoder_p_tKcfc",
-            "mangledName": "$s20AperoServiceKitSwift17DimensionScoreMapV4fromACs7Decoder_p_tKcfc",
+            "usr": "s:20AperoServiceKitSwift011LessonScoreE4InfoV4fromACs7Decoder_p_tKcfc",
+            "mangledName": "$s20AperoServiceKitSwift011LessonScoreE4InfoV4fromACs7Decoder_p_tKcfc",
             "moduleName": "AperoServiceKitSwift",
             "implicit": true,
             "throwing": true,
@@ -29787,8 +29735,8 @@
               }
             ],
             "declKind": "Func",
-            "usr": "s:20AperoServiceKitSwift17DimensionScoreMapV6encode2toys7Encoder_p_tKF",
-            "mangledName": "$s20AperoServiceKitSwift17DimensionScoreMapV6encode2toys7Encoder_p_tKF",
+            "usr": "s:20AperoServiceKitSwift011LessonScoreE4InfoV6encode2toys7Encoder_p_tKF",
+            "mangledName": "$s20AperoServiceKitSwift011LessonScoreE4InfoV6encode2toys7Encoder_p_tKF",
             "moduleName": "AperoServiceKitSwift",
             "implicit": true,
             "throwing": true,
@@ -29807,20 +29755,20 @@
               },
               {
                 "kind": "TypeNominal",
-                "name": "DimensionScoreMap",
-                "printedName": "AperoServiceKitSwift.DimensionScoreMap",
-                "usr": "s:20AperoServiceKitSwift17DimensionScoreMapV"
+                "name": "LessonScoreLessonInfo",
+                "printedName": "AperoServiceKitSwift.LessonScoreLessonInfo",
+                "usr": "s:20AperoServiceKitSwift011LessonScoreE4InfoV"
               },
               {
                 "kind": "TypeNominal",
-                "name": "DimensionScoreMap",
-                "printedName": "AperoServiceKitSwift.DimensionScoreMap",
-                "usr": "s:20AperoServiceKitSwift17DimensionScoreMapV"
+                "name": "LessonScoreLessonInfo",
+                "printedName": "AperoServiceKitSwift.LessonScoreLessonInfo",
+                "usr": "s:20AperoServiceKitSwift011LessonScoreE4InfoV"
               }
             ],
             "declKind": "Func",
-            "usr": "s:20AperoServiceKitSwift17DimensionScoreMapV2eeoiySbAC_ACtFZ",
-            "mangledName": "$s20AperoServiceKitSwift17DimensionScoreMapV2eeoiySbAC_ACtFZ",
+            "usr": "s:20AperoServiceKitSwift011LessonScoreE4InfoV2eeoiySbAC_ACtFZ",
+            "mangledName": "$s20AperoServiceKitSwift011LessonScoreE4InfoV2eeoiySbAC_ACtFZ",
             "moduleName": "AperoServiceKitSwift",
             "static": true,
             "implicit": true,
@@ -29828,8 +29776,8 @@
           }
         ],
         "declKind": "Struct",
-        "usr": "s:20AperoServiceKitSwift17DimensionScoreMapV",
-        "mangledName": "$s20AperoServiceKitSwift17DimensionScoreMapV",
+        "usr": "s:20AperoServiceKitSwift011LessonScoreE4InfoV",
+        "mangledName": "$s20AperoServiceKitSwift011LessonScoreE4InfoV",
         "moduleName": "AperoServiceKitSwift",
         "declAttributes": [
           "AccessControl",
@@ -29889,24 +29837,32 @@
       },
       {
         "kind": "TypeDecl",
-        "name": "LessonScoreSummary",
-        "printedName": "LessonScoreSummary",
+        "name": "LessonScoreNextLesson",
+        "printedName": "LessonScoreNextLesson",
         "children": [
           {
             "kind": "Var",
-            "name": "vScore",
-            "printedName": "vScore",
+            "name": "lessonId",
+            "printedName": "lessonId",
             "children": [
               {
                 "kind": "TypeNominal",
-                "name": "Double",
-                "printedName": "Swift.Double",
-                "usr": "s:Sd"
+                "name": "Optional",
+                "printedName": "Swift.String?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "String",
+                    "printedName": "Swift.String",
+                    "usr": "s:SS"
+                  }
+                ],
+                "usr": "s:Sq"
               }
             ],
             "declKind": "Var",
-            "usr": "s:20AperoServiceKitSwift18LessonScoreSummaryV01vF0Sdvp",
-            "mangledName": "$s20AperoServiceKitSwift18LessonScoreSummaryV01vF0Sdvp",
+            "usr": "s:20AperoServiceKitSwift015LessonScoreNextE0V8lessonIdSSSgvp",
+            "mangledName": "$s20AperoServiceKitSwift015LessonScoreNextE0V8lessonIdSSSgvp",
             "moduleName": "AperoServiceKitSwift",
             "declAttributes": [
               "HasStorage",
@@ -29922,14 +29878,22 @@
                 "children": [
                   {
                     "kind": "TypeNominal",
-                    "name": "Double",
-                    "printedName": "Swift.Double",
-                    "usr": "s:Sd"
+                    "name": "Optional",
+                    "printedName": "Swift.String?",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "String",
+                        "printedName": "Swift.String",
+                        "usr": "s:SS"
+                      }
+                    ],
+                    "usr": "s:Sq"
                   }
                 ],
                 "declKind": "Accessor",
-                "usr": "s:20AperoServiceKitSwift18LessonScoreSummaryV01vF0Sdvg",
-                "mangledName": "$s20AperoServiceKitSwift18LessonScoreSummaryV01vF0Sdvg",
+                "usr": "s:20AperoServiceKitSwift015LessonScoreNextE0V8lessonIdSSSgvg",
+                "mangledName": "$s20AperoServiceKitSwift015LessonScoreNextE0V8lessonIdSSSgvg",
                 "moduleName": "AperoServiceKitSwift",
                 "implicit": true,
                 "accessorKind": "get"
@@ -29938,19 +29902,27 @@
           },
           {
             "kind": "Var",
-            "name": "pScore",
-            "printedName": "pScore",
+            "name": "scenarioTitle",
+            "printedName": "scenarioTitle",
             "children": [
               {
                 "kind": "TypeNominal",
-                "name": "Double",
-                "printedName": "Swift.Double",
-                "usr": "s:Sd"
+                "name": "Optional",
+                "printedName": "Swift.String?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "String",
+                    "printedName": "Swift.String",
+                    "usr": "s:SS"
+                  }
+                ],
+                "usr": "s:Sq"
               }
             ],
             "declKind": "Var",
-            "usr": "s:20AperoServiceKitSwift18LessonScoreSummaryV01pF0Sdvp",
-            "mangledName": "$s20AperoServiceKitSwift18LessonScoreSummaryV01pF0Sdvp",
+            "usr": "s:20AperoServiceKitSwift015LessonScoreNextE0V13scenarioTitleSSSgvp",
+            "mangledName": "$s20AperoServiceKitSwift015LessonScoreNextE0V13scenarioTitleSSSgvp",
             "moduleName": "AperoServiceKitSwift",
             "declAttributes": [
               "HasStorage",
@@ -29966,14 +29938,22 @@
                 "children": [
                   {
                     "kind": "TypeNominal",
-                    "name": "Double",
-                    "printedName": "Swift.Double",
-                    "usr": "s:Sd"
+                    "name": "Optional",
+                    "printedName": "Swift.String?",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "String",
+                        "printedName": "Swift.String",
+                        "usr": "s:SS"
+                      }
+                    ],
+                    "usr": "s:Sq"
                   }
                 ],
                 "declKind": "Accessor",
-                "usr": "s:20AperoServiceKitSwift18LessonScoreSummaryV01pF0Sdvg",
-                "mangledName": "$s20AperoServiceKitSwift18LessonScoreSummaryV01pF0Sdvg",
+                "usr": "s:20AperoServiceKitSwift015LessonScoreNextE0V13scenarioTitleSSSgvg",
+                "mangledName": "$s20AperoServiceKitSwift015LessonScoreNextE0V13scenarioTitleSSSgvg",
                 "moduleName": "AperoServiceKitSwift",
                 "implicit": true,
                 "accessorKind": "get"
@@ -29982,19 +29962,27 @@
           },
           {
             "kind": "Var",
-            "name": "mScore",
-            "printedName": "mScore",
+            "name": "contextName",
+            "printedName": "contextName",
             "children": [
               {
                 "kind": "TypeNominal",
-                "name": "Double",
-                "printedName": "Swift.Double",
-                "usr": "s:Sd"
+                "name": "Optional",
+                "printedName": "Swift.String?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "String",
+                    "printedName": "Swift.String",
+                    "usr": "s:SS"
+                  }
+                ],
+                "usr": "s:Sq"
               }
             ],
             "declKind": "Var",
-            "usr": "s:20AperoServiceKitSwift18LessonScoreSummaryV01mF0Sdvp",
-            "mangledName": "$s20AperoServiceKitSwift18LessonScoreSummaryV01mF0Sdvp",
+            "usr": "s:20AperoServiceKitSwift015LessonScoreNextE0V11contextNameSSSgvp",
+            "mangledName": "$s20AperoServiceKitSwift015LessonScoreNextE0V11contextNameSSSgvp",
             "moduleName": "AperoServiceKitSwift",
             "declAttributes": [
               "HasStorage",
@@ -30010,14 +29998,22 @@
                 "children": [
                   {
                     "kind": "TypeNominal",
-                    "name": "Double",
-                    "printedName": "Swift.Double",
-                    "usr": "s:Sd"
+                    "name": "Optional",
+                    "printedName": "Swift.String?",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "String",
+                        "printedName": "Swift.String",
+                        "usr": "s:SS"
+                      }
+                    ],
+                    "usr": "s:Sq"
                   }
                 ],
                 "declKind": "Accessor",
-                "usr": "s:20AperoServiceKitSwift18LessonScoreSummaryV01mF0Sdvg",
-                "mangledName": "$s20AperoServiceKitSwift18LessonScoreSummaryV01mF0Sdvg",
+                "usr": "s:20AperoServiceKitSwift015LessonScoreNextE0V11contextNameSSSgvg",
+                "mangledName": "$s20AperoServiceKitSwift015LessonScoreNextE0V11contextNameSSSgvg",
                 "moduleName": "AperoServiceKitSwift",
                 "implicit": true,
                 "accessorKind": "get"
@@ -30026,19 +30022,27 @@
           },
           {
             "kind": "Var",
-            "name": "lScore",
-            "printedName": "lScore",
+            "name": "topicName",
+            "printedName": "topicName",
             "children": [
               {
                 "kind": "TypeNominal",
-                "name": "Double",
-                "printedName": "Swift.Double",
-                "usr": "s:Sd"
+                "name": "Optional",
+                "printedName": "Swift.String?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "String",
+                    "printedName": "Swift.String",
+                    "usr": "s:SS"
+                  }
+                ],
+                "usr": "s:Sq"
               }
             ],
             "declKind": "Var",
-            "usr": "s:20AperoServiceKitSwift18LessonScoreSummaryV01lF0Sdvp",
-            "mangledName": "$s20AperoServiceKitSwift18LessonScoreSummaryV01lF0Sdvp",
+            "usr": "s:20AperoServiceKitSwift015LessonScoreNextE0V9topicNameSSSgvp",
+            "mangledName": "$s20AperoServiceKitSwift015LessonScoreNextE0V9topicNameSSSgvp",
             "moduleName": "AperoServiceKitSwift",
             "declAttributes": [
               "HasStorage",
@@ -30054,14 +30058,82 @@
                 "children": [
                   {
                     "kind": "TypeNominal",
-                    "name": "Double",
-                    "printedName": "Swift.Double",
-                    "usr": "s:Sd"
+                    "name": "Optional",
+                    "printedName": "Swift.String?",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "String",
+                        "printedName": "Swift.String",
+                        "usr": "s:SS"
+                      }
+                    ],
+                    "usr": "s:Sq"
                   }
                 ],
                 "declKind": "Accessor",
-                "usr": "s:20AperoServiceKitSwift18LessonScoreSummaryV01lF0Sdvg",
-                "mangledName": "$s20AperoServiceKitSwift18LessonScoreSummaryV01lF0Sdvg",
+                "usr": "s:20AperoServiceKitSwift015LessonScoreNextE0V9topicNameSSSgvg",
+                "mangledName": "$s20AperoServiceKitSwift015LessonScoreNextE0V9topicNameSSSgvg",
+                "moduleName": "AperoServiceKitSwift",
+                "implicit": true,
+                "accessorKind": "get"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "level",
+            "printedName": "level",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "Swift.String?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "String",
+                    "printedName": "Swift.String",
+                    "usr": "s:SS"
+                  }
+                ],
+                "usr": "s:Sq"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:20AperoServiceKitSwift015LessonScoreNextE0V5levelSSSgvp",
+            "mangledName": "$s20AperoServiceKitSwift015LessonScoreNextE0V5levelSSSgvp",
+            "moduleName": "AperoServiceKitSwift",
+            "declAttributes": [
+              "HasStorage",
+              "AccessControl"
+            ],
+            "isLet": true,
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Optional",
+                    "printedName": "Swift.String?",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "String",
+                        "printedName": "Swift.String",
+                        "usr": "s:SS"
+                      }
+                    ],
+                    "usr": "s:Sq"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:20AperoServiceKitSwift015LessonScoreNextE0V5levelSSSgvg",
+                "mangledName": "$s20AperoServiceKitSwift015LessonScoreNextE0V5levelSSSgvg",
                 "moduleName": "AperoServiceKitSwift",
                 "implicit": true,
                 "accessorKind": "get"
@@ -30071,42 +30143,88 @@
           {
             "kind": "Constructor",
             "name": "init",
-            "printedName": "init(vScore:pScore:mScore:lScore:)",
+            "printedName": "init(lessonId:scenarioTitle:contextName:topicName:level:)",
             "children": [
               {
                 "kind": "TypeNominal",
-                "name": "LessonScoreSummary",
-                "printedName": "AperoServiceKitSwift.LessonScoreSummary",
-                "usr": "s:20AperoServiceKitSwift18LessonScoreSummaryV"
+                "name": "LessonScoreNextLesson",
+                "printedName": "AperoServiceKitSwift.LessonScoreNextLesson",
+                "usr": "s:20AperoServiceKitSwift015LessonScoreNextE0V"
               },
               {
                 "kind": "TypeNominal",
-                "name": "Double",
-                "printedName": "Swift.Double",
-                "usr": "s:Sd"
+                "name": "Optional",
+                "printedName": "Swift.String?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "String",
+                    "printedName": "Swift.String",
+                    "usr": "s:SS"
+                  }
+                ],
+                "usr": "s:Sq"
               },
               {
                 "kind": "TypeNominal",
-                "name": "Double",
-                "printedName": "Swift.Double",
-                "usr": "s:Sd"
+                "name": "Optional",
+                "printedName": "Swift.String?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "String",
+                    "printedName": "Swift.String",
+                    "usr": "s:SS"
+                  }
+                ],
+                "usr": "s:Sq"
               },
               {
                 "kind": "TypeNominal",
-                "name": "Double",
-                "printedName": "Swift.Double",
-                "usr": "s:Sd"
+                "name": "Optional",
+                "printedName": "Swift.String?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "String",
+                    "printedName": "Swift.String",
+                    "usr": "s:SS"
+                  }
+                ],
+                "usr": "s:Sq"
               },
               {
                 "kind": "TypeNominal",
-                "name": "Double",
-                "printedName": "Swift.Double",
-                "usr": "s:Sd"
+                "name": "Optional",
+                "printedName": "Swift.String?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "String",
+                    "printedName": "Swift.String",
+                    "usr": "s:SS"
+                  }
+                ],
+                "usr": "s:Sq"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "Swift.String?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "String",
+                    "printedName": "Swift.String",
+                    "usr": "s:SS"
+                  }
+                ],
+                "usr": "s:Sq"
               }
             ],
             "declKind": "Constructor",
-            "usr": "s:20AperoServiceKitSwift18LessonScoreSummaryV01vF001pF001mF001lF0ACSd_S3dtcfc",
-            "mangledName": "$s20AperoServiceKitSwift18LessonScoreSummaryV01vF001pF001mF001lF0ACSd_S3dtcfc",
+            "usr": "s:20AperoServiceKitSwift015LessonScoreNextE0V8lessonId13scenarioTitle11contextName05topicM05levelACSSSg_A4Itcfc",
+            "mangledName": "$s20AperoServiceKitSwift015LessonScoreNextE0V8lessonId13scenarioTitle11contextName05topicM05levelACSSSg_A4Itcfc",
             "moduleName": "AperoServiceKitSwift",
             "declAttributes": [
               "AccessControl"
@@ -30120,9 +30238,9 @@
             "children": [
               {
                 "kind": "TypeNominal",
-                "name": "LessonScoreSummary",
-                "printedName": "AperoServiceKitSwift.LessonScoreSummary",
-                "usr": "s:20AperoServiceKitSwift18LessonScoreSummaryV"
+                "name": "LessonScoreNextLesson",
+                "printedName": "AperoServiceKitSwift.LessonScoreNextLesson",
+                "usr": "s:20AperoServiceKitSwift015LessonScoreNextE0V"
               },
               {
                 "kind": "TypeNominal",
@@ -30132,8 +30250,8 @@
               }
             ],
             "declKind": "Constructor",
-            "usr": "s:20AperoServiceKitSwift18LessonScoreSummaryV4fromACs7Decoder_p_tKcfc",
-            "mangledName": "$s20AperoServiceKitSwift18LessonScoreSummaryV4fromACs7Decoder_p_tKcfc",
+            "usr": "s:20AperoServiceKitSwift015LessonScoreNextE0V4fromACs7Decoder_p_tKcfc",
+            "mangledName": "$s20AperoServiceKitSwift015LessonScoreNextE0V4fromACs7Decoder_p_tKcfc",
             "moduleName": "AperoServiceKitSwift",
             "implicit": true,
             "throwing": true,
@@ -30157,8 +30275,8 @@
               }
             ],
             "declKind": "Func",
-            "usr": "s:20AperoServiceKitSwift18LessonScoreSummaryV6encode2toys7Encoder_p_tKF",
-            "mangledName": "$s20AperoServiceKitSwift18LessonScoreSummaryV6encode2toys7Encoder_p_tKF",
+            "usr": "s:20AperoServiceKitSwift015LessonScoreNextE0V6encode2toys7Encoder_p_tKF",
+            "mangledName": "$s20AperoServiceKitSwift015LessonScoreNextE0V6encode2toys7Encoder_p_tKF",
             "moduleName": "AperoServiceKitSwift",
             "implicit": true,
             "throwing": true,
@@ -30177,20 +30295,20 @@
               },
               {
                 "kind": "TypeNominal",
-                "name": "LessonScoreSummary",
-                "printedName": "AperoServiceKitSwift.LessonScoreSummary",
-                "usr": "s:20AperoServiceKitSwift18LessonScoreSummaryV"
+                "name": "LessonScoreNextLesson",
+                "printedName": "AperoServiceKitSwift.LessonScoreNextLesson",
+                "usr": "s:20AperoServiceKitSwift015LessonScoreNextE0V"
               },
               {
                 "kind": "TypeNominal",
-                "name": "LessonScoreSummary",
-                "printedName": "AperoServiceKitSwift.LessonScoreSummary",
-                "usr": "s:20AperoServiceKitSwift18LessonScoreSummaryV"
+                "name": "LessonScoreNextLesson",
+                "printedName": "AperoServiceKitSwift.LessonScoreNextLesson",
+                "usr": "s:20AperoServiceKitSwift015LessonScoreNextE0V"
               }
             ],
             "declKind": "Func",
-            "usr": "s:20AperoServiceKitSwift18LessonScoreSummaryV2eeoiySbAC_ACtFZ",
-            "mangledName": "$s20AperoServiceKitSwift18LessonScoreSummaryV2eeoiySbAC_ACtFZ",
+            "usr": "s:20AperoServiceKitSwift015LessonScoreNextE0V2eeoiySbAC_ACtFZ",
+            "mangledName": "$s20AperoServiceKitSwift015LessonScoreNextE0V2eeoiySbAC_ACtFZ",
             "moduleName": "AperoServiceKitSwift",
             "static": true,
             "implicit": true,
@@ -30198,8 +30316,8 @@
           }
         ],
         "declKind": "Struct",
-        "usr": "s:20AperoServiceKitSwift18LessonScoreSummaryV",
-        "mangledName": "$s20AperoServiceKitSwift18LessonScoreSummaryV",
+        "usr": "s:20AperoServiceKitSwift015LessonScoreNextE0V",
+        "mangledName": "$s20AperoServiceKitSwift015LessonScoreNextE0V",
         "moduleName": "AperoServiceKitSwift",
         "declAttributes": [
           "AccessControl",
@@ -30264,19 +30382,19 @@
         "children": [
           {
             "kind": "Var",
-            "name": "lessonId",
-            "printedName": "lessonId",
+            "name": "overallScore",
+            "printedName": "overallScore",
             "children": [
               {
                 "kind": "TypeNominal",
-                "name": "String",
-                "printedName": "Swift.String",
-                "usr": "s:SS"
+                "name": "Int",
+                "printedName": "Swift.Int",
+                "usr": "s:Si"
               }
             ],
             "declKind": "Var",
-            "usr": "s:20AperoServiceKitSwift11LessonScoreV8lessonIdSSvp",
-            "mangledName": "$s20AperoServiceKitSwift11LessonScoreV8lessonIdSSvp",
+            "usr": "s:20AperoServiceKitSwift11LessonScoreV07overallF0Sivp",
+            "mangledName": "$s20AperoServiceKitSwift11LessonScoreV07overallF0Sivp",
             "moduleName": "AperoServiceKitSwift",
             "declAttributes": [
               "HasStorage",
@@ -30292,14 +30410,14 @@
                 "children": [
                   {
                     "kind": "TypeNominal",
-                    "name": "String",
-                    "printedName": "Swift.String",
-                    "usr": "s:SS"
+                    "name": "Int",
+                    "printedName": "Swift.Int",
+                    "usr": "s:Si"
                   }
                 ],
                 "declKind": "Accessor",
-                "usr": "s:20AperoServiceKitSwift11LessonScoreV8lessonIdSSvg",
-                "mangledName": "$s20AperoServiceKitSwift11LessonScoreV8lessonIdSSvg",
+                "usr": "s:20AperoServiceKitSwift11LessonScoreV07overallF0Sivg",
+                "mangledName": "$s20AperoServiceKitSwift11LessonScoreV07overallF0Sivg",
                 "moduleName": "AperoServiceKitSwift",
                 "implicit": true,
                 "accessorKind": "get"
@@ -30308,19 +30426,19 @@
           },
           {
             "kind": "Var",
-            "name": "scores",
-            "printedName": "scores",
+            "name": "d1Pronunciation",
+            "printedName": "d1Pronunciation",
             "children": [
               {
                 "kind": "TypeNominal",
-                "name": "LessonScoreSummary",
-                "printedName": "AperoServiceKitSwift.LessonScoreSummary",
-                "usr": "s:20AperoServiceKitSwift18LessonScoreSummaryV"
+                "name": "Int",
+                "printedName": "Swift.Int",
+                "usr": "s:Si"
               }
             ],
             "declKind": "Var",
-            "usr": "s:20AperoServiceKitSwift11LessonScoreV6scoresAA0eF7SummaryVvp",
-            "mangledName": "$s20AperoServiceKitSwift11LessonScoreV6scoresAA0eF7SummaryVvp",
+            "usr": "s:20AperoServiceKitSwift11LessonScoreV15d1PronunciationSivp",
+            "mangledName": "$s20AperoServiceKitSwift11LessonScoreV15d1PronunciationSivp",
             "moduleName": "AperoServiceKitSwift",
             "declAttributes": [
               "HasStorage",
@@ -30336,14 +30454,14 @@
                 "children": [
                   {
                     "kind": "TypeNominal",
-                    "name": "LessonScoreSummary",
-                    "printedName": "AperoServiceKitSwift.LessonScoreSummary",
-                    "usr": "s:20AperoServiceKitSwift18LessonScoreSummaryV"
+                    "name": "Int",
+                    "printedName": "Swift.Int",
+                    "usr": "s:Si"
                   }
                 ],
                 "declKind": "Accessor",
-                "usr": "s:20AperoServiceKitSwift11LessonScoreV6scoresAA0eF7SummaryVvg",
-                "mangledName": "$s20AperoServiceKitSwift11LessonScoreV6scoresAA0eF7SummaryVvg",
+                "usr": "s:20AperoServiceKitSwift11LessonScoreV15d1PronunciationSivg",
+                "mangledName": "$s20AperoServiceKitSwift11LessonScoreV15d1PronunciationSivg",
                 "moduleName": "AperoServiceKitSwift",
                 "implicit": true,
                 "accessorKind": "get"
@@ -30352,19 +30470,19 @@
           },
           {
             "kind": "Var",
-            "name": "dims",
-            "printedName": "dims",
+            "name": "d2Fluency",
+            "printedName": "d2Fluency",
             "children": [
               {
                 "kind": "TypeNominal",
-                "name": "DimensionScoreMap",
-                "printedName": "AperoServiceKitSwift.DimensionScoreMap",
-                "usr": "s:20AperoServiceKitSwift17DimensionScoreMapV"
+                "name": "Int",
+                "printedName": "Swift.Int",
+                "usr": "s:Si"
               }
             ],
             "declKind": "Var",
-            "usr": "s:20AperoServiceKitSwift11LessonScoreV4dimsAA09DimensionF3MapVvp",
-            "mangledName": "$s20AperoServiceKitSwift11LessonScoreV4dimsAA09DimensionF3MapVvp",
+            "usr": "s:20AperoServiceKitSwift11LessonScoreV9d2FluencySivp",
+            "mangledName": "$s20AperoServiceKitSwift11LessonScoreV9d2FluencySivp",
             "moduleName": "AperoServiceKitSwift",
             "declAttributes": [
               "HasStorage",
@@ -30380,14 +30498,14 @@
                 "children": [
                   {
                     "kind": "TypeNominal",
-                    "name": "DimensionScoreMap",
-                    "printedName": "AperoServiceKitSwift.DimensionScoreMap",
-                    "usr": "s:20AperoServiceKitSwift17DimensionScoreMapV"
+                    "name": "Int",
+                    "printedName": "Swift.Int",
+                    "usr": "s:Si"
                   }
                 ],
                 "declKind": "Accessor",
-                "usr": "s:20AperoServiceKitSwift11LessonScoreV4dimsAA09DimensionF3MapVvg",
-                "mangledName": "$s20AperoServiceKitSwift11LessonScoreV4dimsAA09DimensionF3MapVvg",
+                "usr": "s:20AperoServiceKitSwift11LessonScoreV9d2FluencySivg",
+                "mangledName": "$s20AperoServiceKitSwift11LessonScoreV9d2FluencySivg",
                 "moduleName": "AperoServiceKitSwift",
                 "implicit": true,
                 "accessorKind": "get"
@@ -30396,33 +30514,19 @@
           },
           {
             "kind": "Var",
-            "name": "vocabScores",
-            "printedName": "vocabScores",
+            "name": "d3Grammar",
+            "printedName": "d3Grammar",
             "children": [
               {
                 "kind": "TypeNominal",
-                "name": "Dictionary",
-                "printedName": "[Swift.String : Swift.Double]",
-                "children": [
-                  {
-                    "kind": "TypeNominal",
-                    "name": "String",
-                    "printedName": "Swift.String",
-                    "usr": "s:SS"
-                  },
-                  {
-                    "kind": "TypeNominal",
-                    "name": "Double",
-                    "printedName": "Swift.Double",
-                    "usr": "s:Sd"
-                  }
-                ],
-                "usr": "s:SD"
+                "name": "Int",
+                "printedName": "Swift.Int",
+                "usr": "s:Si"
               }
             ],
             "declKind": "Var",
-            "usr": "s:20AperoServiceKitSwift11LessonScoreV11vocabScoresSDySSSdGvp",
-            "mangledName": "$s20AperoServiceKitSwift11LessonScoreV11vocabScoresSDySSSdGvp",
+            "usr": "s:20AperoServiceKitSwift11LessonScoreV9d3GrammarSivp",
+            "mangledName": "$s20AperoServiceKitSwift11LessonScoreV9d3GrammarSivp",
             "moduleName": "AperoServiceKitSwift",
             "declAttributes": [
               "HasStorage",
@@ -30438,28 +30542,14 @@
                 "children": [
                   {
                     "kind": "TypeNominal",
-                    "name": "Dictionary",
-                    "printedName": "[Swift.String : Swift.Double]",
-                    "children": [
-                      {
-                        "kind": "TypeNominal",
-                        "name": "String",
-                        "printedName": "Swift.String",
-                        "usr": "s:SS"
-                      },
-                      {
-                        "kind": "TypeNominal",
-                        "name": "Double",
-                        "printedName": "Swift.Double",
-                        "usr": "s:Sd"
-                      }
-                    ],
-                    "usr": "s:SD"
+                    "name": "Int",
+                    "printedName": "Swift.Int",
+                    "usr": "s:Si"
                   }
                 ],
                 "declKind": "Accessor",
-                "usr": "s:20AperoServiceKitSwift11LessonScoreV11vocabScoresSDySSSdGvg",
-                "mangledName": "$s20AperoServiceKitSwift11LessonScoreV11vocabScoresSDySSSdGvg",
+                "usr": "s:20AperoServiceKitSwift11LessonScoreV9d3GrammarSivg",
+                "mangledName": "$s20AperoServiceKitSwift11LessonScoreV9d3GrammarSivg",
                 "moduleName": "AperoServiceKitSwift",
                 "implicit": true,
                 "accessorKind": "get"
@@ -30468,33 +30558,19 @@
           },
           {
             "kind": "Var",
-            "name": "phraseScores",
-            "printedName": "phraseScores",
+            "name": "d4Vocabulary",
+            "printedName": "d4Vocabulary",
             "children": [
               {
                 "kind": "TypeNominal",
-                "name": "Dictionary",
-                "printedName": "[Swift.String : Swift.Double]",
-                "children": [
-                  {
-                    "kind": "TypeNominal",
-                    "name": "String",
-                    "printedName": "Swift.String",
-                    "usr": "s:SS"
-                  },
-                  {
-                    "kind": "TypeNominal",
-                    "name": "Double",
-                    "printedName": "Swift.Double",
-                    "usr": "s:Sd"
-                  }
-                ],
-                "usr": "s:SD"
+                "name": "Int",
+                "printedName": "Swift.Int",
+                "usr": "s:Si"
               }
             ],
             "declKind": "Var",
-            "usr": "s:20AperoServiceKitSwift11LessonScoreV12phraseScoresSDySSSdGvp",
-            "mangledName": "$s20AperoServiceKitSwift11LessonScoreV12phraseScoresSDySSSdGvp",
+            "usr": "s:20AperoServiceKitSwift11LessonScoreV12d4VocabularySivp",
+            "mangledName": "$s20AperoServiceKitSwift11LessonScoreV12d4VocabularySivp",
             "moduleName": "AperoServiceKitSwift",
             "declAttributes": [
               "HasStorage",
@@ -30510,28 +30586,14 @@
                 "children": [
                   {
                     "kind": "TypeNominal",
-                    "name": "Dictionary",
-                    "printedName": "[Swift.String : Swift.Double]",
-                    "children": [
-                      {
-                        "kind": "TypeNominal",
-                        "name": "String",
-                        "printedName": "Swift.String",
-                        "usr": "s:SS"
-                      },
-                      {
-                        "kind": "TypeNominal",
-                        "name": "Double",
-                        "printedName": "Swift.Double",
-                        "usr": "s:Sd"
-                      }
-                    ],
-                    "usr": "s:SD"
+                    "name": "Int",
+                    "printedName": "Swift.Int",
+                    "usr": "s:Si"
                   }
                 ],
                 "declKind": "Accessor",
-                "usr": "s:20AperoServiceKitSwift11LessonScoreV12phraseScoresSDySSSdGvg",
-                "mangledName": "$s20AperoServiceKitSwift11LessonScoreV12phraseScoresSDySSSdGvg",
+                "usr": "s:20AperoServiceKitSwift11LessonScoreV12d4VocabularySivg",
+                "mangledName": "$s20AperoServiceKitSwift11LessonScoreV12d4VocabularySivg",
                 "moduleName": "AperoServiceKitSwift",
                 "implicit": true,
                 "accessorKind": "get"
@@ -30540,33 +30602,19 @@
           },
           {
             "kind": "Var",
-            "name": "missionScores",
-            "printedName": "missionScores",
+            "name": "d5Task",
+            "printedName": "d5Task",
             "children": [
               {
                 "kind": "TypeNominal",
-                "name": "Dictionary",
-                "printedName": "[Swift.String : Swift.Double]",
-                "children": [
-                  {
-                    "kind": "TypeNominal",
-                    "name": "String",
-                    "printedName": "Swift.String",
-                    "usr": "s:SS"
-                  },
-                  {
-                    "kind": "TypeNominal",
-                    "name": "Double",
-                    "printedName": "Swift.Double",
-                    "usr": "s:Sd"
-                  }
-                ],
-                "usr": "s:SD"
+                "name": "Int",
+                "printedName": "Swift.Int",
+                "usr": "s:Si"
               }
             ],
             "declKind": "Var",
-            "usr": "s:20AperoServiceKitSwift11LessonScoreV13missionScoresSDySSSdGvp",
-            "mangledName": "$s20AperoServiceKitSwift11LessonScoreV13missionScoresSDySSSdGvp",
+            "usr": "s:20AperoServiceKitSwift11LessonScoreV6d5TaskSivp",
+            "mangledName": "$s20AperoServiceKitSwift11LessonScoreV6d5TaskSivp",
             "moduleName": "AperoServiceKitSwift",
             "declAttributes": [
               "HasStorage",
@@ -30582,28 +30630,14 @@
                 "children": [
                   {
                     "kind": "TypeNominal",
-                    "name": "Dictionary",
-                    "printedName": "[Swift.String : Swift.Double]",
-                    "children": [
-                      {
-                        "kind": "TypeNominal",
-                        "name": "String",
-                        "printedName": "Swift.String",
-                        "usr": "s:SS"
-                      },
-                      {
-                        "kind": "TypeNominal",
-                        "name": "Double",
-                        "printedName": "Swift.Double",
-                        "usr": "s:Sd"
-                      }
-                    ],
-                    "usr": "s:SD"
+                    "name": "Int",
+                    "printedName": "Swift.Int",
+                    "usr": "s:Si"
                   }
                 ],
                 "declKind": "Accessor",
-                "usr": "s:20AperoServiceKitSwift11LessonScoreV13missionScoresSDySSSdGvg",
-                "mangledName": "$s20AperoServiceKitSwift11LessonScoreV13missionScoresSDySSSdGvg",
+                "usr": "s:20AperoServiceKitSwift11LessonScoreV6d5TaskSivg",
+                "mangledName": "$s20AperoServiceKitSwift11LessonScoreV6d5TaskSivg",
                 "moduleName": "AperoServiceKitSwift",
                 "implicit": true,
                 "accessorKind": "get"
@@ -30612,27 +30646,71 @@
           },
           {
             "kind": "Var",
-            "name": "weakestDim",
-            "printedName": "weakestDim",
+            "name": "d6Register",
+            "printedName": "d6Register",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Int",
+                "printedName": "Swift.Int",
+                "usr": "s:Si"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:20AperoServiceKitSwift11LessonScoreV10d6RegisterSivp",
+            "mangledName": "$s20AperoServiceKitSwift11LessonScoreV10d6RegisterSivp",
+            "moduleName": "AperoServiceKitSwift",
+            "declAttributes": [
+              "HasStorage",
+              "AccessControl"
+            ],
+            "isLet": true,
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Int",
+                    "printedName": "Swift.Int",
+                    "usr": "s:Si"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:20AperoServiceKitSwift11LessonScoreV10d6RegisterSivg",
+                "mangledName": "$s20AperoServiceKitSwift11LessonScoreV10d6RegisterSivg",
+                "moduleName": "AperoServiceKitSwift",
+                "implicit": true,
+                "accessorKind": "get"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "wordCorrect",
+            "printedName": "wordCorrect",
             "children": [
               {
                 "kind": "TypeNominal",
                 "name": "Optional",
-                "printedName": "Swift.String?",
+                "printedName": "Swift.Int?",
                 "children": [
                   {
                     "kind": "TypeNominal",
-                    "name": "String",
-                    "printedName": "Swift.String",
-                    "usr": "s:SS"
+                    "name": "Int",
+                    "printedName": "Swift.Int",
+                    "usr": "s:Si"
                   }
                 ],
                 "usr": "s:Sq"
               }
             ],
             "declKind": "Var",
-            "usr": "s:20AperoServiceKitSwift11LessonScoreV10weakestDimSSSgvp",
-            "mangledName": "$s20AperoServiceKitSwift11LessonScoreV10weakestDimSSSgvp",
+            "usr": "s:20AperoServiceKitSwift11LessonScoreV11wordCorrectSiSgvp",
+            "mangledName": "$s20AperoServiceKitSwift11LessonScoreV11wordCorrectSiSgvp",
             "moduleName": "AperoServiceKitSwift",
             "declAttributes": [
               "HasStorage",
@@ -30649,21 +30727,21 @@
                   {
                     "kind": "TypeNominal",
                     "name": "Optional",
-                    "printedName": "Swift.String?",
+                    "printedName": "Swift.Int?",
                     "children": [
                       {
                         "kind": "TypeNominal",
-                        "name": "String",
-                        "printedName": "Swift.String",
-                        "usr": "s:SS"
+                        "name": "Int",
+                        "printedName": "Swift.Int",
+                        "usr": "s:Si"
                       }
                     ],
                     "usr": "s:Sq"
                   }
                 ],
                 "declKind": "Accessor",
-                "usr": "s:20AperoServiceKitSwift11LessonScoreV10weakestDimSSSgvg",
-                "mangledName": "$s20AperoServiceKitSwift11LessonScoreV10weakestDimSSSgvg",
+                "usr": "s:20AperoServiceKitSwift11LessonScoreV11wordCorrectSiSgvg",
+                "mangledName": "$s20AperoServiceKitSwift11LessonScoreV11wordCorrectSiSgvg",
                 "moduleName": "AperoServiceKitSwift",
                 "implicit": true,
                 "accessorKind": "get"
@@ -30672,27 +30750,27 @@
           },
           {
             "kind": "Var",
-            "name": "weakestSubDim",
-            "printedName": "weakestSubDim",
+            "name": "wordTotal",
+            "printedName": "wordTotal",
             "children": [
               {
                 "kind": "TypeNominal",
                 "name": "Optional",
-                "printedName": "Swift.String?",
+                "printedName": "Swift.Int?",
                 "children": [
                   {
                     "kind": "TypeNominal",
-                    "name": "String",
-                    "printedName": "Swift.String",
-                    "usr": "s:SS"
+                    "name": "Int",
+                    "printedName": "Swift.Int",
+                    "usr": "s:Si"
                   }
                 ],
                 "usr": "s:Sq"
               }
             ],
             "declKind": "Var",
-            "usr": "s:20AperoServiceKitSwift11LessonScoreV13weakestSubDimSSSgvp",
-            "mangledName": "$s20AperoServiceKitSwift11LessonScoreV13weakestSubDimSSSgvp",
+            "usr": "s:20AperoServiceKitSwift11LessonScoreV9wordTotalSiSgvp",
+            "mangledName": "$s20AperoServiceKitSwift11LessonScoreV9wordTotalSiSgvp",
             "moduleName": "AperoServiceKitSwift",
             "declAttributes": [
               "HasStorage",
@@ -30709,21 +30787,261 @@
                   {
                     "kind": "TypeNominal",
                     "name": "Optional",
-                    "printedName": "Swift.String?",
+                    "printedName": "Swift.Int?",
                     "children": [
                       {
                         "kind": "TypeNominal",
-                        "name": "String",
-                        "printedName": "Swift.String",
-                        "usr": "s:SS"
+                        "name": "Int",
+                        "printedName": "Swift.Int",
+                        "usr": "s:Si"
                       }
                     ],
                     "usr": "s:Sq"
                   }
                 ],
                 "declKind": "Accessor",
-                "usr": "s:20AperoServiceKitSwift11LessonScoreV13weakestSubDimSSSgvg",
-                "mangledName": "$s20AperoServiceKitSwift11LessonScoreV13weakestSubDimSSSgvg",
+                "usr": "s:20AperoServiceKitSwift11LessonScoreV9wordTotalSiSgvg",
+                "mangledName": "$s20AperoServiceKitSwift11LessonScoreV9wordTotalSiSgvg",
+                "moduleName": "AperoServiceKitSwift",
+                "implicit": true,
+                "accessorKind": "get"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "phraseCorrect",
+            "printedName": "phraseCorrect",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "Swift.Int?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Int",
+                    "printedName": "Swift.Int",
+                    "usr": "s:Si"
+                  }
+                ],
+                "usr": "s:Sq"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:20AperoServiceKitSwift11LessonScoreV13phraseCorrectSiSgvp",
+            "mangledName": "$s20AperoServiceKitSwift11LessonScoreV13phraseCorrectSiSgvp",
+            "moduleName": "AperoServiceKitSwift",
+            "declAttributes": [
+              "HasStorage",
+              "AccessControl"
+            ],
+            "isLet": true,
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Optional",
+                    "printedName": "Swift.Int?",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "Int",
+                        "printedName": "Swift.Int",
+                        "usr": "s:Si"
+                      }
+                    ],
+                    "usr": "s:Sq"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:20AperoServiceKitSwift11LessonScoreV13phraseCorrectSiSgvg",
+                "mangledName": "$s20AperoServiceKitSwift11LessonScoreV13phraseCorrectSiSgvg",
+                "moduleName": "AperoServiceKitSwift",
+                "implicit": true,
+                "accessorKind": "get"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "phraseTotal",
+            "printedName": "phraseTotal",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "Swift.Int?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Int",
+                    "printedName": "Swift.Int",
+                    "usr": "s:Si"
+                  }
+                ],
+                "usr": "s:Sq"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:20AperoServiceKitSwift11LessonScoreV11phraseTotalSiSgvp",
+            "mangledName": "$s20AperoServiceKitSwift11LessonScoreV11phraseTotalSiSgvp",
+            "moduleName": "AperoServiceKitSwift",
+            "declAttributes": [
+              "HasStorage",
+              "AccessControl"
+            ],
+            "isLet": true,
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Optional",
+                    "printedName": "Swift.Int?",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "Int",
+                        "printedName": "Swift.Int",
+                        "usr": "s:Si"
+                      }
+                    ],
+                    "usr": "s:Sq"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:20AperoServiceKitSwift11LessonScoreV11phraseTotalSiSgvg",
+                "mangledName": "$s20AperoServiceKitSwift11LessonScoreV11phraseTotalSiSgvg",
+                "moduleName": "AperoServiceKitSwift",
+                "implicit": true,
+                "accessorKind": "get"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "missionCompleted",
+            "printedName": "missionCompleted",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "Swift.Int?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Int",
+                    "printedName": "Swift.Int",
+                    "usr": "s:Si"
+                  }
+                ],
+                "usr": "s:Sq"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:20AperoServiceKitSwift11LessonScoreV16missionCompletedSiSgvp",
+            "mangledName": "$s20AperoServiceKitSwift11LessonScoreV16missionCompletedSiSgvp",
+            "moduleName": "AperoServiceKitSwift",
+            "declAttributes": [
+              "HasStorage",
+              "AccessControl"
+            ],
+            "isLet": true,
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Optional",
+                    "printedName": "Swift.Int?",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "Int",
+                        "printedName": "Swift.Int",
+                        "usr": "s:Si"
+                      }
+                    ],
+                    "usr": "s:Sq"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:20AperoServiceKitSwift11LessonScoreV16missionCompletedSiSgvg",
+                "mangledName": "$s20AperoServiceKitSwift11LessonScoreV16missionCompletedSiSgvg",
+                "moduleName": "AperoServiceKitSwift",
+                "implicit": true,
+                "accessorKind": "get"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "missionTotal",
+            "printedName": "missionTotal",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "Swift.Int?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Int",
+                    "printedName": "Swift.Int",
+                    "usr": "s:Si"
+                  }
+                ],
+                "usr": "s:Sq"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:20AperoServiceKitSwift11LessonScoreV12missionTotalSiSgvp",
+            "mangledName": "$s20AperoServiceKitSwift11LessonScoreV12missionTotalSiSgvp",
+            "moduleName": "AperoServiceKitSwift",
+            "declAttributes": [
+              "HasStorage",
+              "AccessControl"
+            ],
+            "isLet": true,
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Optional",
+                    "printedName": "Swift.Int?",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "Int",
+                        "printedName": "Swift.Int",
+                        "usr": "s:Si"
+                      }
+                    ],
+                    "usr": "s:Sq"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:20AperoServiceKitSwift11LessonScoreV12missionTotalSiSgvg",
+                "mangledName": "$s20AperoServiceKitSwift11LessonScoreV12missionTotalSiSgvg",
                 "moduleName": "AperoServiceKitSwift",
                 "implicit": true,
                 "accessorKind": "get"
@@ -30851,9 +31169,205 @@
             ]
           },
           {
+            "kind": "Var",
+            "name": "mistakes",
+            "printedName": "mistakes",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "[AperoServiceKitSwift.LessonScoreMistake]?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Array",
+                    "printedName": "[AperoServiceKitSwift.LessonScoreMistake]",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "LessonScoreMistake",
+                        "printedName": "AperoServiceKitSwift.LessonScoreMistake",
+                        "usr": "s:20AperoServiceKitSwift18LessonScoreMistakeV"
+                      }
+                    ],
+                    "usr": "s:Sa"
+                  }
+                ],
+                "usr": "s:Sq"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:20AperoServiceKitSwift11LessonScoreV8mistakesSayAA0eF7MistakeVGSgvp",
+            "mangledName": "$s20AperoServiceKitSwift11LessonScoreV8mistakesSayAA0eF7MistakeVGSgvp",
+            "moduleName": "AperoServiceKitSwift",
+            "declAttributes": [
+              "HasStorage",
+              "AccessControl"
+            ],
+            "isLet": true,
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Optional",
+                    "printedName": "[AperoServiceKitSwift.LessonScoreMistake]?",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "Array",
+                        "printedName": "[AperoServiceKitSwift.LessonScoreMistake]",
+                        "children": [
+                          {
+                            "kind": "TypeNominal",
+                            "name": "LessonScoreMistake",
+                            "printedName": "AperoServiceKitSwift.LessonScoreMistake",
+                            "usr": "s:20AperoServiceKitSwift18LessonScoreMistakeV"
+                          }
+                        ],
+                        "usr": "s:Sa"
+                      }
+                    ],
+                    "usr": "s:Sq"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:20AperoServiceKitSwift11LessonScoreV8mistakesSayAA0eF7MistakeVGSgvg",
+                "mangledName": "$s20AperoServiceKitSwift11LessonScoreV8mistakesSayAA0eF7MistakeVGSgvg",
+                "moduleName": "AperoServiceKitSwift",
+                "implicit": true,
+                "accessorKind": "get"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "lesson",
+            "printedName": "lesson",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "AperoServiceKitSwift.LessonScoreLessonInfo?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "LessonScoreLessonInfo",
+                    "printedName": "AperoServiceKitSwift.LessonScoreLessonInfo",
+                    "usr": "s:20AperoServiceKitSwift011LessonScoreE4InfoV"
+                  }
+                ],
+                "usr": "s:Sq"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:20AperoServiceKitSwift11LessonScoreV6lessonAA0efE4InfoVSgvp",
+            "mangledName": "$s20AperoServiceKitSwift11LessonScoreV6lessonAA0efE4InfoVSgvp",
+            "moduleName": "AperoServiceKitSwift",
+            "declAttributes": [
+              "HasStorage",
+              "AccessControl"
+            ],
+            "isLet": true,
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Optional",
+                    "printedName": "AperoServiceKitSwift.LessonScoreLessonInfo?",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "LessonScoreLessonInfo",
+                        "printedName": "AperoServiceKitSwift.LessonScoreLessonInfo",
+                        "usr": "s:20AperoServiceKitSwift011LessonScoreE4InfoV"
+                      }
+                    ],
+                    "usr": "s:Sq"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:20AperoServiceKitSwift11LessonScoreV6lessonAA0efE4InfoVSgvg",
+                "mangledName": "$s20AperoServiceKitSwift11LessonScoreV6lessonAA0efE4InfoVSgvg",
+                "moduleName": "AperoServiceKitSwift",
+                "implicit": true,
+                "accessorKind": "get"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "nextLesson",
+            "printedName": "nextLesson",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "AperoServiceKitSwift.LessonScoreNextLesson?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "LessonScoreNextLesson",
+                    "printedName": "AperoServiceKitSwift.LessonScoreNextLesson",
+                    "usr": "s:20AperoServiceKitSwift015LessonScoreNextE0V"
+                  }
+                ],
+                "usr": "s:Sq"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:20AperoServiceKitSwift11LessonScoreV04nextE0AA0ef4NextE0VSgvp",
+            "mangledName": "$s20AperoServiceKitSwift11LessonScoreV04nextE0AA0ef4NextE0VSgvp",
+            "moduleName": "AperoServiceKitSwift",
+            "declAttributes": [
+              "HasStorage",
+              "AccessControl"
+            ],
+            "isLet": true,
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Optional",
+                    "printedName": "AperoServiceKitSwift.LessonScoreNextLesson?",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "LessonScoreNextLesson",
+                        "printedName": "AperoServiceKitSwift.LessonScoreNextLesson",
+                        "usr": "s:20AperoServiceKitSwift015LessonScoreNextE0V"
+                      }
+                    ],
+                    "usr": "s:Sq"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:20AperoServiceKitSwift11LessonScoreV04nextE0AA0ef4NextE0VSgvg",
+                "mangledName": "$s20AperoServiceKitSwift11LessonScoreV04nextE0AA0ef4NextE0VSgvg",
+                "moduleName": "AperoServiceKitSwift",
+                "implicit": true,
+                "accessorKind": "get"
+              }
+            ]
+          },
+          {
             "kind": "Constructor",
             "name": "init",
-            "printedName": "init(lessonId:scores:dims:vocabScores:phraseScores:missionScores:weakestDim:weakestSubDim:summary:topTip:)",
+            "printedName": "init(overallScore:d1Pronunciation:d2Fluency:d3Grammar:d4Vocabulary:d5Task:d6Register:wordCorrect:wordTotal:phraseCorrect:phraseTotal:missionCompleted:missionTotal:summary:topTip:mistakes:lesson:nextLesson:)",
             "children": [
               {
                 "kind": "TypeNominal",
@@ -30863,92 +31377,56 @@
               },
               {
                 "kind": "TypeNominal",
-                "name": "String",
-                "printedName": "Swift.String",
-                "usr": "s:SS"
+                "name": "Int",
+                "printedName": "Swift.Int",
+                "usr": "s:Si"
               },
               {
                 "kind": "TypeNominal",
-                "name": "LessonScoreSummary",
-                "printedName": "AperoServiceKitSwift.LessonScoreSummary",
-                "usr": "s:20AperoServiceKitSwift18LessonScoreSummaryV"
+                "name": "Int",
+                "printedName": "Swift.Int",
+                "usr": "s:Si"
               },
               {
                 "kind": "TypeNominal",
-                "name": "DimensionScoreMap",
-                "printedName": "AperoServiceKitSwift.DimensionScoreMap",
-                "usr": "s:20AperoServiceKitSwift17DimensionScoreMapV"
+                "name": "Int",
+                "printedName": "Swift.Int",
+                "usr": "s:Si"
               },
               {
                 "kind": "TypeNominal",
-                "name": "Dictionary",
-                "printedName": "[Swift.String : Swift.Double]",
-                "children": [
-                  {
-                    "kind": "TypeNominal",
-                    "name": "String",
-                    "printedName": "Swift.String",
-                    "usr": "s:SS"
-                  },
-                  {
-                    "kind": "TypeNominal",
-                    "name": "Double",
-                    "printedName": "Swift.Double",
-                    "usr": "s:Sd"
-                  }
-                ],
-                "usr": "s:SD"
+                "name": "Int",
+                "printedName": "Swift.Int",
+                "usr": "s:Si"
               },
               {
                 "kind": "TypeNominal",
-                "name": "Dictionary",
-                "printedName": "[Swift.String : Swift.Double]",
-                "children": [
-                  {
-                    "kind": "TypeNominal",
-                    "name": "String",
-                    "printedName": "Swift.String",
-                    "usr": "s:SS"
-                  },
-                  {
-                    "kind": "TypeNominal",
-                    "name": "Double",
-                    "printedName": "Swift.Double",
-                    "usr": "s:Sd"
-                  }
-                ],
-                "usr": "s:SD"
+                "name": "Int",
+                "printedName": "Swift.Int",
+                "usr": "s:Si"
               },
               {
                 "kind": "TypeNominal",
-                "name": "Dictionary",
-                "printedName": "[Swift.String : Swift.Double]",
-                "children": [
-                  {
-                    "kind": "TypeNominal",
-                    "name": "String",
-                    "printedName": "Swift.String",
-                    "usr": "s:SS"
-                  },
-                  {
-                    "kind": "TypeNominal",
-                    "name": "Double",
-                    "printedName": "Swift.Double",
-                    "usr": "s:Sd"
-                  }
-                ],
-                "usr": "s:SD"
+                "name": "Int",
+                "printedName": "Swift.Int",
+                "usr": "s:Si"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "Int",
+                "printedName": "Swift.Int",
+                "usr": "s:Si"
               },
               {
                 "kind": "TypeNominal",
                 "name": "Optional",
-                "printedName": "Swift.String?",
+                "printedName": "Swift.Int?",
                 "children": [
                   {
                     "kind": "TypeNominal",
-                    "name": "String",
-                    "printedName": "Swift.String",
-                    "usr": "s:SS"
+                    "name": "Int",
+                    "printedName": "Swift.Int",
+                    "usr": "s:Si"
                   }
                 ],
                 "usr": "s:Sq"
@@ -30956,13 +31434,69 @@
               {
                 "kind": "TypeNominal",
                 "name": "Optional",
-                "printedName": "Swift.String?",
+                "printedName": "Swift.Int?",
                 "children": [
                   {
                     "kind": "TypeNominal",
-                    "name": "String",
-                    "printedName": "Swift.String",
-                    "usr": "s:SS"
+                    "name": "Int",
+                    "printedName": "Swift.Int",
+                    "usr": "s:Si"
+                  }
+                ],
+                "usr": "s:Sq"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "Swift.Int?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Int",
+                    "printedName": "Swift.Int",
+                    "usr": "s:Si"
+                  }
+                ],
+                "usr": "s:Sq"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "Swift.Int?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Int",
+                    "printedName": "Swift.Int",
+                    "usr": "s:Si"
+                  }
+                ],
+                "usr": "s:Sq"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "Swift.Int?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Int",
+                    "printedName": "Swift.Int",
+                    "usr": "s:Si"
+                  }
+                ],
+                "usr": "s:Sq"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "Swift.Int?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Int",
+                    "printedName": "Swift.Int",
+                    "usr": "s:Si"
                   }
                 ],
                 "usr": "s:Sq"
@@ -30994,11 +31528,61 @@
                   }
                 ],
                 "usr": "s:Sq"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "[AperoServiceKitSwift.LessonScoreMistake]?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Array",
+                    "printedName": "[AperoServiceKitSwift.LessonScoreMistake]",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "LessonScoreMistake",
+                        "printedName": "AperoServiceKitSwift.LessonScoreMistake",
+                        "usr": "s:20AperoServiceKitSwift18LessonScoreMistakeV"
+                      }
+                    ],
+                    "usr": "s:Sa"
+                  }
+                ],
+                "usr": "s:Sq"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "AperoServiceKitSwift.LessonScoreLessonInfo?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "LessonScoreLessonInfo",
+                    "printedName": "AperoServiceKitSwift.LessonScoreLessonInfo",
+                    "usr": "s:20AperoServiceKitSwift011LessonScoreE4InfoV"
+                  }
+                ],
+                "usr": "s:Sq"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "AperoServiceKitSwift.LessonScoreNextLesson?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "LessonScoreNextLesson",
+                    "printedName": "AperoServiceKitSwift.LessonScoreNextLesson",
+                    "usr": "s:20AperoServiceKitSwift015LessonScoreNextE0V"
+                  }
+                ],
+                "usr": "s:Sq"
               }
             ],
             "declKind": "Constructor",
-            "usr": "s:20AperoServiceKitSwift11LessonScoreV8lessonId6scores4dims11vocabScores06phraseL007missionL010weakestDim0o3SubP07summary6topTipACSS_AA0eF7SummaryVAA09DimensionF3MapVSDySSSdGA2RSSSgASSaySSGAStcfc",
-            "mangledName": "$s20AperoServiceKitSwift11LessonScoreV8lessonId6scores4dims11vocabScores06phraseL007missionL010weakestDim0o3SubP07summary6topTipACSS_AA0eF7SummaryVAA09DimensionF3MapVSDySSSdGA2RSSSgASSaySSGAStcfc",
+            "usr": "s:20AperoServiceKitSwift11LessonScoreV07overallF015d1Pronunciation9d2Fluency9d3Grammar12d4Vocabulary6d5Task10d6Register11wordCorrect0T5Total06phraseU00wV016missionCompleted0xV07summary6topTip8mistakes6lesson04nextE0ACSi_S7iSgA5VSaySSGSSSgSayAA0eF7MistakeVGSgAA0efE4InfoVSgAA0ef4NextE0VSgtcfc",
+            "mangledName": "$s20AperoServiceKitSwift11LessonScoreV07overallF015d1Pronunciation9d2Fluency9d3Grammar12d4Vocabulary6d5Task10d6Register11wordCorrect0T5Total06phraseU00wV016missionCompleted0xV07summary6topTip8mistakes6lesson04nextE0ACSi_S7iSgA5VSaySSGSSSgSayAA0eF7MistakeVGSgAA0efE4InfoVSgAA0ef4NextE0VSgtcfc",
             "moduleName": "AperoServiceKitSwift",
             "declAttributes": [
               "AccessControl"
@@ -38521,83 +39105,6 @@
       "offset": 2481,
       "length": 13,
       "value": "\"l1_language\""
-    },
-    {
-      "filePath": "\/Users\/trananhquan\/Documents\/work\/IOS\/AperoServiceKitSwift\/Sources\/AperoServiceKitSwift\/Models\/Learning\/Score.swift",
-      "kind": "StringLiteral",
-      "offset": 2282,
-      "length": 4,
-      "value": "\"D1\""
-    },
-    {
-      "filePath": "\/Users\/trananhquan\/Documents\/work\/IOS\/AperoServiceKitSwift\/Sources\/AperoServiceKitSwift\/Models\/Learning\/Score.swift",
-      "kind": "StringLiteral",
-      "offset": 2293,
-      "length": 4,
-      "value": "\"D2\""
-    },
-    {
-      "filePath": "\/Users\/trananhquan\/Documents\/work\/IOS\/AperoServiceKitSwift\/Sources\/AperoServiceKitSwift\/Models\/Learning\/Score.swift",
-      "kind": "StringLiteral",
-      "offset": 2304,
-      "length": 4,
-      "value": "\"D3\""
-    },
-    {
-      "filePath": "\/Users\/trananhquan\/Documents\/work\/IOS\/AperoServiceKitSwift\/Sources\/AperoServiceKitSwift\/Models\/Learning\/Score.swift",
-      "kind": "StringLiteral",
-      "offset": 2315,
-      "length": 4,
-      "value": "\"D4\""
-    },
-    {
-      "filePath": "\/Users\/trananhquan\/Documents\/work\/IOS\/AperoServiceKitSwift\/Sources\/AperoServiceKitSwift\/Models\/Learning\/Score.swift",
-      "kind": "StringLiteral",
-      "offset": 2326,
-      "length": 4,
-      "value": "\"D5\""
-    },
-    {
-      "filePath": "\/Users\/trananhquan\/Documents\/work\/IOS\/AperoServiceKitSwift\/Sources\/AperoServiceKitSwift\/Models\/Learning\/Score.swift",
-      "kind": "StringLiteral",
-      "offset": 2337,
-      "length": 4,
-      "value": "\"D6\""
-    },
-    {
-      "filePath": "\/Users\/trananhquan\/Documents\/work\/IOS\/AperoServiceKitSwift\/Sources\/AperoServiceKitSwift\/Models\/Learning\/Score.swift",
-      "kind": "StringLiteral",
-      "offset": 3027,
-      "length": 8,
-      "value": "\"VScore\""
-    },
-    {
-      "filePath": "\/Users\/trananhquan\/Documents\/work\/IOS\/AperoServiceKitSwift\/Sources\/AperoServiceKitSwift\/Models\/Learning\/Score.swift",
-      "kind": "StringLiteral",
-      "offset": 3058,
-      "length": 8,
-      "value": "\"PScore\""
-    },
-    {
-      "filePath": "\/Users\/trananhquan\/Documents\/work\/IOS\/AperoServiceKitSwift\/Sources\/AperoServiceKitSwift\/Models\/Learning\/Score.swift",
-      "kind": "StringLiteral",
-      "offset": 3089,
-      "length": 8,
-      "value": "\"MScore\""
-    },
-    {
-      "filePath": "\/Users\/trananhquan\/Documents\/work\/IOS\/AperoServiceKitSwift\/Sources\/AperoServiceKitSwift\/Models\/Learning\/Score.swift",
-      "kind": "StringLiteral",
-      "offset": 3120,
-      "length": 8,
-      "value": "\"LScore\""
-    },
-    {
-      "filePath": "\/Users\/trananhquan\/Documents\/work\/IOS\/AperoServiceKitSwift\/Sources\/AperoServiceKitSwift\/Models\/Learning\/Score.swift",
-      "kind": "StringLiteral",
-      "offset": 4735,
-      "length": 8,
-      "value": "\"toptip\""
     },
     {
       "filePath": "\/Users\/trananhquan\/Documents\/work\/IOS\/AperoServiceKitSwift\/Sources\/AperoServiceKitSwift\/Models\/Learning\/Session.swift",

@@ -58,6 +58,7 @@ API_IIP505/*.yaml
 # Claude Code
 .claude/
 
-# Local API specs & docs (không commit)
+# Local API specs (không commit). Root-level /doc/ đã ignore ở trên;
+# KHÔNG dùng `doc/` không-rooted vì sẽ match cả IIP505/doc/.
 API_IIP505/
-doc/
+confluence-export/

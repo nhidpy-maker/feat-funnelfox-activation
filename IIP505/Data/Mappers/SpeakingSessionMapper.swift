@@ -32,26 +32,49 @@ nonisolated enum SpeakingSessionMapper {
                 : .error("Stream ended unexpectedly")
         case .error(message: let msg):
             return .error(msg)
+        @unknown default:
+            return .error("Unknown stream event")
         }
     }
 
+    /// API v2 — `LessonScore` shape mới: flat fields + counters + mistakes + lesson + nextLesson.
     static func toDomain(_ dto: AperoServiceKitSwift.LessonScore) -> SessionScore {
-        let dims = dto.dims
-        let overallScore = Int(
-            ((dims.d1.score + dims.d2.score + dims.d3.score +
-              dims.d4.score + dims.d5.score + dims.d6.score) / 6.0).rounded()
-        )
-        return SessionScore(
-            overallScore: overallScore,
-            d1Pronunciation: Int(dims.d1.score.rounded()),
-            d2Fluency: Int(dims.d2.score.rounded()),
-            d3Grammar: Int(dims.d3.score.rounded()),
-            d4Vocabulary: Int(dims.d4.score.rounded()),
-            d5Task: Int(dims.d5.score.rounded()),
-            d6Register: Int(dims.d6.score.rounded()),
-            summary: dto.summary,
-            topTip: dto.topTip,
-            weakestDimension: dto.weakestDim
+        SessionScore(
+            overallScore:     dto.overallScore,
+            d1Pronunciation:  dto.d1Pronunciation,
+            d2Fluency:        dto.d2Fluency,
+            d3Grammar:        dto.d3Grammar,
+            d4Vocabulary:     dto.d4Vocabulary,
+            d5Task:           dto.d5Task,
+            d6Register:       dto.d6Register,
+            summary:          dto.summary,
+            topTip:           dto.topTip,
+            wordCorrect:      dto.wordCorrect,
+            wordTotal:        dto.wordTotal,
+            phraseCorrect:    dto.phraseCorrect,
+            phraseTotal:      dto.phraseTotal,
+            missionCompleted: dto.missionCompleted,
+            missionTotal:     dto.missionTotal,
+            mistakes: dto.mistakes?.map {
+                SessionScoreMistake(wrong: $0.wrong, correct: $0.correct)
+            },
+            lessonInfo: dto.lesson.map {
+                SessionScoreLessonInfo(
+                    scenarioTitle: $0.scenarioTitle,
+                    contextName:   $0.contextName,
+                    topicName:     $0.topicName,
+                    level:         $0.level
+                )
+            },
+            nextLesson: dto.nextLesson.map {
+                SessionScoreNextLesson(
+                    lessonId:      $0.lessonId,
+                    scenarioTitle: $0.scenarioTitle,
+                    contextName:   $0.contextName,
+                    topicName:     $0.topicName,
+                    level:         $0.level
+                )
+            }
         )
     }
 }

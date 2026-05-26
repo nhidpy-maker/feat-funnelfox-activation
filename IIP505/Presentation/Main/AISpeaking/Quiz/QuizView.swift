@@ -37,12 +37,21 @@ struct QuizView: View {
 
                 Spacer()
 
-                if viewModel.hasStarted,
+                if viewModel.phase == .question,
                     let question = viewModel.currentQuestion
                 {
                     answerArea(for: question)
                         .padding(.horizontal, 20)
                         .padding(.bottom, 57)
+                } else if case .failed(let message) = viewModel.phase {
+                    errorBlock(message: message)
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 57)
+                } else if viewModel.phase == .loading {
+                    ProgressView()
+                        .progressViewStyle(.circular)
+                        .tint(.white)
+                        .padding(.bottom, 80)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -50,8 +59,8 @@ struct QuizView: View {
         .toolbar(.hidden, for: .navigationBar)
         .onAppear { viewModel.start() }
         .onDisappear { viewModel.stop() }
-        .onChange(of: viewModel.isFinished) { _, finished in
-            if finished {
+        .onChange(of: viewModel.phase) { _, newPhase in
+            if newPhase == .finished {
                 onFinished?()
             }
         }
@@ -60,15 +69,15 @@ struct QuizView: View {
     private var headerBlock: some View {
         VStack(alignment: .leading, spacing: 8) {
             QuizProgressBar(
-                isShowDot: viewModel.hasStarted,
+                isShowDot: viewModel.phase != .idle,
                 total: viewModel.totalQuestions,
                 currentIndex: viewModel.currentIndex,
-                timeText: viewModel.formattedTime,
+                timeText: TimeFormatter.mmSS(seconds: viewModel.remainingSeconds),
                 timeProgress: viewModel.timeProgress,
                 onClose: { dismiss() }
             )
 
-            if viewModel.hasStarted {
+            if viewModel.phase != .idle {
                 feedbackBlock
                     .padding(.horizontal, 24)
             } else {
@@ -149,7 +158,7 @@ struct QuizView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .shadow(color: .black.opacity(0.35), radius: 24, y: 2)
 
-                    if question.type == .listenPickMeaning,
+                    if question.type == .mcq,
                         viewModel.hasFinishedQuestionAudio
                     {
                         repeatButton
@@ -160,21 +169,27 @@ struct QuizView: View {
             statusBlock(
                 iconColor: AppColor.Quiz.correctAccent,
                 iconName: "checkmark.circle.fill",
-                label: "Correct",
-                detail: viewModel.currentQuestion.map {
-                    "Nice! \"\($0.word)\" means \"\(viewModel.correctAnswerText ?? "")\""
-                }
+                label: "",
+                detail: feedbackDetail()
             )
         case .incorrect:
             statusBlock(
                 iconColor: AppColor.Quiz.incorrectLabel,
                 iconName: "xmark.circle.fill",
                 label: "Incorrect",
-                detail: viewModel.currentQuestion.map {
-                    "Almost! The word \"\($0.word)\" means \"\(viewModel.correctAnswerText ?? "")\""
-                }
+                detail: feedbackDetail()
             )
         }
+    }
+
+    private func feedbackDetail() -> String? {
+        if let server = viewModel.lastEvaluation?.feedback, !server.isEmpty {
+            return server
+        }
+        if let answer = viewModel.correctAnswerText {
+            return "Correct answer: \(answer)"
+        }
+        return nil
     }
 
     @ViewBuilder
@@ -216,12 +231,24 @@ struct QuizView: View {
     }
 
     @ViewBuilder
-    private func answerArea(for question: Quiz) -> some View {
+    private func answerArea(for question: LessonQuestion) -> some View {
         switch question.type {
-        case .listenPickMeaning:
+        case .mcq:
             optionsGrid(for: question)
-        case .speakTheTarget, .makeSentences:
+        case .readAloud, .sentenceBuild:
             micButton
+        }
+    }
+
+    private func errorBlock(message: String) -> some View {
+        VStack(spacing: 12) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 36))
+                .foregroundStyle(AppColor.Quiz.incorrectLabel)
+            Text(message)
+                .font(AppFont.callout)
+                .foregroundStyle(.white)
+                .multilineTextAlignment(.center)
         }
     }
 
@@ -282,7 +309,8 @@ struct QuizView: View {
     }
 
     @ViewBuilder
-    private func optionsGrid(for question: Quiz) -> some View {
+    private func optionsGrid(for question: LessonQuestion) -> some View {
+        let options = viewModel.currentMCQOptions
         LazyVGrid(
             columns: [
                 GridItem(.flexible(), spacing: 12),
@@ -290,36 +318,25 @@ struct QuizView: View {
             ],
             spacing: 10
         ) {
-            ForEach(question.options) { option in
+            ForEach(Array(options.enumerated()), id: \.offset) { index, text in
                 QuizItem(
-                    text: option.text,
-                    style: style(for: option, in: question),
-                    action: { viewModel.selectOption(option.id) }
+                    text: text,
+                    style: style(forOptionAt: index, in: question),
+                    action: { viewModel.selectOption(index) }
                 )
             }
         }
     }
 
-    private func style(for option: QuizOption, in question: Quiz)
-        -> QuizItem.Style
-    {
+    private func style(forOptionAt index: Int, in question: LessonQuestion) -> QuizItem.Style {
+        guard case .mcq(_, let correctIndex) = question.payload else { return .default }
         switch viewModel.answerState {
         case .none:
             return .default
         case .correct, .incorrect:
-            if option.id == question.correctOptionId { return .correct }
-            if option.id == viewModel.selectedOptionId { return .incorrect }
+            if index == correctIndex { return .correct }
+            if index == viewModel.selectedOptionIndex { return .incorrect }
             return .default
         }
     }
-}
-
-#Preview {
-    QuizView(
-        viewModel: QuizViewModel(
-            questions: Quiz.previewSamples,
-            introAudio: nil,
-            audioPlayer: SilentAudioPlayer()
-        )
-    )
 }

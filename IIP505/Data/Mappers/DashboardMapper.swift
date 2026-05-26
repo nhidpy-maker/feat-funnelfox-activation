@@ -55,8 +55,8 @@ nonisolated enum DashboardMapper {
         _ dto: AperoServiceKitSwift.DashboardOverallScore
     ) -> DashboardOverallScore {
         DashboardOverallScore(
-            lScore: Double(dto.lScore),
-            dims: dto.dims.mapValues { Double($0) },
+            lScore: dto.lScore,
+            dims: dto.dims,
             weakestDim: dto.weakestDim,
             strongestDim: dto.strongestDim,
             trend: dto.trend,

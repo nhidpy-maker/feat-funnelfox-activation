@@ -35,4 +35,22 @@ nonisolated struct AuthRepositoryImpl: AuthRepository {
         let dto = try await sdk.auth.me()
         return UserMapper.toDomain(dto)
     }
+
+    func reTarget(
+        specificTarget: String?,
+        targetCEFR: String?,
+        deadlineWeeks: Int?,
+        user: User
+    ) async throws {
+        let ob = user.onboardingData
+        let req = AperoServiceKitSwift.OnboardingRequest(
+            currentCEFR: AperoServiceKitSwift.CEFRLevel(rawValue: ob?.currentCEFR ?? "") ?? .A0,
+            l1Language:  ob?.l1Language ?? "",
+            targetLanguage: user.targetLanguageId ?? "en",
+            targetCEFR:  targetCEFR.flatMap { AperoServiceKitSwift.CEFRLevel(rawValue: $0) },
+            specificTarget: specificTarget,
+            deadlineWeeks:  deadlineWeeks
+        )
+        _ = try await sdk.learning.onboarding(req)
+    }
 }

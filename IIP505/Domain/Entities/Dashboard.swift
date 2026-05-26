@@ -21,7 +21,7 @@ public enum DashboardPeriod: String, Sendable, Hashable {
 
 public nonisolated struct DashboardQualityScoreEntry: Sendable, Hashable {
     public let date: String      // "YYYY-MM-DD"
-    public let avgScore: Int?    // nil = no lesson completed that day
+    public let avgScore: Double?    // nil = no lesson completed that day
 }
 
 public nonisolated struct DashboardLearningTimeEntry: Sendable, Hashable {

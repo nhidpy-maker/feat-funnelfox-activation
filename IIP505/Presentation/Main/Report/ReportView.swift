@@ -11,6 +11,7 @@ import SwiftUI
 struct ReportView: View {
     @State private var viewModel = Container.shared.reportViewModel()
     let onSetting: () -> Void
+    @Environment(ToastManager.self) private var toast
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -28,7 +29,19 @@ struct ReportView: View {
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(spacing: 20) {
 
-                        ProfileSummary(user: viewModel.user, lScore: viewModel.lScore)
+                        ProfileSummary(
+                            user: viewModel.user,
+                            lScore: viewModel.lScore,
+                            onTargetUpdate: { goal, cefr, weeks in
+                                Task {
+                                    await viewModel.updateTarget(
+                                        goal: goal,
+                                        targetCEFR: cefr,
+                                        deadlineWeeks: weeks
+                                    )
+                                }
+                            }
+                        )
 
                         LearningCardView(card: viewModel.cardType, onTap: {})
 
@@ -41,7 +54,10 @@ struct ReportView: View {
                             .overlay(
                                 RoundedRectangle(cornerRadius: 30).stroke(
                                     LinearGradient(
-                                        colors: [.white, .white.opacity(0), .white.opacity(0.5)],
+                                        colors: [
+                                            .white, .white.opacity(0),
+                                            .white.opacity(0.5),
+                                        ],
                                         startPoint: .leading,
                                         endPoint: .trailing
                                     ),
@@ -53,6 +69,7 @@ struct ReportView: View {
 
                         weeklyActivityCard
 
+                        Spacer().frame(height: 30)
                     }
                 }
             }
@@ -62,18 +79,45 @@ struct ReportView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task { await viewModel.loadReport() }
+        .onChange(of: viewModel.updateTargetError) { _, msg in
+            guard let msg else { return }
+            toast.show(.init(message: msg, type: .error))
+            viewModel.clearUpdateTargetError()
+        }
+        .overlay {
+            if viewModel.isUpdatingTarget {
+                RetargetLoadingOverlay()
+                    .transition(.opacity)
+            }
+        }
+        .animation(
+            .easeInOut(duration: 0.25),
+            value: viewModel.isUpdatingTarget
+        )
     }
 
     private var weeklyActivityCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("Weekly Activity")
-                    .font(AppFont.custom(size: 16, weight: .bold, relativeTo: .headline))
+                    .font(
+                        AppFont.custom(
+                            size: 16,
+                            weight: .bold,
+                            relativeTo: .headline
+                        )
+                    )
                     .foregroundStyle(Color(hex: "#202020"))
                     .kerning(-0.4)
                 Spacer(minLength: 8)
                 Text("This week")
-                    .font(AppFont.custom(size: 12, weight: .regular, relativeTo: .caption))
+                    .font(
+                        AppFont.custom(
+                            size: 12,
+                            weight: .regular,
+                            relativeTo: .caption
+                        )
+                    )
                     .foregroundStyle(Color(hex: "#878787"))
                     .kerning(-0.4)
             }
@@ -90,7 +134,10 @@ struct ReportView: View {
                             LinearGradient(
                                 stops: [
                                     .init(color: .white, location: 0.0),
-                                    .init(color: .white.opacity(0.0), location: 0.5),
+                                    .init(
+                                        color: .white.opacity(0.0),
+                                        location: 0.5
+                                    ),
                                     .init(color: .white, location: 1.0),
                                 ],
                                 startPoint: .topTrailing,
@@ -99,7 +146,12 @@ struct ReportView: View {
                             lineWidth: 1
                         )
                 )
-                .shadow(color: Color.black.opacity(0.05), radius: 14, x: 0, y: 4)
+                .shadow(
+                    color: Color.black.opacity(0.05),
+                    radius: 14,
+                    x: 0,
+                    y: 4
+                )
         )
     }
 }

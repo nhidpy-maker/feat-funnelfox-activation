@@ -10,6 +10,7 @@ import SwiftUI
 struct ProfileSummary: View {
     let user: User?
     let lScore: Int
+    let onTargetUpdate: (String, String, Int) -> Void   // (specificTarget, cefrRaw, deadlineWeeks)
 
     @State private var currentTarget = ""
     @State private var currentLevel = ""
@@ -89,7 +90,7 @@ struct ProfileSummary: View {
                     currentTarget   = newTarget
                     currentLevel    = newLevel
                     currentDuration = newDuration
-                    // AC4: retarget API call + loading overlay goes here in a future sprint
+                    onTargetUpdate(newTarget, newLevel, newDuration * 4)  // months → weeks
                 }
             )
         }
@@ -97,5 +98,5 @@ struct ProfileSummary: View {
 }
 
 #Preview {
-    ProfileSummary(user: nil, lScore: 0)
+    ProfileSummary(user: nil, lScore: 0, onTargetUpdate: { _, _, _ in })
 }

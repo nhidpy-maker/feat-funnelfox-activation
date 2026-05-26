@@ -15,16 +15,21 @@ final class ReportViewModel: BaseViewModel {
 
     private let getDashboardUseCase: GetDashboardUseCase
     private let getCurrentUserUseCase: GetCurrentUserUseCase
+    private let reTargetUseCase: ReTargetUseCase
 
     private(set) var user: User?
     private(set) var dashboard: Dashboard?
+    private(set) var isUpdatingTarget = false
+    private(set) var updateTargetError: String?
 
     init(
         getDashboardUseCase: GetDashboardUseCase,
-        getCurrentUserUseCase: GetCurrentUserUseCase
+        getCurrentUserUseCase: GetCurrentUserUseCase,
+        reTargetUseCase: ReTargetUseCase
     ) {
-        self.getDashboardUseCase = getDashboardUseCase
+        self.getDashboardUseCase   = getDashboardUseCase
         self.getCurrentUserUseCase = getCurrentUserUseCase
+        self.reTargetUseCase       = reTargetUseCase
     }
 
     func loadReport() async {
@@ -37,6 +42,28 @@ final class ReportViewModel: BaseViewModel {
         } catch {
             AppLogger.app.error("Report load failed: \(error)")
         }
+    }
+
+    func updateTarget(goal: String, targetCEFR: String, deadlineWeeks: Int) async {
+        guard let currentUser = user else { return }
+        isUpdatingTarget = true
+        defer { isUpdatingTarget = false }
+        do {
+            try await reTargetUseCase.execute(.init(
+                specificTarget: goal.isEmpty       ? nil : goal,
+                targetCEFR:     targetCEFR.isEmpty ? nil : targetCEFR,
+                deadlineWeeks:  deadlineWeeks == 0 ? nil : deadlineWeeks,
+                user: currentUser
+            ))
+            user = try await getCurrentUserUseCase.execute(())
+        } catch {
+            AppLogger.app.error("updateTarget failed: \(error)")
+            updateTargetError = "Failed to update your target. Please try again."
+        }
+    }
+
+    func clearUpdateTargetError() {
+        updateTargetError = nil
     }
 
     // MARK: - Presentation-ready computed props

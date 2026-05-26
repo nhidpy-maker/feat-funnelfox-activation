@@ -21,8 +21,9 @@ extension Container {
     var reportViewModel: Factory<ReportViewModel> {
         self {
             ReportViewModel(
-                getDashboardUseCase: self.getDashboardUseCase(),
-                getCurrentUserUseCase: self.getCurrentUserUseCase()
+                getDashboardUseCase:   self.getDashboardUseCase(),
+                getCurrentUserUseCase: self.getCurrentUserUseCase(),
+                reTargetUseCase:       self.reTargetUseCase()
             )
         }
     }

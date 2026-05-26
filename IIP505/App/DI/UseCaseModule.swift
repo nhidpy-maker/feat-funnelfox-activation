@@ -52,6 +52,10 @@ extension Container {
     var getCurrentUserUseCase: Factory<GetCurrentUserUseCase> {
         self { GetCurrentUserUseCase(repository: self.authRepository()) }
     }
+
+    var reTargetUseCase: Factory<ReTargetUseCase> {
+        self { ReTargetUseCase(repository: self.authRepository()) }
+    }
 }
 
 @MainActor

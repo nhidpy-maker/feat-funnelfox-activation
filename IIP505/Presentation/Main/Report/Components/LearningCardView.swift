@@ -15,10 +15,6 @@ struct LearningCardView: View {
 
     var body: some View {
         ZStack(alignment: .leading) {
-            Image(card.background)
-                .resizable()
-                .scaledToFit()
-
             VStack(alignment: .leading, spacing: 10) {
                 Text(card.title)
                     .font(
@@ -60,6 +56,12 @@ struct LearningCardView: View {
             .padding(16)
             .frame(maxWidth: screenWidth * 0.6, alignment: .leading)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            Image(card.background)
+                .resizable()
+                .scaledToFill()
+        )
         .clipShape(RoundedRectangle(cornerRadius: 30))
         .shadow(
             color: Color(hex: "0B568D").opacity(0.25),

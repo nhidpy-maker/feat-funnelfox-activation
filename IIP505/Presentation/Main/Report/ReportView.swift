@@ -10,6 +10,8 @@ import SwiftUI
 
 struct ReportView: View {
     @State private var viewModel = Container.shared.reportViewModel()
+    let onSetting: () -> Void
+
     var body: some View {
         ZStack(alignment: .top) {
             Image("img_background_explore")
@@ -17,24 +19,48 @@ struct ReportView: View {
                 .scaledToFill()
                 .ignoresSafeArea()
 
-            ScrollView(.vertical, showsIndicators: false) {
-                VStack(spacing: 10) {
-                    BaseTopBar(
-                        title: "Report",
-                        leading: { SettingNavigationButton(onTap: {}) }
-                    )
-                    ProfileSummary()
+            VStack {
+                BaseTopBar(
+                    title: "Report",
+                    leading: { SettingNavigationButton(onTap: onSetting) }
+                )
+
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(spacing: 20) {
+
+                        ProfileSummary()
+
+                        LearningCardView(card: .starter, onTap: {})
+
+                        SkillProgressListView(skills: viewModel.skills)
+                            .padding(20)
+                            .background(
+                                RoundedRectangle(cornerRadius: 30)
+                                    .fill(Color(hex: "EFEFEF").opacity(0.5))
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 30).stroke(
+                                    LinearGradient(
+                                        colors: [
+                                            .white,
+                                            .white.opacity(0),
+                                            .white.opacity(0.5),
+                                        ],
+                                        startPoint: .leading,
+                                        endPoint: .trailing
+                                    ),
+                                    lineWidth: 2
+                                )
+                            )
+                    }
                 }
-                .frame(maxWidth: .infinity)
+            }.safeAreaPadding(.top)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
-            }
-            .safeAreaPadding(.top)
         }.frame(maxWidth: .infinity, maxHeight: .infinity)
-            
     }
 }
 
 #Preview {
-    ReportView()
+    ReportView(onSetting: {})
 }

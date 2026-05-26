@@ -54,4 +54,14 @@ extension Container {
     var summaryViewModel: Factory<SummaryViewModel> {
         self { SummaryViewModel() }
     }
+
+    var settingViewModel: Factory<SettingViewModel> {
+        self { SettingViewModel() }.shared
+    }
+
+    var languageSettingViewModel: ParameterFactory<(LanguageType, String), LanguageSettingViewModel> {
+        self { (type, selectedId) in
+            LanguageSettingViewModel(languageType: type, selectedId: selectedId)
+        }
+    }
 }

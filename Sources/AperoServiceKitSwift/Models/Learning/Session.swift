@@ -14,12 +14,45 @@ public struct SessionTurnRequest: Codable, Sendable, Equatable {
     }
 }
 
-/// Body cho `POST /conversations`. Chỉ cần `lessonId`.
-public struct CreateConversationRequest: Codable, Sendable, Equatable {
-    public let lessonId: String
+/// Nguồn tạo conversation — phân biệt flow Learning Path vs Explore.
+///
+/// Mặc định server hiểu là `LP` nếu field không gửi. Truyền `.explore` khi tạo
+/// session từ tab Explore (§11) để backend ghi `ExploreCompletion` thay vì
+/// `LessonScore`.
+public enum ConversationSource: String, Codable, Sendable, Equatable {
+    case lp      = "LP"
+    case explore = "EXPLORE"
+}
 
-    public init(lessonId: String) {
+/// Body cho `POST /conversations`.
+///
+/// - `lessonId` bắt buộc.
+/// - `source` / `title` optional — chỉ encode khi non-nil (dùng `encodeIfPresent`)
+///   để không ghi đè default server-side.
+public struct CreateConversationRequest: Encodable, Sendable, Equatable {
+    public let lessonId: String
+    public let source: ConversationSource?
+    public let title: String?
+
+    public init(
+        lessonId: String,
+        source: ConversationSource? = nil,
+        title: String? = nil
+    ) {
         self.lessonId = lessonId
+        self.source = source
+        self.title = title
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case lessonId, source, title
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(lessonId, forKey: .lessonId)
+        try c.encodeIfPresent(source, forKey: .source)
+        try c.encodeIfPresent(title, forKey: .title)
     }
 }
 

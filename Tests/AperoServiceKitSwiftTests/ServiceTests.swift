@@ -159,6 +159,39 @@ final class ServiceTests: XCTestCase {
         }
     }
 
+    func testCreateConversationWithExploreSourceEncodesSourceField() async throws {
+        var capturedBody: Data?
+        MockURLProtocol.responder = { req in
+            capturedBody = req.httpBody ?? req.httpBodyStream.flatMap { stream -> Data? in
+                stream.open()
+                defer { stream.close() }
+                var data = Data()
+                var buffer = [UInt8](repeating: 0, count: 1024)
+                while stream.hasBytesAvailable {
+                    let read = stream.read(&buffer, maxLength: buffer.count)
+                    if read <= 0 { break }
+                    data.append(buffer, count: read)
+                }
+                return data
+            }
+            let body = #"""
+            {"statusCode":201,"data":{"id":"conv-2","lessonId":"l1"}}
+            """#
+            let resp = HTTPURLResponse(url: req.url!, statusCode: 201, httpVersion: nil, headerFields: nil)!
+            return (resp, Data(body.utf8))
+        }
+        let learning = LearningService(http: makeHTTP())
+        _ = try await learning.createConversation(lessonId: "l1", source: .explore)
+
+        let json = try XCTUnwrap(
+            (capturedBody.flatMap { try? JSONSerialization.jsonObject(with: $0) }) as? [String: Any]
+        )
+        XCTAssertEqual(json["lessonId"] as? String, "l1")
+        XCTAssertEqual(json["source"] as? String, "EXPLORE")
+        XCTAssertNil(json["title"], "title nil phải bị omit khỏi body")
+        XCTAssertEqual(json.count, 2)
+    }
+
     // MARK: - LearningService: scoreLesson (API v2 — section 5.8 nested shape)
 
     func testScoreLessonUnwrapsLessonScore() async throws {
@@ -207,6 +240,52 @@ final class ServiceTests: XCTestCase {
         XCTAssertEqual(score.lessonScore.topMistakes.first?.correct, "I work")
         XCTAssertEqual(score.lesson?.level, "A2")
         XCTAssertEqual(score.nextLesson?.lessonId, "uuid-next")
+    }
+
+    func testScoreLessonAcceptsNullNextLesson() async throws {
+        MockURLProtocol.responder = { req in
+            XCTAssertEqual(req.url?.path, "/v1/learning/session/conv-end/score")
+            let body = #"""
+            {"statusCode":201,"data":{
+              "lessonScore":{
+                "lessonId":"lesson.999",
+                "scores":{"VScore":90,"PScore":85,"MScore":80,"LScore":85},
+                "count":{
+                  "vocabCompleted":5,"vocabTotal":5,
+                  "phraseCompleted":3,"phraseTotal":3,
+                  "missionCompleted":3,"missionTotal":3,
+                  "topMistakesTotal":0
+                },
+                "dims":{
+                  "D1":{"D1a":80,"D1b":80,"D1c":80,"score":80},
+                  "D2":{"D2a":80,"D2b":80,"D2c":80,"score":80},
+                  "D3":{"D3a":90,"D3b":90,"score":90},
+                  "D4":{"D4a":90,"D4b":90,"score":90},
+                  "D5":{"D5a":85,"D5b":85,"score":85},
+                  "D6":{"D6a":95,"D6b":95,"score":95}
+                },
+                "vocabScores":{},
+                "phraseScores":{},
+                "missionScores":{},
+                "weakestDim":null,"weakestSubDim":null,
+                "summary":["All targets met."],
+                "toptip":null,
+                "topMistakes":[]
+              },
+              "lesson":{"scenarioTitle":"Final scenario","contextName":"Work","topicName":"Wrap-up","level":"C2"},
+              "nextLesson":null
+            }}
+            """#
+            let resp = HTTPURLResponse(url: req.url!, statusCode: 201, httpVersion: nil, headerFields: nil)!
+            return (resp, Data(body.utf8))
+        }
+        let learning = LearningService(http: makeHTTP())
+        let score = try await learning.scoreLesson(conversationId: "conv-end")
+        XCTAssertNil(score.nextLesson, "nextLesson phải nil khi backend trả null (LP đã xong / Explore C2)")
+        XCTAssertEqual(score.lesson?.scenarioTitle, "Final scenario")
+        XCTAssertEqual(score.lessonScore.scores.lScore, 85, accuracy: 0.001)
+        XCTAssertNil(score.lessonScore.weakestDim)
+        XCTAssertNil(score.lessonScore.toptip)
     }
 
     // MARK: - UploadService
@@ -506,7 +585,7 @@ final class ServiceTests: XCTestCase {
         let learning = LearningService(http: makeHTTP(tokenStore: TokenStore(accessToken: "a1", refreshToken: "r1")))
         let d = try await learning.dashboard(days: 14, period: .month)
         XCTAssertEqual(d.status, .active)
-        XCTAssertEqual(d.qualityScore.first?.avgScore, 78)
+        XCTAssertEqual(d.qualityScore.first?.avgScore ?? -1, 78, accuracy: 0.001)
         XCTAssertNil(d.overallScore)
         let q = capturedURL?.query ?? ""
         XCTAssertTrue(q.contains("days=14"))
@@ -668,6 +747,63 @@ final class ServiceTests: XCTestCase {
                 XCTFail("Expected .encodingFailed, got \(error)")
                 return
             }
+        }
+    }
+
+    // MARK: - Error mapping (SDK_TODO_v2 §4)
+
+    /// `POST /learning/session/:id/quiz-eval` trả 408 + ERR105 khi `timeQuiz` hết hạn.
+    func testQuizEvalTimeExpiredMapsToERR105() async throws {
+        MockURLProtocol.responder = { req in
+            XCTAssertEqual(req.url?.path, "/v1/learning/session/conv-1/quiz-eval")
+            let body = #"""
+            {"statusCode":408,"message":"Quiz time expired",
+             "errorCode":"ERR105","timestamp":"2026-05-26T08:00:00.000Z",
+             "path":"/api/v1/learning/session/conv-1/quiz-eval"}
+            """#
+            let resp = HTTPURLResponse(url: req.url!, statusCode: 408, httpVersion: nil, headerFields: nil)!
+            return (resp, Data(body.utf8))
+        }
+        let learning = LearningService(http: makeHTTP(tokenStore: TokenStore(accessToken: "a1", refreshToken: "r1")))
+        do {
+            _ = try await learning.quizEval(
+                conversationId: "conv-1",
+                request: QuizEvalRequest(quizId: "q1", userAnswer: .text("answer"))
+            )
+            XCTFail("Expected throw")
+        } catch let error as ApeError {
+            guard case .api(let code, let errorCode, _, _) = error else {
+                XCTFail("Expected .api, got \(error)")
+                return
+            }
+            XCTAssertEqual(code, 408)
+            XCTAssertEqual(errorCode, "ERR105")
+        }
+    }
+
+    /// `GET /learning/lessons/:id` trả 403 + ERR107 khi lesson đang LOCKED.
+    func testLessonLockedMapsToERR107() async throws {
+        MockURLProtocol.responder = { req in
+            XCTAssertEqual(req.url?.path, "/v1/learning/lessons/lesson-locked")
+            let body = #"""
+            {"statusCode":403,"message":"Lesson is locked",
+             "errorCode":"ERR107","timestamp":"2026-05-26T08:00:00.000Z",
+             "path":"/api/v1/learning/lessons/lesson-locked"}
+            """#
+            let resp = HTTPURLResponse(url: req.url!, statusCode: 403, httpVersion: nil, headerFields: nil)!
+            return (resp, Data(body.utf8))
+        }
+        let learning = LearningService(http: makeHTTP(tokenStore: TokenStore(accessToken: "a1", refreshToken: "r1")))
+        do {
+            _ = try await learning.lessonDetail(id: "lesson-locked")
+            XCTFail("Expected throw")
+        } catch let error as ApeError {
+            guard case .api(let code, let errorCode, _, _) = error else {
+                XCTFail("Expected .api, got \(error)")
+                return
+            }
+            XCTAssertEqual(code, 403)
+            XCTAssertEqual(errorCode, "ERR107")
         }
     }
 }

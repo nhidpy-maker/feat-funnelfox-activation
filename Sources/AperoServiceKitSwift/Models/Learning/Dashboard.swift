@@ -18,10 +18,11 @@ public enum LearningStatus: String, Codable, Sendable {
 /// 1 điểm trên biểu đồ quality score (1 entry / 1 ngày).
 public struct DashboardQualityScorePoint: Codable, Sendable, Equatable {
     public let date: String
-    /// `null` nếu ngày đó user chưa hoàn thành lesson nào.
-    public let avgScore: Int?
+    /// Điểm trung bình ngày 0–100. `null` nếu ngày đó user chưa hoàn thành lesson nào.
+    /// Server có thể trả số thập phân (vd `78.5`) nên SDK dùng `Double`.
+    public let avgScore: Double?
 
-    public init(date: String, avgScore: Int?) {
+    public init(date: String, avgScore: Double?) {
         self.date = date
         self.avgScore = avgScore
     }
@@ -74,9 +75,11 @@ public struct DashboardLearningTime: Codable, Sendable, Equatable {
 }
 
 /// Block overall score trong dashboard (`null` khi chưa đủ data).
+///
+/// `lScore` và `dims` dùng `Double` vì server có thể trả số thập phân (vd `76.5`).
 public struct DashboardOverallScore: Codable, Sendable, Equatable {
-    public let lScore: Int
-    public let dims: [String: Int]
+    public let lScore: Double
+    public let dims: [String: Double]
     public let weakestDim: String?
     public let strongestDim: String?
     public let trend: [String: String]?
@@ -86,8 +89,8 @@ public struct DashboardOverallScore: Codable, Sendable, Equatable {
     public let totalLessons: Int?
 
     public init(
-        lScore: Int,
-        dims: [String: Int],
+        lScore: Double,
+        dims: [String: Double],
         weakestDim: String?,
         strongestDim: String?,
         trend: [String: String]?,

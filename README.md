@@ -1,14 +1,15 @@
 # AperoServiceKitSwift
 
-Thư viện iOS wrap **Qwen API inhouse** của Apero. Đóng gói SPM (source) hoặc XCFramework (binary closed-source).
+Thư viện iOS/macOS wrap **Apero Learning API**. Đóng gói SPM (source) hoặc XCFramework (binary closed-source).
 
 Tên module SPM: `AperoServiceKitSwift` — `import AperoServiceKitSwift`
 
-- **Platform:** iOS 17+, macOS 14+
+- **Platform:** iOS 16+, macOS 13+
 - **Swift:** 5.10+, hỗ trợ Swift 6 strict concurrency
 - **API style:** async/await · Combine Publisher · closure callback
-- **Streaming:** SSE (Server-Sent Events) cho `chat/completions`
-- **Upload:** foreground + background URLSession, retry tự động, progress callback
+- **Streaming:** SSE (Server-Sent Events) cho session learning với 7 event types
+- **Upload:** foreground + background URLSession + presigned-URL flow (raw PUT)
+- **Auth:** access + refresh token, tự refresh khi `ERR108`
 
 ---
 
@@ -16,71 +17,55 @@ Tên module SPM: `AperoServiceKitSwift` — `import AperoServiceKitSwift`
 1. [Kiến trúc](#1-kiến-trúc)
 2. [Cài đặt](#2-cài-đặt)
 3. [Khởi tạo](#3-khởi-tạo)
-4. [Chat — streaming](#4-chat--streaming)
-5. [Chat — non-streaming](#5-chat--non-streaming)
-6. [HTTP generic (GET/POST/PUT/PATCH/DELETE)](#6-http-generic)
-7. [Upload ảnh & file (foreground)](#7-upload-ảnh--file-foreground)
-8. [Background upload (sống sót khi app suspended)](#8-background-upload)
-9. [Retry policy](#9-retry-policy)
-10. [Progress callback](#10-progress-callback)
-11. [Mở rộng & test](#11-mở-rộng--test)
+4. [Auth (login / refresh / me / logout)](#4-auth)
+5. [Learning flow — non-stream](#5-learning-non-stream)
+6. [Learning flow — stream session (SSE)](#6-learning-stream-session)
+7. [Upload qua presigned URL](#7-upload-qua-presigned-url)
+8. [Error model + retry](#8-error-model--retry)
+9. [Test với `URLProtocol` mock](#9-test)
+10. [Mở rộng](#10-mở-rộng)
 
 ---
 
 ## 1. Kiến trúc
 
 ```
-AperoServiceKitSwift/
-├── Core/                       ← Public API
-│   ├── QwenClient.swift        Entry point
-│   ├── QwenConfig.swift        apiKey, appName, headers, timestamp, backgroundIdentifier
-│   └── QwenError.swift         Error enum
-├── Models/                     ← Public DTOs
-│   ├── ChatMessage.swift
-│   ├── ChatCompletion.swift
-│   └── Models.swift
-├── Networking/                 ← Internal
-│   ├── Endpoint.swift
-│   ├── HTTPClient.swift
-│   ├── TimestampManager.swift
-│   ├── MultipartFormData.swift   ← multipart builder
-│   ├── ForegroundUploader.swift  ← delegate-based session, có progress
-│   ├── BackgroundUploader.swift  ← URLSessionConfiguration.background
-│   └── RetryPolicy.swift         (public) exponential backoff
-└── Streaming/
-    └── SSEParser.swift
+Sources/AperoServiceKitSwift/
+├── Core/         Public API: ApeClient, ApeConfig, ApeError, TokenStore,
+│                              AuthService, LearningService, UploadService
+├── Models/       Public DTOs: Auth/, Learning/, Upload/
+├── Networking/   Internal: HTTPClient, Endpoint, ApeEnvelope,
+│                            *Uploader, MultipartFormData, RetryPolicy, TimestampManager
+└── Streaming/    Internal: LearningSSEParser; Public: LearningStreamEvent
 ```
 
-User chỉ thấy `QwenClient`, `QwenConfig`, `QwenError`, models, `RetryPolicy`, `MultipartPart`. Mọi networking ẩn.
+Single source of truth:
+
+```
+ApeClient
+  ├── auth     ──┐
+  ├── learning ──┼─► HTTPClient ─► Endpoint.makeRequest ─► ApeConfig.buildHeaders
+  └── upload   ──┘                       │                        │
+                                         ▼                        ▼
+                                   URLSession        TokenStore (snapshot accessToken)
+                                                     + TimestampManager
+                                                     + signatureProvider closure
+```
+
+Toàn bộ request đi qua `HTTPClient` → `Endpoint.makeRequest` → `ApeConfig.buildHeaders`.
+Không có path nào tự build `URLRequest` ngoài `HTTPClient.putAbsolute` (dành riêng presigned PUT).
 
 ---
 
 ## 2. Cài đặt
 
-### Swift Package Manager
+Thêm vào `Package.swift`:
 
 ```swift
-dependencies: [
-    .package(url: "https://github.com/anhnh-iOS/AperoServiceKitSwift.git", from: "1.2.0")
-]
-
-.target(
-    name: "YourApp",
-    dependencies: [
-        .product(name: "AperoServiceKitSwift", package: "AperoServiceKitSwift")
-    ]
-)
+.package(url: "https://github.com/Apero/AperoServiceKitSwift", from: "1.0.0")
 ```
 
-Hoặc trong Xcode: **File → Add Package Dependencies → paste repo URL → version `1.2.0`** (Up to Next Major).
-
-### XCFramework (binary, closed-source)
-
-```bash
-./Scripts/build-xcframework.sh
-```
-
-Output: `build/AperoServiceKitSwift.xcframework`. Reference qua `binaryTarget` trong `Package.swift`.
+Hoặc dùng XCFramework: chạy `./Scripts/build-xcframework.sh` → `build/AperoServiceKitSwift.xcframework`.
 
 ---
 
@@ -89,420 +74,240 @@ Output: `build/AperoServiceKitSwift.xcframework`. Reference qua `binaryTarget` t
 ```swift
 import AperoServiceKitSwift
 
-let config = QwenConfig(
-    apiKey: "sk-inhouse-xxxxx",
-    appName: "MyAwesomeApp",
-    baseURL: URL(string: "https://qwen.apero.vn/v1")!,
-    customHeaders: [
-        "X-Tenant-Id": "tenant-123"
-    ],
-    headerMode: .merge,                                // .merge | .customOnly
-    timestampConfig: nil,                              // optional — server timestamp sync
-    timeoutInterval: 60,
-    streamTimeoutInterval: 300,
-    backgroundSessionIdentifier: "vn.apero.MyApp.qwenkit.bg"  // BẮT BUỘC nếu dùng background upload
+let config = ApeConfig(
+    appName: "MyApp",
+    baseURL: URL(string: "https://api-chatbot-ai-iip505.dev.aperogroup.ai/")!,
+    bundleId: "vn.apero.MyApp",
+    // Optional: timestamp sync với server
+    timestampConfig: TimestampConfig(path: "api/timestamp"),
+    // Optional: closure refresh — gọi khi backend trả ERR108
+    tokenRefresher: { refreshToken in
+        // App tự gọi POST /auth/refresh (hoặc AuthService) và trả token mới.
+        let url = URL(string: "...")!
+        // ... fetch ...
+        return (accessToken: "newAccess", refreshToken: "newRefresh")
+    },
+    // Optional: signature x-api-signature (scheme do app cung cấp)
+    signatureProvider: { method, path, body, timestamp in
+        // App implement HMAC-SHA256 hoặc scheme khác.
+        return "your-signature"
+    }
 )
-
-let client = QwenClient(config: config)
+let client = ApeClient(config: config)
 ```
 
-### Server timestamp sync (optional)
-
-Nếu server yêu cầu mỗi request có header timestamp (đồng bộ với server clock):
+**Persist token:** SDK chỉ giữ token in-memory trong `TokenStore` actor. App tự lưu Keychain/UserDefaults và inject lại khi khởi động:
 
 ```swift
-let tsConfig = TimestampConfig(
-    path: "api/timestamp",                  // GET endpoint trả {"data": {"timestamp": 1234567890}}
-    headerName: "x-api-timestamp"           // header SDK sẽ inject
-)
-let config = QwenConfig(
-    apiKey: "...",
-    appName: "...",
-    baseURL: ...,
-    timestampConfig: tsConfig
-)
+let (access, refresh) = await keychain.loadTokens()
+await config.tokenStore.update(access: access, refresh: refresh)
 ```
-
-SDK sẽ fetch timestamp background khi init, cache, và inject vào mọi request.
 
 ---
 
-## 4. Chat — streaming
-
-### async/await (khuyến nghị)
+## 4. Auth
 
 ```swift
-let request = ChatCompletionRequest(
-    model: "qwen-max",
-    messages: [
-        .system("You are a helpful assistant."),
-        .user("Giải thích quantum computing trong 3 câu.")
-    ],
-    temperature: 0.7,
-    stream: true
-)
+// Login (no auth required) — tự update tokenStore
+let login = try await client.auth.login(deviceId: deviceId)
+await keychain.save(access: login.accessToken, refresh: login.refreshToken)
 
-for try await chunk in client.streamChat(request) {
-    if let delta = chunk.choices.first?.delta.content {
-        print(delta, terminator: "")
-    }
-}
+// Refresh (manual). Tự update tokenStore.
+// Hàm này dùng refreshToken trong Authorization header.
+let refreshed = try await client.auth.refresh()
+
+// Current user
+let me = try await client.auth.me()
+
+// Logout
+try await client.auth.logout()
+await config.tokenStore.clear()
 ```
 
-Cancel: `task.cancel()` trên `Task` đang chạy → throws `QwenError.cancelled`.
+`ApeError.unauthorized(errorCode:)` → caller phải clear token và redirect login.
 
-### Combine
+---
+
+## 5. Learning — non-stream
 
 ```swift
-client.streamChatPublisher(request)
-    .compactMap { $0.choices.first?.delta.content }
+// Onboarding (sau lần login đầu)
+try await client.learning.onboarding(.init(
+    currentCEFR: .A1,
+    userName: "Minh",
+    targetCEFR: .B1,
+    lessonsPerWeek: 10
+))
+
+// List + chọn lesson
+let lessons = try await client.learning.listLessons()
+let detail  = try await client.learning.lessonDetail(id: lessons[0].id)
+
+// Tạo conversation gắn với lesson
+let convId = try await client.learning.createConversation(lessonId: detail.id)
+
+// Sau khi học xong (xem §6), chấm quiz từng câu
+for quizId in selectedQuizIds {
+    let result = try await client.learning.quizEval(
+        conversationId: convId,
+        request: .init(quizId: quizId, userAnswer: .index(1))
+    )
+}
+
+// Finalize lesson score
+let score = try await client.learning.scoreLesson(conversationId: convId)
+
+// Mỗi 3 lessons → refresh overall profile
+let profile = try await client.learning.scoreOverall()
+
+// Timeout (khi client-side timer hết)
+let timeout = try await client.learning.sessionTimeout(conversationId: convId, type: .lesson)
+
+// Progress
+let progress = try await client.learning.progress()
+let rolling = try await client.learning.rollingScore(
+    startDate: Date.now.addingTimeInterval(-30*86400),
+    endDate: Date.now
+)
+let history = try await client.learning.lessonScoreHistory(lessonId: detail.id)
+```
+
+---
+
+## 6. Learning — stream session (SSE)
+
+```swift
+// Async/await — 3 biến thể đều build trên cùng AsyncThrowingStream gốc
+
+// Mở turn đầu (greeting) — body rỗng
+for try await event in client.learning.streamSession(conversationId: convId) {
+    switch event {
+    case .streamChunk(let content):
+        textBuffer.append(content)
+    case .lessonTurn(let payload):
+        showCorrection(payload.correction)
+        if payload.flags.isFinished {
+            prepareQuiz(payload.selectedQuizIds)
+        }
+    case .ttsReady(let key):
+        play(url: cdnBase.appendingPathComponent(key))
+    case .ttsError, .ttsTimeout:
+        // non-fatal — show text only
+        break
+    case .streamEnd(_, _, let isFinished, let quizIds):
+        if isFinished { showQuizScreen(quizIds) }
+    case .error(let message):
+        showError(message)
+    }
+}
+
+// Closure variant — cho UIKit
+let streamTask = client.learning.streamSession(
+    conversationId: convId,
+    turn: SessionTurnRequest(message: "I worked at ABC Corp"),
+    onEvent: { event in ... },
+    onComplete: { result in ... }
+)
+// streamTask.cancel() khi user back/destroy
+
+// Combine variant
+#if canImport(Combine)
+let cancellable = client.learning
+    .streamSessionPublisher(conversationId: convId)
     .receive(on: DispatchQueue.main)
-    .sink(
-        receiveCompletion: { _ in },
-        receiveValue: { text in self.outputView.append(text) }
-    )
-    .store(in: &bag)
+    .sink(receiveCompletion: { ... }, receiveValue: { event in ... })
+#endif
 ```
 
-### Closure (UIKit-friendly)
-
-```swift
-let streamTask = client.streamChat(
-    request,
-    onChunk: { chunk in
-        if let text = chunk.choices.first?.delta.content {
-            DispatchQueue.main.async { self.label.text? += text }
-        }
-    },
-    onComplete: { result in
-        if case .failure(let err) = result { print(err) }
-    }
-)
-streamTask.cancel()
-```
+7 event types: `streamChunk`, `lessonTurn`, `ttsReady`, `ttsError`, `ttsTimeout`, `streamEnd`, `error`. Event type không nhận biết bị **skip** (forward-compat khi server thêm event mới).
 
 ---
 
-## 5. Chat — non-streaming
+## 7. Upload qua presigned URL
 
 ```swift
-// Decode thành model
-let response = try await client.chat(request)
-print(response.choices.first?.message.content ?? "")
-
-// Hoặc raw JSON
-let data = try await client.chatRaw(request)
+// Upload audio mp3
+let key = try await client.upload.uploadAudio(
+    data: audioData,
+    fileName: "recording.mp3",
+    contentType: "audio/mpeg",
+    onProgress: { fraction in print("upload \(fraction*100)%") }
+)
+// Dùng key làm audioUrl cho session turn:
+let turn = SessionTurnRequest(message: "Hello", audioUrl: key)
 ```
+
+Flow internal:
+1. `GET /upload/presigned-url?fileName=...&contentType=...&size=...` → `{url, key}`.
+2. `PUT <url>` raw binary (SDK **không** inject Authorization/App-name — presigned URL đã ký).
+3. Trả `key`.
+
+> **Lưu ý**: presigned URL hết hạn sau `expiresIn` giây (thường ~1h). Upload chậm hơn → S3 trả 403, caller tự xin URL mới.
 
 ---
 
-## 6. HTTP generic
+## 8. Error model + retry
 
-Mỗi HTTP method đều có 2-3 biến thể: **decode `T`** + **raw `Data`** + (nếu có body) **`Data` body**.
+`ApeError` cases caller có thể catch:
 
-### GET
+| Case | Khi nào | Action |
+|---|---|---|
+| `.invalidURL` | URL build từ config sai | Bug — log + fix config |
+| `.encodingFailed` | JSONEncoder fail | Log payload |
+| `.decodingFailed` | Response không khớp schema | Backend breaking change? |
+| `.transport` | Timeout, mất mạng | Hiển thị retry (upload đã tự retry) |
+| `.server(statusCode:, body:)` | Non-2xx không có error envelope | HTML / fallback page |
+| `.api(statusCode:, errorCode:, message:, correlationId:)` | Non-2xx có `errorCode` chuẩn | Match `errorCode` — show error field |
+| `.unauthorized(errorCode:)` | `ERR15` / `ERR109` | **Clear token + redirect login** |
+| `.malformedStream` | SSE bị hỏng | Show error, đóng stream |
+| `.cancelled` | Caller hủy task | Im lặng (user action) |
+| `.backgroundSessionNotConfigured` | Gọi `backgroundUpload*` thiếu config | Set `backgroundSessionIdentifier` |
+| `.unknown` | Trường hợp ngoài luồng | Log + investigate |
 
-```swift
-// Decode
-struct UserDTO: Decodable { let id: String; let name: String }
-let user: UserDTO = try await client.get(path: "users/me", as: UserDTO.self)
+Auto retry-on-401: SDK detect `ERR108` (access expired) → gọi `tokenRefresher` → retry **đúng 1 lần**. Nếu refresher fail → throw lỗi gốc cho caller. `ERR15`/`ERR109` không retry, throw `.unauthorized` ngay.
 
-// Raw
-let data = try await client.getRaw(path: "users/me")
-
-// List models (helper sẵn)
-let models: [ModelInfo] = try await client.listModels()
-```
-
-### POST
-
-```swift
-struct CreateBody: Encodable { let title: String }
-
-// Encodable body → decode T
-let created: UserDTO = try await client.post(
-    path: "users",
-    body: CreateBody(title: "John"),
-    as: UserDTO.self
-)
-
-// Encodable body → raw Data
-let data = try await client.postRaw(path: "users", body: CreateBody(title: "John"))
-
-// Raw Data body → decode T
-let created: UserDTO = try await client.postRawData(
-    path: "users",
-    body: jsonData,
-    as: UserDTO.self
-)
-
-// Raw Data body → raw Data
-let data = try await client.postRawData(path: "users", body: jsonData)
-```
-
-### PUT / PATCH
-
-API y hệt POST: `put(...)`, `putRaw(...)`, `putRawData(...)` và tương tự cho `patch`.
-
-```swift
-let updated: UserDTO = try await client.put(
-    path: "users/123",
-    body: CreateBody(title: "Renamed"),
-    as: UserDTO.self
-)
-
-let patched: UserDTO = try await client.patch(
-    path: "users/123",
-    body: ["title": "Patched"],
-    as: UserDTO.self
-)
-```
-
-### DELETE
-
-```swift
-struct DeleteResult: Decodable { let deleted: Bool }
-
-// Không body
-let res: DeleteResult = try await client.delete(path: "users/123", as: DeleteResult.self)
-
-// Với body Codable
-let res: DeleteResult = try await client.delete(
-    path: "users/bulk",
-    body: ["ids": [1, 2, 3]],
-    as: DeleteResult.self
-)
-
-// Raw
-let data = try await client.deleteRaw(path: "users/123")
-```
+`RetryPolicy` cho upload (transport + 5xx) giữ nguyên — `none` / `default (3 retries, exponential)` / `aggressive (5 retries)`.
 
 ---
 
-## 7. Upload ảnh & file (foreground)
+## 9. Test
 
-Upload tự động kèm **retry** + **progress callback**.
-
-### Upload ảnh
+Mock URLSession qua `URLProtocol` — tham khảo `Tests/AperoServiceKitSwiftTests/MockURLProtocol.swift`:
 
 ```swift
-struct UploadResp: Decodable { let url: String }
-
-let resp: UploadResp = try await client.uploadImage(
-    path: "files/upload",
-    imageData: image.jpegData(compressionQuality: 0.8)!,
-    filename: "photo.jpg",
-    extraFields: ["folder": "chat-images"],
-    policy: .default,                                      // retry policy (xem mục 9)
-    onProgress: { fraction in                              // [0.0, 1.0]
-        Task { @MainActor in
-            progressView.progress = Float(fraction)
-        }
-    },
-    as: UploadResp.self
+let config = ApeConfig(
+    appName: "Test",
+    baseURL: URL(string: "https://example.com/v1")!,
+    sessionConfiguration: makeMockSessionConfig()  // gắn MockURLProtocol
 )
-```
-
-Raw variant: `uploadImageRaw(...)` — trả `Data`.
-
-### Upload file từ disk
-
-```swift
-let fileURL = URL(fileURLWithPath: "/tmp/report.pdf")
-
-let resp: UploadResp = try await client.uploadFile(
-    path: "files/upload",
-    fileURL: fileURL,
-    onProgress: { print("\(Int($0 * 100))%") },
-    as: UploadResp.self
-)
-```
-
-Raw variant: `uploadFileRaw(...)`.
-
-### Generic multipart (nhiều field)
-
-```swift
-let parts: [MultipartPart] = [
-    .text(name: "model", value: "qwen-vl"),
-    .text(name: "prompt", value: "Mô tả ảnh này"),
-    .file(name: "image", filename: "a.png", mimeType: "image/png", data: imageData),
-    .file(name: "ref",   filename: "ref.pdf", mimeType: "application/pdf", data: pdfData)
-]
-
-let resp: UploadResp = try await client.uploadMultipart(
-    path: "vision/analyze",
-    parts: parts,
-    method: .post,                  // .post (default) | .put
-    as: UploadResp.self
-)
-```
-
-`MultipartPart.image(name:filename:data:mimeType:)` là helper convenience.
-
-> **MIME type:** nếu không truyền, SDK đoán từ extension (jpg/png/heic/pdf/mp4/zip/...).
-
----
-
-## 8. Background upload
-
-Sống sót khi user khóa máy, chuyển app, hoặc app bị suspended bởi iOS.
-
-### Setup
-
-**Bước 1:** Truyền `backgroundSessionIdentifier` khi tạo `QwenConfig` (xem mục [3](#3-khởi-tạo)).
-
-**Bước 2:** Wire AppDelegate (BẮT BUỘC):
-
-```swift
-// AppDelegate.swift
-func application(_ application: UIApplication,
-                 handleEventsForBackgroundURLSession identifier: String,
-                 completionHandler: @escaping () -> Void) {
-    qwenClient.handleBackgroundEvents(
-        identifier: identifier,
-        completionHandler: completionHandler
-    )
+MockURLProtocol.responder = { req in
+    let resp = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+    return (resp, Data(jsonString.utf8))
 }
+let client = ApeClient(config: config)
 ```
 
-> Nếu dùng SwiftUI `@main App`, đăng ký `UIApplicationDelegateAdaptor` cho 1 `AppDelegate` chứa method trên.
-
-### Sử dụng
-
-API giống foreground, chỉ thêm prefix `background`:
-
-```swift
-let resp: UploadResp = try await client.backgroundUploadImage(
-    path: "files/upload",
-    imageData: imageData,
-    filename: "photo.jpg",
-    policy: .default,
-    onProgress: { fraction in /* update UI */ },
-    as: UploadResp.self
-)
-
-// File từ disk
-let resp: UploadResp = try await client.backgroundUploadFile(
-    path: "files/upload",
-    fileURL: fileURL,
-    as: UploadResp.self
-)
-
-// Multipart generic
-let resp: UploadResp = try await client.backgroundUploadMultipart(
-    path: "vision/analyze",
-    parts: parts,
-    as: UploadResp.self
-)
-```
-
-Tất cả đều có raw variant: `backgroundUploadImageRaw`, `backgroundUploadFileRaw`, `backgroundUploadMultipartRaw`.
-
-### Nếu chưa cấu hình background identifier
-
-```swift
-// Throws QwenError.backgroundSessionNotConfigured
-```
-
-### Giới hạn cần biết
-
-| Hành vi | Trạng thái |
-|---|---|
-| App suspended → upload tiếp tục | ✅ |
-| iOS relaunch app deliver event | ✅ (qua `handleEventsForBackgroundURLSession`) |
-| User force-quit app | ⚠️ Upload tiếp tục server-side nhưng continuation cũ mất — caller cần check trạng thái thủ công |
-| Progress callback | ✅ Gọi qua delegate `didSendBodyData` |
-| Test với mock URLProtocol | ❌ Background session không hỗ trợ URLProtocol injection |
+Background upload **không** mock được qua `URLProtocol` — phải test trên device thật.
 
 ---
 
-## 9. Retry policy
+## 10. Mở rộng
 
-Mọi upload (foreground + background) đều tự retry các lỗi tạm thời.
+Thêm endpoint mới — bắt buộc qua `HTTPClient` (đừng build `URLRequest` tự do):
 
-### Presets
+1. Define request/response Codable trong `Models/`.
+2. Trong service tương ứng (`AuthService` / `LearningService` / `UploadService`), build:
+   ```swift
+   let body = try JSONEncoder().encode(req)
+   let endpoint = Endpoint(path: "your/path", method: .post, body: body)
+   return try await http.sendUnwrapped(endpoint, decode: ResponseType.self)
+   ```
+3. Hoặc raw cho endpoint không follow envelope:
+   ```swift
+   return try await http.sendRaw(endpoint)   // raw Data
+   try await http.send(endpoint, decode: ResponseType.self)  // decode thẳng (no unwrap)
+   ```
 
-```swift
-RetryPolicy.none          // không retry — 1 lần thử duy nhất
-RetryPolicy.default       // 3 retry, 1s → 2s → 4s (mặc định nếu không truyền)
-RetryPolicy.aggressive    // 5 retry, 0.5s → 1s → 2s → 4s → 8s
-```
+Streaming endpoint mới → reuse `LearningSSEParser` pattern hoặc viết parser riêng dùng `http.bytes(for:)`.
 
-### Custom
-
-```swift
-let custom = RetryPolicy(
-    maxRetries: 4,
-    baseDelay: 2.0,        // lần retry n: baseDelay * 2^(n-1)
-    maxDelay: 60.0,        // cap delay
-    jitter: 1.0            // ±1s ngẫu nhiên (tránh thundering herd)
-)
-```
-
-### Quy tắc
-
-| Loại lỗi | Retry? |
-|---|---|
-| `.transport` (timeout, mất mạng) | ✅ |
-| `.server(5xx, _)` | ✅ |
-| `.server(4xx, _)` | ❌ (lỗi logic caller) |
-| `.cancelled` | ❌ |
-| `.decodingFailed` / `.encodingFailed` / `.malformedStream` / `.invalidURL` | ❌ |
-
-### Tắt retry
-
-```swift
-let resp = try await client.uploadImage(
-    path: "...", imageData: data, filename: "a.jpg",
-    policy: .none,
-    as: UploadResp.self
-)
-```
-
----
-
-## 10. Progress callback
-
-```swift
-onProgress: (@Sendable (Double) -> Void)?
-```
-
-- `Double` trong khoảng `[0.0, 1.0]`
-- Gọi từ **background queue** — phải bridge sang main thread khi update UI:
-
-```swift
-onProgress: { fraction in
-    Task { @MainActor in
-        self.progressBar.setProgress(Float(fraction), animated: true)
-        self.label.text = "\(Int(fraction * 100))%"
-    }
-}
-```
-
-- Khi **retry**, progress sẽ reset về thấp (URLSession bắt đầu lại từ đầu byte 0). UI nên hiển thị "Đang thử lại..."
-
----
-
-## 11. Mở rộng & test
-
-### Thêm endpoint mới
-
-Method generic `get/post/put/patch/delete` đã đủ cho hầu hết nhu cầu. Nếu cần wrapper riêng:
-
-1. Tạo Codable model trong `Models/`
-2. Thêm public method trong `QwenClient.swift` gọi `http.send(...)`
-
-### Test
-
-```bash
-swift test
-```
-
-Mock URLSession bằng `URLProtocol` để test foreground request. Background session **không** mock được — phải test trên thiết bị thật.
-
----
-
-## 12. License
-
-Internal — Apero. Closed-source khi phát hành dạng XCFramework.
+Xem `docs/MODULE_FLOW.md` cho chi tiết luồng internal, `docs/APERO_USAGE.md` cho ví dụ end-to-end.

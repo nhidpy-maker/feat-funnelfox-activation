@@ -4,68 +4,70 @@ import XCTest
 final class AperoServiceKitSwiftTests: XCTestCase {
 
     func testConfigBuildsDefaultHeaders() {
-        let config = QwenConfig(
-            apiKey: "sk-test",
+        let config = ApeConfig(
             appName: "UnitTest",
             baseURL: URL(string: "https://example.com/v1")!,
             customHeaders: ["X-Tenant": "abc"]
         )
         let headers = config.buildHeaders()
-        XCTAssertEqual(headers["Authorization"], "Bearer sk-test")
-        XCTAssertEqual(headers["X-App-Name"], "UnitTest")
+        XCTAssertEqual(headers["App-name"], "UnitTest")
         XCTAssertEqual(headers["X-Tenant"], "abc")
         XCTAssertEqual(headers["Content-Type"], "application/json")
+        XCTAssertEqual(headers["Accept"], "application/json")
+    }
+
+    func testAppNameHeaderKeyCustom() {
+        let config = ApeConfig(
+            appName: "UnitTest",
+            baseURL: URL(string: "https://example.com/v1")!,
+            appNameHeaderKey: "X-App-Name"
+        )
+        let headers = config.buildHeaders()
+        XCTAssertEqual(headers["X-App-Name"], "UnitTest")
+        XCTAssertNil(headers["App-name"])
+    }
+
+    func testBundleIdHeaderInjection() {
+        let config = ApeConfig(
+            appName: "UnitTest",
+            baseURL: URL(string: "https://example.com/v1")!,
+            bundleId: "vn.apero.MyApp"
+        )
+        let headers = config.buildHeaders()
+        XCTAssertEqual(headers["x-api-bundleid"], "vn.apero.MyApp")
     }
 
     func testCustomHeaderOverridesDefault() {
-        let config = QwenConfig(
-            apiKey: "sk-test",
+        let config = ApeConfig(
             appName: "UnitTest",
             baseURL: URL(string: "https://example.com/v1")!,
-            customHeaders: ["Authorization": "Custom xyz"]
+            customHeaders: ["App-name": "Overridden"]
         )
         let headers = config.buildHeaders()
-        XCTAssertEqual(headers["Authorization"], "Custom xyz")
-    }
-
-    func testChatRequestEncoding() throws {
-        let request = ChatCompletionRequest(
-            model: "qwen-max",
-            messages: [.system("you are helpful"), .user("hi")],
-            temperature: 0.7,
-            stream: true
-        )
-        let data = try JSONEncoder().encode(request)
-        let json = try XCTUnwrap(
-            JSONSerialization.jsonObject(with: data) as? [String: Any]
-        )
-        XCTAssertEqual(json["model"] as? String, "qwen-max")
-        XCTAssertEqual(json["stream"] as? Bool, true)
-        XCTAssertEqual(json["temperature"] as? Double, 0.7)
+        XCTAssertEqual(headers["App-name"], "Overridden")
     }
 
     func testCustomOnlyHeaderModeDropsDefaults() {
-        let config = QwenConfig(
-            apiKey: "sk-test",
+        let config = ApeConfig(
             appName: "UnitTest",
             baseURL: URL(string: "https://example.com/v1")!,
+            bundleId: "vn.apero.MyApp",
             customHeaders: ["x-api-signature": "abc", "x-api-bundleid": "id.app"],
             headerMode: .customOnly
         )
         let headers = config.buildHeaders()
         // Default headers must NOT exist in customOnly mode
-        XCTAssertNil(headers["Authorization"])
-        XCTAssertNil(headers["X-App-Name"])
         XCTAssertNil(headers["Content-Type"])
-        // Custom headers preserved
-        XCTAssertEqual(headers["x-api-signature"], "abc")
+        XCTAssertNil(headers["Accept"])
+        XCTAssertNil(headers["App-name"])
+        // bundleId injection cũng phải bị bỏ qua trong customOnly
         XCTAssertEqual(headers["x-api-bundleid"], "id.app")
+        XCTAssertEqual(headers["x-api-signature"], "abc")
     }
 
     func testTimestampHeaderInjection() {
         let tsConfig = TimestampConfig(path: "api/timestamp")
-        let config = QwenConfig(
-            apiKey: "sk-test",
+        let config = ApeConfig(
             appName: "UnitTest",
             baseURL: URL(string: "https://example.com/v1")!,
             timestampConfig: tsConfig
@@ -75,8 +77,7 @@ final class AperoServiceKitSwiftTests: XCTestCase {
     }
 
     func testTimestampHeaderNotInjectedWhenConfigNil() {
-        let config = QwenConfig(
-            apiKey: "sk-test",
+        let config = ApeConfig(
             appName: "UnitTest",
             baseURL: URL(string: "https://example.com/v1")!
         )
@@ -85,7 +86,7 @@ final class AperoServiceKitSwiftTests: XCTestCase {
         XCTAssertNil(headers["x-api-timestamp"])
     }
 
-    func testCustomTimestampParserHandlesNoticaSchema() throws {
+    func testDefaultTimestampParserHandlesNoticaSchema() throws {
         let json = #"{"data":{"timestamp":1700000000000},"timestamp":"1700000000000","path":"/api/timestamp"}"#
         let ts = try TimestampConfig.defaultParser(Data(json.utf8))
         XCTAssertEqual(ts, 1700000000000)
@@ -93,8 +94,7 @@ final class AperoServiceKitSwiftTests: XCTestCase {
 
     func testCallerCanOverrideInjectedTimestamp() {
         let tsConfig = TimestampConfig(path: "api/timestamp")
-        let config = QwenConfig(
-            apiKey: "sk-test",
+        let config = ApeConfig(
             appName: "UnitTest",
             baseURL: URL(string: "https://example.com/v1")!,
             customHeaders: ["x-api-timestamp": "manual-override"],
@@ -105,14 +105,20 @@ final class AperoServiceKitSwiftTests: XCTestCase {
         XCTAssertEqual(headers["x-api-timestamp"], "manual-override")
     }
 
-    func testChunkDecoding() throws {
-        let json = """
-        {"id":"x","choices":[{"index":0,"delta":{"role":"assistant","content":"Hello"},"finish_reason":null}]}
-        """
-        let chunk = try JSONDecoder().decode(
-            ChatCompletionChunk.self,
-            from: Data(json.utf8)
+    func testExtraHeadersOverrideEverything() {
+        let tsConfig = TimestampConfig(path: "api/timestamp")
+        let config = ApeConfig(
+            appName: "UnitTest",
+            baseURL: URL(string: "https://example.com/v1")!,
+            bundleId: "id.app",
+            customHeaders: ["App-name": "FromCustom"],
+            timestampConfig: tsConfig
         )
-        XCTAssertEqual(chunk.choices.first?.delta.content, "Hello")
+        let headers = config.buildHeaders(
+            extra: ["App-name": "FromExtra", "x-api-bundleid": "extra.id"],
+            timestamp: 42
+        )
+        XCTAssertEqual(headers["App-name"], "FromExtra")
+        XCTAssertEqual(headers["x-api-bundleid"], "extra.id")
     }
 }

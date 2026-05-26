@@ -24,7 +24,7 @@ struct MultipartFormData {
     let boundary: String
     private(set) var body: Data
 
-    init(boundary: String = "QwenKit.Boundary.\(UUID().uuidString)") {
+    init(boundary: String = "ApeKit.Boundary.\(UUID().uuidString)") {
         self.boundary = boundary
         self.body = Data()
     }

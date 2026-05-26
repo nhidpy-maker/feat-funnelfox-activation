@@ -44,11 +44,11 @@ final class ForegroundUploader: NSObject, @unchecked Sendable {
     ) async throws -> Data {
         // Ghi body ra tmp file rồi uploadTask(fromFile:) để URLSession track byte chính xác.
         let tempURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent("qwenkit-fg-\(UUID().uuidString).tmp")
+            .appendingPathComponent("apekit-fg-\(UUID().uuidString).tmp")
         do {
             try body.write(to: tempURL, options: .atomic)
         } catch {
-            throw QwenError.encodingFailed(underlying: error)
+            throw ApeError.encodingFailed(underlying: error)
         }
 
         return try await withCheckedThrowingContinuation { continuation in
@@ -118,16 +118,16 @@ extension ForegroundUploader: URLSessionTaskDelegate {
         try? FileManager.default.removeItem(at: state.tempFileURL)
 
         if let urlError = error as? URLError, urlError.code == .cancelled {
-            state.continuation.resume(throwing: QwenError.cancelled)
+            state.continuation.resume(throwing: ApeError.cancelled)
             return
         }
         if let error {
-            state.continuation.resume(throwing: QwenError.transport(underlying: error))
+            state.continuation.resume(throwing: ApeError.transport(underlying: error))
             return
         }
         guard let response = state.response else {
             state.continuation.resume(
-                throwing: QwenError.unknown(message: "Foreground upload finished without response")
+                throwing: ApeError.unknown(message: "Foreground upload finished without response")
             )
             return
         }

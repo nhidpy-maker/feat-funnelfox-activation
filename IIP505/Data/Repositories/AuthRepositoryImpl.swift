@@ -46,7 +46,10 @@ nonisolated struct AuthRepositoryImpl: AuthRepository {
         let req = AperoServiceKitSwift.OnboardingRequest(
             currentCEFR: AperoServiceKitSwift.CEFRLevel(rawValue: ob?.currentCEFR ?? "") ?? .A0,
             l1Language:  ob?.l1Language ?? "",
-            targetLanguage: user.targetLanguageId ?? "en",
+            // todo: tạm thời fix cứng do v1 chỉ hỗ trợ tiếng anh
+            targetLanguage: "en",
+            userName: user.displayName ?? "Learner",
+            age: user.age ?? 25,
             targetCEFR:  targetCEFR.flatMap { AperoServiceKitSwift.CEFRLevel(rawValue: $0) },
             specificTarget: specificTarget,
             deadlineWeeks:  deadlineWeeks

@@ -15,6 +15,7 @@ public nonisolated struct User: Identifiable, Sendable, Hashable {
 
     // Nullable in all responses
     public let displayName: String?
+    public let age: Int?
     public let nativeLocale: String?
 
     // Login + GET /auth/me (absent in PATCH /auth/me)
@@ -40,6 +41,7 @@ public nonisolated struct User: Identifiable, Sendable, Hashable {
         isActive: Bool,
         createdAt: Date,
         displayName: String? = nil,
+        age: Int? = nil,
         nativeLocale: String? = nil,
         targetLanguageId: String? = nil,
         currentLevelId: String? = nil,
@@ -58,6 +60,7 @@ public nonisolated struct User: Identifiable, Sendable, Hashable {
         self.isActive = isActive
         self.createdAt = createdAt
         self.displayName = displayName
+        self.age = age
         self.nativeLocale = nativeLocale
         self.targetLanguageId = targetLanguageId
         self.currentLevelId = currentLevelId

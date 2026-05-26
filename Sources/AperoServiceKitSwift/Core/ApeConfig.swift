@@ -23,7 +23,43 @@ public typealias TokenRefresher = @Sendable (_ refreshToken: String) async throw
 
 /// Closure build chữ ký `x-api-signature`. App host tự cung cấp scheme.
 /// Tham số: HTTP method, path (relative so với `baseURL`), body (nếu có), timestamp (ms).
+///
+/// Đây là cơ chế "advanced" — phần lớn caller chỉ cần dùng `SigningConfig` để SDK
+/// tự build qua `SignatureBuilder.rsaPKCS1(...)`. `SignatureProvider` chỉ dùng khi
+/// caller có scheme đặc thù khác RSA-PKCS1 (vd HMAC, ECDSA, ...).
 public typealias SignatureProvider = @Sendable (_ method: String, _ path: String, _ body: Data?, _ timestamp: Int) -> String
+
+/// Closure sinh nonce ngẫu nhiên (15–30 ký tự alphanumeric).
+/// Mặc định: `SignatureBuilder.defaultNonce()` (24 ký tự).
+public typealias NonceProvider = @Sendable () -> String
+
+/// Cấu hình chữ ký RSA-PKCS1 cho header `x-api-signature` (spec §9).
+///
+/// Khi `SigningConfig` được set + `ApeConfig.apiKey` != nil, SDK tự build chữ ký
+/// cho mỗi request qua `SignatureBuilder.rsaPKCS1(...)`. Không cần caller cung cấp
+/// `signatureProvider` closure.
+///
+/// Precedence khi cả hai cùng set:
+/// 1. Caller set sẵn header `x-api-signature` qua `extra` → giữ nguyên.
+/// 2. `signingConfig` ưu tiên trước.
+/// 3. Fallback `signatureProvider` (closure cũ).
+public struct SigningConfig: Sendable {
+
+    /// RSA public key PEM. Có/không header `-----BEGIN PUBLIC KEY-----` đều OK.
+    public let publicKeyPEM: String
+
+    /// Closure sinh nonce. Nil → payload format không kèm nonce (`"{ts}@@@{apiKey}"`).
+    /// Có giá trị → payload `"{ts}@@@{apiKey}@@@{nonce}"`.
+    public let nonceProvider: NonceProvider?
+
+    public init(
+        publicKeyPEM: String,
+        nonceProvider: NonceProvider? = { SignatureBuilder.defaultNonce() }
+    ) {
+        self.publicKeyPEM = publicKeyPEM
+        self.nonceProvider = nonceProvider
+    }
+}
 
 /// Cấu hình endpoint timestamp.
 /// SDK sẽ tự fetch + cache timestamp khi `ApeClient` init nếu config này được set.
@@ -133,7 +169,12 @@ public struct ApeConfig: @unchecked Sendable {
     public let tokenRefresher: TokenRefresher?
 
     /// Closure build chữ ký `x-api-signature`. Nil → không inject signature.
+    /// Chỉ dùng khi caller có scheme custom; cách khuyến nghị là `signingConfig`.
     public let signatureProvider: SignatureProvider?
+
+    /// Cấu hình chữ ký RSA-PKCS1 built-in. Set để SDK tự build `x-api-signature`.
+    /// Yêu cầu `apiKey != nil`. Có precedence cao hơn `signatureProvider`.
+    public let signingConfig: SigningConfig?
 
     public init(
         appName: String? = nil,
@@ -150,7 +191,8 @@ public struct ApeConfig: @unchecked Sendable {
         backgroundSessionIdentifier: String? = nil,
         tokenStore: TokenStore = TokenStore(),
         tokenRefresher: TokenRefresher? = nil,
-        signatureProvider: SignatureProvider? = nil
+        signatureProvider: SignatureProvider? = nil,
+        signingConfig: SigningConfig? = nil
     ) {
         self.appName = appName
         self.appNameHeaderKey = appNameHeaderKey
@@ -167,6 +209,7 @@ public struct ApeConfig: @unchecked Sendable {
         self.tokenStore = tokenStore
         self.tokenRefresher = tokenRefresher
         self.signatureProvider = signatureProvider
+        self.signingConfig = signingConfig
     }
 }
 
@@ -233,11 +276,23 @@ extension ApeConfig {
             headers[tsConfig.headerName] = String(ts)
         }
 
-        // Signature (chỉ inject nếu caller chưa tự set)
-        if let provider = signatureProvider,
-           headers["x-api-signature"] == nil {
+        // Signature: ưu tiên signingConfig (RSA-PKCS1 built-in), fallback signatureProvider closure.
+        // Chỉ inject nếu caller chưa tự set.
+        if headers["x-api-signature"] == nil {
             let resolvedTs = timestamp ?? Int(Date().timeIntervalSince1970 * 1000)
-            headers["x-api-signature"] = provider(method, path, body, resolvedTs)
+            if let signingConfig, let apiKey {
+                let nonce = signingConfig.nonceProvider?()
+                if let sig = try? SignatureBuilder.rsaPKCS1(
+                    apiKey: apiKey,
+                    publicKeyPEM: signingConfig.publicKeyPEM,
+                    timestamp: resolvedTs,
+                    nonce: nonce
+                ) {
+                    headers["x-api-signature"] = sig
+                }
+            } else if let provider = signatureProvider {
+                headers["x-api-signature"] = provider(method, path, body, resolvedTs)
+            }
         }
 
         // per-request extra override mọi thứ

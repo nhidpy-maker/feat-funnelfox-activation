@@ -16,26 +16,30 @@ final class SummaryViewModel: BaseViewModel {
     private(set) var lessonTitle: String
     private(set) var lessonSubCategory: String
     private(set) var lessonCategory: String
-    private(set) var overallScore: Int
+    private(set) var overallScore: Double
 
     // MARK: – Skill bars
     private(set) var skills: [SkillProgress]
 
-    // MARK: – Counters (API v2 không còn per-item breakdown)
-    private(set) var wordCorrect: Int = 0
-    private(set) var wordTotal: Int = 0
-    private(set) var phraseCorrect: Int = 0
+    // MARK: – Counters
+    private(set) var vocabCompleted: Int = 0
+    private(set) var vocabTotal: Int = 0
+    private(set) var phraseCompleted: Int = 0
     private(set) var phraseTotal: Int = 0
     private(set) var missionCompleted: Int = 0
     private(set) var missionTotal: Int = 0
 
-    // MARK: – Per-item lists (để trống — SDK không trả per-item nữa)
+    // MARK: – Per-item lists (build từ vocab/phrase/missionScores)
     private(set) var correctedWords: [SummaryReviewItem]
     private(set) var correctedPhrases: [SummaryReviewItem]
     private(set) var missions: [MissionChecklistItem]
 
     // MARK: – Feedback
     private(set) var topMistakes: [TopMistakeItem]
+
+    // MARK: – Weak point (server analysis)
+    /// Hiển thị badge "cần luyện" — ưu tiên sub-dim, fallback dim.
+    private(set) var weakestBadge: String?
 
     // MARK: – Next lesson
     private(set) var nextLessonId: String? = nil
@@ -46,6 +50,7 @@ final class SummaryViewModel: BaseViewModel {
     // MARK: – Loading state
     private(set) var isLoadingScore: Bool = false
     private(set) var loadError: String?
+    private(set) var errorToast: String?
 
     private let conversationId: String
     private let speakingSessionUseCase: any SpeakingSessionUseCase
@@ -53,10 +58,10 @@ final class SummaryViewModel: BaseViewModel {
     init(
         conversationId: String,
         speakingSessionUseCase: any SpeakingSessionUseCase,
-        lessonTitle: String = "First Day at the Office",
-        lessonSubCategory: String = "HR Phone Screen",
-        lessonCategory: String = "Introduction",
-        overallScore: Int = 0,
+        lessonTitle: String = "",
+        lessonSubCategory: String = "",
+        lessonCategory: String = "",
+        overallScore: Double = 0,
         skills: [SkillProgress] = [],
         correctedWords: [SummaryReviewItem] = [],
         correctedPhrases: [SummaryReviewItem] = [],
@@ -76,17 +81,35 @@ final class SummaryViewModel: BaseViewModel {
         self.topMistakes = topMistakes
     }
 
-    // MARK: – Computed titles (dùng counters thay vì đếm từ danh sách)
+    // MARK: – Computed titles
     var wordsTitle: String {
-        "\(wordCorrect)/\(wordTotal) corrected words"
+        "\(vocabCompleted)/\(vocabTotal) corrected words"
     }
 
     var phrasesTitle: String {
-        "\(phraseCorrect)/\(phraseTotal) corrected phrases"
+        "\(phraseCompleted)/\(phraseTotal) corrected phrases"
     }
 
     var missionsTitle: String {
         "\(missionCompleted)/\(missionTotal) mission completed"
+    }
+
+    var topMistakesTitle: String {
+        "\(topMistakes.count) Top Mistakes"
+    }
+
+    var isEndOfPath: Bool { nextLessonId == nil }
+
+    var nextLessonLabel: String {
+        isEndOfPath ? "You've completed the path" : "Next lesson"
+    }
+
+    var nextLessonCtaTitle: String {
+        isEndOfPath ? "Back to Home" : "Start next lesson"
+    }
+
+    func dismissErrorToast() {
+        errorToast = nil
     }
 
     // MARK: – Load
@@ -100,12 +123,13 @@ final class SummaryViewModel: BaseViewModel {
                 conversationId: conversationId
             )
             AppLogger.network.info(
-                "scoreLesson ← overall=\(score.overallScore) d1=\(score.d1Pronunciation) d2=\(score.d2Fluency) d3=\(score.d3Grammar) d4=\(score.d4Vocabulary) d5=\(score.d5Task) d6=\(score.d6Register)"
+                "scoreLesson ← L=\(score.overallScore) V=\(score.vScore) P=\(score.pScore) M=\(score.mScore) d1=\(score.d1Pronunciation) d2=\(score.d2Fluency) d3=\(score.d3Grammar) d4=\(score.d4Vocabulary) d5=\(score.d5Task) d6=\(score.d6Register)"
             )
             apply(score)
         } catch {
             AppLogger.network.error("scoreLesson failed: \(String(reflecting: error))")
             loadError = error.localizedDescription
+            errorToast = "Scoring temporarily unavailable. Showing partial results."
         }
         isLoadingScore = false
     }
@@ -115,41 +139,57 @@ final class SummaryViewModel: BaseViewModel {
     private func apply(_ score: SessionScore) {
         // --- Overall + Skill bars ---
         overallScore = score.overallScore
-        skills = [
-            .init(name: "Pronounciation",  value: score.d1Pronunciation, color: Color(hex: "9272F2")),
-            .init(name: "Fluency",         value: score.d2Fluency,       color: Color(hex: "F46906")),
-            .init(name: "Grammar",         value: score.d3Grammar,       color: Color(hex: "18CFD6")),
-            .init(name: "Vocabulary",      value: score.d4Vocabulary,    color: Color(hex: "F66BA7")),
-            .init(name: "Task Completion", value: score.d5Task,          color: Color(hex: "42CE0F")),
-            .init(name: "Register",        value: score.d6Register,      color: Color(hex: "F66BF4")),
+
+        let dimValues = [
+            score.d1Pronunciation, score.d2Fluency, score.d3Grammar,
+            score.d4Vocabulary, score.d5Task, score.d6Register,
         ]
-
-        // --- Word / phrase / mission counters ---
-        wordCorrect      = score.wordCorrect      ?? 0
-        wordTotal        = score.wordTotal        ?? 0
-        phraseCorrect    = score.phraseCorrect    ?? 0
-        phraseTotal      = score.phraseTotal      ?? 0
-        missionCompleted = score.missionCompleted ?? 0
-        missionTotal     = score.missionTotal     ?? 0
-        // Per-item lists để trống — SDK không còn trả per-item breakdown
-        correctedWords   = []
-        correctedPhrases = []
-        missions         = []
-
-        // --- Top Mistakes: dùng score.mistakes (mới) + topTip + summary ---
-        var feedbackItems: [TopMistakeItem] = []
-        if let mistakes = score.mistakes, !mistakes.isEmpty {
-            feedbackItems += mistakes.map {
-                TopMistakeItem(mistakeText: $0.wrong, correctionText: $0.correct)
-            }
+        // Partial Summary fallback: BE không trả D scores → ẩn 6-Dim card.
+        if dimValues.allSatisfy({ $0 == 0 }) {
+            skills = []
+        } else {
+            skills = [
+                .init(name: "Pronunciation",   value: score.d1Pronunciation, color: Color(hex: "9272F2")),
+                .init(name: "Fluency",         value: score.d2Fluency,       color: Color(hex: "F46906")),
+                .init(name: "Grammar",         value: score.d3Grammar,       color: Color(hex: "18CFD6")),
+                .init(name: "Vocabulary",      value: score.d4Vocabulary,    color: Color(hex: "F66BA7")),
+                .init(name: "Task Completion", value: score.d5Task,          color: Color(hex: "42CE0F")),
+                .init(name: "Register",        value: score.d6Register,      color: Color(hex: "F66BF4")),
+            ]
         }
-        if let tip = score.topTip, !tip.isEmpty {
-            feedbackItems.append(TopMistakeItem(mistakeText: "💡 Top Tip", correctionText: tip))
-        }
-        feedbackItems += score.summary.map { TopMistakeItem(mistakeText: "", correctionText: $0) }
-        topMistakes = feedbackItems
 
-        // --- Lesson info (tiêu đề, ngữ cảnh, chủ đề từ API) ---
+        // --- Counters ---
+        vocabCompleted   = score.vocabCompleted
+        vocabTotal       = score.vocabTotal
+        phraseCompleted  = score.phraseCompleted
+        phraseTotal      = score.phraseTotal
+        missionCompleted = score.missionCompleted
+        missionTotal     = score.missionTotal
+
+        // --- Per-item lists từ vocab/phrase/missionScores (0…1) ---
+        // Sort theo key cho ổn định (JSON object order không guarantee).
+        correctedWords = score.vocabScores
+            .sorted { $0.key < $1.key }
+            .map { SummaryReviewItem(isCorrect: $0.value >= 0.5, title: $0.key) }
+
+        correctedPhrases = score.phraseScores
+            .sorted { $0.key < $1.key }
+            .map { SummaryReviewItem(isCorrect: $0.value >= 0.5, title: $0.key) }
+
+        missions = score.missionScores
+            .sorted { $0.key < $1.key }
+            .map { MissionChecklistItem(isCompleted: $0.value >= 0.5, title: $0.key) }
+
+        // --- Top Mistakes (chỉ wrong/correct) ---
+        topMistakes = score.topMistakes.map {
+            let correction = $0.correct.isEmpty ? "Correction unavailable" : $0.correct
+            return TopMistakeItem(mistakeText: $0.wrong, correctionText: correction)
+        }
+
+        // --- Weak point ---
+        weakestBadge = score.weakestSubDim ?? score.weakestDim
+
+        // --- Lesson info ---
         if let info = score.lessonInfo {
             if let t = info.scenarioTitle, !t.isEmpty { lessonTitle       = t }
             if let c = info.contextName,   !c.isEmpty { lessonSubCategory = c }
@@ -168,7 +208,7 @@ final class SummaryViewModel: BaseViewModel {
 
 extension SkillProgress {
     nonisolated static let mockSkills: [SkillProgress] = [
-        .init(name: "Pronounciation", value: 20,  color: Color(hex: "9272F2")),
+        .init(name: "Pronunciation", value: 20,  color: Color(hex: "9272F2")),
         .init(name: "Fluency",        value: 50,  color: Color(hex: "F46906")),
         .init(name: "Grammar",        value: 100, color: Color(hex: "18CFD6")),
         .init(name: "Vocabulary",     value: 70,  color: Color(hex: "F66BA7")),

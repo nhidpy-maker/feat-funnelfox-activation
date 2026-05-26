@@ -58,9 +58,17 @@ struct HomeCoordinatorView: View {
         case .toSummary(let conversationId):
             let viewModel = Container.shared.summaryViewModel(conversationId)
             return AnyView(
-                SummaryView(viewModel: viewModel, onClose: {
-                    router.popToRoot()
-                })
+                SummaryView(
+                    viewModel: viewModel,
+                    onClose: { router.popToRoot() },
+                    onTapNextLessonCard: { id in
+                        router.push(.toScenarioDetail(id: id))
+                    },
+                    onStartNextLesson: { id in
+                        router.push(.toSpeaking(id: id))
+                    },
+                    onBackToHome: { router.popToRoot() }
+                )
                 .toolbar(.hidden, for: .navigationBar)
             )
         }

@@ -20,6 +20,7 @@ struct TopMistakeItem: Identifiable, Hashable {
 }
 
 struct TopMistakesCard: View {
+    var iconName: String? = nil
     let title: String
     let items: [TopMistakeItem]
     var isInitiallyExpanded: Bool = true
@@ -30,7 +31,7 @@ struct TopMistakesCard: View {
 
     var body: some View {
         SummaryGlassCard(
-            iconName: nil,
+            iconName: iconName,
             title: title,
             isInitiallyExpanded: isInitiallyExpanded
         ) {

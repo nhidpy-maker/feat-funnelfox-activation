@@ -786,27 +786,77 @@ public struct LessonScoreNextLesson : Swift.Codable, Swift.Sendable, Swift.Equat
   public func encode(to encoder: any Swift.Encoder) throws
   public init(from decoder: any Swift.Decoder) throws
 }
-public struct LessonScore : Swift.Codable, Swift.Sendable, Swift.Equatable {
-  public let overallScore: Swift.Int
-  public let d1Pronunciation: Swift.Int
-  public let d2Fluency: Swift.Int
-  public let d3Grammar: Swift.Int
-  public let d4Vocabulary: Swift.Int
-  public let d5Task: Swift.Int
-  public let d6Register: Swift.Int
-  public let wordCorrect: Swift.Int?
-  public let wordTotal: Swift.Int?
-  public let phraseCorrect: Swift.Int?
-  public let phraseTotal: Swift.Int?
-  public let missionCompleted: Swift.Int?
-  public let missionTotal: Swift.Int?
+public struct LessonScoreScores : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let vScore: Swift.Double
+  public let pScore: Swift.Double
+  public let mScore: Swift.Double
+  public let lScore: Swift.Double
+  public init(vScore: Swift.Double, pScore: Swift.Double, mScore: Swift.Double, lScore: Swift.Double)
+  public static func == (a: AperoServiceKitSwift.LessonScoreScores, b: AperoServiceKitSwift.LessonScoreScores) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct LessonScoreCount : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let vocabCompleted: Swift.Int
+  public let vocabTotal: Swift.Int
+  public let phraseCompleted: Swift.Int
+  public let phraseTotal: Swift.Int
+  public let missionCompleted: Swift.Int
+  public let missionTotal: Swift.Int
+  public let topMistakesTotal: Swift.Int
+  public init(vocabCompleted: Swift.Int, vocabTotal: Swift.Int, phraseCompleted: Swift.Int, phraseTotal: Swift.Int, missionCompleted: Swift.Int, missionTotal: Swift.Int, topMistakesTotal: Swift.Int)
+  public static func == (a: AperoServiceKitSwift.LessonScoreCount, b: AperoServiceKitSwift.LessonScoreCount) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct LessonScoreDim : Swift.Sendable, Swift.Equatable {
+  public let score: Swift.Double
+  public let subScores: [Swift.String : Swift.Double]
+  public init(score: Swift.Double, subScores: [Swift.String : Swift.Double] = [:])
+  public static func == (a: AperoServiceKitSwift.LessonScoreDim, b: AperoServiceKitSwift.LessonScoreDim) -> Swift.Bool
+}
+extension AperoServiceKitSwift.LessonScoreDim : Swift.Codable {
+  public init(from decoder: any Swift.Decoder) throws
+  public func encode(to encoder: any Swift.Encoder) throws
+}
+public struct LessonScoreDims : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let d1: AperoServiceKitSwift.LessonScoreDim
+  public let d2: AperoServiceKitSwift.LessonScoreDim
+  public let d3: AperoServiceKitSwift.LessonScoreDim
+  public let d4: AperoServiceKitSwift.LessonScoreDim
+  public let d5: AperoServiceKitSwift.LessonScoreDim
+  public let d6: AperoServiceKitSwift.LessonScoreDim
+  public init(d1: AperoServiceKitSwift.LessonScoreDim, d2: AperoServiceKitSwift.LessonScoreDim, d3: AperoServiceKitSwift.LessonScoreDim, d4: AperoServiceKitSwift.LessonScoreDim, d5: AperoServiceKitSwift.LessonScoreDim, d6: AperoServiceKitSwift.LessonScoreDim)
+  public static func == (a: AperoServiceKitSwift.LessonScoreDims, b: AperoServiceKitSwift.LessonScoreDims) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct LessonScoreDetail : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let lessonId: Swift.String
+  public let scores: AperoServiceKitSwift.LessonScoreScores
+  public let count: AperoServiceKitSwift.LessonScoreCount
+  public let dims: AperoServiceKitSwift.LessonScoreDims
+  public let vocabScores: [Swift.String : Swift.Double]
+  public let phraseScores: [Swift.String : Swift.Double]
+  public let missionScores: [Swift.String : Swift.Double]
+  public let weakestDim: Swift.String?
+  public let weakestSubDim: Swift.String?
   public let summary: [Swift.String]
-  public let topTip: Swift.String?
-  public let mistakes: [AperoServiceKitSwift.LessonScoreMistake]?
+  public let toptip: Swift.String?
+  public let topMistakes: [AperoServiceKitSwift.LessonScoreMistake]
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(lessonId: Swift.String, scores: AperoServiceKitSwift.LessonScoreScores, count: AperoServiceKitSwift.LessonScoreCount, dims: AperoServiceKitSwift.LessonScoreDims, vocabScores: [Swift.String : Swift.Double], phraseScores: [Swift.String : Swift.Double], missionScores: [Swift.String : Swift.Double], weakestDim: Swift.String?, weakestSubDim: Swift.String?, summary: [Swift.String], toptip: Swift.String?, topMistakes: [AperoServiceKitSwift.LessonScoreMistake])
+  #endif
+  public static func == (a: AperoServiceKitSwift.LessonScoreDetail, b: AperoServiceKitSwift.LessonScoreDetail) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct LessonScore : Swift.Codable, Swift.Sendable, Swift.Equatable {
+  public let lessonScore: AperoServiceKitSwift.LessonScoreDetail
   public let lesson: AperoServiceKitSwift.LessonScoreLessonInfo?
   public let nextLesson: AperoServiceKitSwift.LessonScoreNextLesson?
   #if compiler(>=5.3) && $NonescapableTypes
-  public init(overallScore: Swift.Int, d1Pronunciation: Swift.Int, d2Fluency: Swift.Int, d3Grammar: Swift.Int, d4Vocabulary: Swift.Int, d5Task: Swift.Int, d6Register: Swift.Int, wordCorrect: Swift.Int?, wordTotal: Swift.Int?, phraseCorrect: Swift.Int?, phraseTotal: Swift.Int?, missionCompleted: Swift.Int?, missionTotal: Swift.Int?, summary: [Swift.String], topTip: Swift.String?, mistakes: [AperoServiceKitSwift.LessonScoreMistake]?, lesson: AperoServiceKitSwift.LessonScoreLessonInfo?, nextLesson: AperoServiceKitSwift.LessonScoreNextLesson?)
+  public init(lessonScore: AperoServiceKitSwift.LessonScoreDetail, lesson: AperoServiceKitSwift.LessonScoreLessonInfo?, nextLesson: AperoServiceKitSwift.LessonScoreNextLesson?)
   #endif
   public static func == (a: AperoServiceKitSwift.LessonScore, b: AperoServiceKitSwift.LessonScore) -> Swift.Bool
   public func encode(to encoder: any Swift.Encoder) throws

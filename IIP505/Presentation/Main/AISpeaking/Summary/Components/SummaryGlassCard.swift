@@ -60,32 +60,33 @@ struct SummaryGlassCard<Content: View>: View {
     }
 
     private var header: some View {
-        HStack(spacing: 8) {
-            if let iconName {
-                Image(iconName)
-                    .resizable()
-                    .renderingMode(.original)
-                    .frame(width: 24, height: 24)
+        Button {
+            withAnimation(.easeInOut(duration: 0.2)) {
+                isExpanded.toggle()
             }
-
-            Text(title)
-                .font(AppFont.custom(size: 16, weight: .semibold, relativeTo: .callout))
-                .foregroundStyle(titleColor)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            Button {
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    isExpanded.toggle()
+        } label: {
+            HStack(spacing: 8) {
+                if let iconName {
+                    Image(iconName)
+                        .resizable()
+                        .renderingMode(.original)
+                        .frame(width: 24, height: 24)
                 }
-            } label: {
+
+                Text(title)
+                    .font(AppFont.custom(size: 16, weight: .semibold, relativeTo: .callout))
+                    .foregroundStyle(titleColor)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
                 Image(systemName: "chevron.down")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(chevronColor)
                     .rotationEffect(.degrees(isExpanded ? 0 : -90))
                     .frame(width: 24, height: 24)
             }
-            .buttonStyle(.plain)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
     }
 
     private var containerBorder: LinearGradient {

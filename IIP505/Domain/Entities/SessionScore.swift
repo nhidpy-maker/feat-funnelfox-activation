@@ -6,41 +6,68 @@
 //
 
 /// Domain entity ánh xạ từ `AperoServiceKitSwift.LessonScore` (API v2 — section 5.8).
-/// Không còn per-item breakdown (vocabScores / phraseScores / missionScores);
-/// thay bằng counters và danh sách `mistakes`.
+/// Shape nested mới: scores (V/P/M/LScore), count, dims (D1–D6 + sub-scores),
+/// vocab/phrase/missionScores maps, weakestDim/weakestSubDim.
 public nonisolated struct SessionScore: Sendable, Hashable {
-    public let overallScore: Int
-    public let d1Pronunciation: Int
-    public let d2Fluency: Int
-    public let d3Grammar: Int
-    public let d4Vocabulary: Int
-    public let d5Task: Int
-    public let d6Register: Int
+    // MARK: – Identity
+    public let lessonId: String
+
+    // MARK: – Overall + roll-up scores (0–100, float)
+    /// LScore — điểm tổng.
+    public let overallScore: Double
+    /// VScore — roll-up vocab.
+    public let vScore: Double
+    /// PScore — roll-up phrase.
+    public let pScore: Double
+    /// MScore — roll-up mission.
+    public let mScore: Double
+
+    // MARK: – 6 dimensions (0–100, float)
+    public let d1Pronunciation: Double
+    public let d2Fluency: Double
+    public let d3Grammar: Double
+    public let d4Vocabulary: Double
+    public let d5Task: Double
+    public let d6Register: Double
+
+    /// Sub-dimension scores theo dimension. Key cấp 1: `"D1"…"D6"`.
+    /// Key cấp 2: `"D1a"`, `"D1b"`, `"D1c"`, `"D3a"`, … (backend có thể bỏ bớt key).
+    public let subDims: [String: [String: Double]]
+
+    // MARK: – Counters
+    public let vocabCompleted: Int
+    public let vocabTotal: Int
+    public let phraseCompleted: Int
+    public let phraseTotal: Int
+    public let missionCompleted: Int
+    public let missionTotal: Int
+    public let topMistakesTotal: Int
+
+    // MARK: – Per-item scores (0…1)
+    public let vocabScores: [String: Double]
+    public let phraseScores: [String: Double]
+    public let missionScores: [String: Double]
+
+    // MARK: – Weak points (server-side analysis)
+    /// Dimension yếu nhất (`"D1"…"D6"`); `nil` khi chưa đủ dữ liệu.
+    public let weakestDim: String?
+    /// Sub-dimension yếu nhất (`"D1a"`, …); `nil` khi chưa đủ dữ liệu.
+    public let weakestSubDim: String?
+
+    // MARK: – AI feedback
     public let summary: [String]
+    /// SDK trả key `toptip` (lowercase); domain dùng tên Swift chuẩn `topTip`.
     public let topTip: String?
+    public let topMistakes: [SessionScoreMistake]
 
-    // MARK: – Counters (thay thế dict vocabScores / phraseScores / missionScores cũ)
-    public let wordCorrect: Int?
-    public let wordTotal: Int?
-    public let phraseCorrect: Int?
-    public let phraseTotal: Int?
-    public let missionCompleted: Int?
-    public let missionTotal: Int?
-
-    // MARK: – Trường mới từ API v2
-    /// Danh sách lỗi sai kèm phiên bản đúng. Dùng cho TopMistakesCard.
-    public let mistakes: [SessionScoreMistake]?
-
-    /// Metadata bài học hiện tại (tiêu đề, ngữ cảnh, chủ đề, cấp độ).
+    // MARK: – Sibling blocks (cùng cấp với `lessonScore` trong response)
     public let lessonInfo: SessionScoreLessonInfo?
-
-    /// Bài học kế tiếp. `nil` = đã hoàn thành path hoặc Explore session đang ở C2.
     public let nextLesson: SessionScoreNextLesson?
 
-    // MARK: – Derived (client-side, không còn trong SDK)
-    /// Dimension yếu nhất trong 6 chiều — tính client-side.
-    public var weakestDimension: (label: String, score: Int) {
-        let items: [(String, Int)] = [
+    // MARK: – Derived fallback
+    /// Dimension yếu nhất tính client-side khi `weakestDim` server trả `nil`.
+    public var fallbackWeakestDim: (label: String, score: Double) {
+        let items: [(String, Double)] = [
             ("Pronunciation", d1Pronunciation),
             ("Fluency",       d2Fluency),
             ("Grammar",       d3Grammar),
@@ -52,41 +79,63 @@ public nonisolated struct SessionScore: Sendable, Hashable {
     }
 
     public init(
-        overallScore: Int,
-        d1Pronunciation: Int,
-        d2Fluency: Int,
-        d3Grammar: Int,
-        d4Vocabulary: Int,
-        d5Task: Int,
-        d6Register: Int,
-        summary: [String],
-        topTip: String?,
-        wordCorrect: Int? = nil,
-        wordTotal: Int? = nil,
-        phraseCorrect: Int? = nil,
-        phraseTotal: Int? = nil,
-        missionCompleted: Int? = nil,
-        missionTotal: Int? = nil,
-        mistakes: [SessionScoreMistake]? = nil,
+        lessonId: String,
+        overallScore: Double,
+        vScore: Double,
+        pScore: Double,
+        mScore: Double,
+        d1Pronunciation: Double,
+        d2Fluency: Double,
+        d3Grammar: Double,
+        d4Vocabulary: Double,
+        d5Task: Double,
+        d6Register: Double,
+        subDims: [String: [String: Double]] = [:],
+        vocabCompleted: Int = 0,
+        vocabTotal: Int = 0,
+        phraseCompleted: Int = 0,
+        phraseTotal: Int = 0,
+        missionCompleted: Int = 0,
+        missionTotal: Int = 0,
+        topMistakesTotal: Int = 0,
+        vocabScores: [String: Double] = [:],
+        phraseScores: [String: Double] = [:],
+        missionScores: [String: Double] = [:],
+        weakestDim: String? = nil,
+        weakestSubDim: String? = nil,
+        summary: [String] = [],
+        topTip: String? = nil,
+        topMistakes: [SessionScoreMistake] = [],
         lessonInfo: SessionScoreLessonInfo? = nil,
         nextLesson: SessionScoreNextLesson? = nil
     ) {
+        self.lessonId = lessonId
         self.overallScore = overallScore
+        self.vScore = vScore
+        self.pScore = pScore
+        self.mScore = mScore
         self.d1Pronunciation = d1Pronunciation
         self.d2Fluency = d2Fluency
         self.d3Grammar = d3Grammar
         self.d4Vocabulary = d4Vocabulary
         self.d5Task = d5Task
         self.d6Register = d6Register
-        self.summary = summary
-        self.topTip = topTip
-        self.wordCorrect = wordCorrect
-        self.wordTotal = wordTotal
-        self.phraseCorrect = phraseCorrect
+        self.subDims = subDims
+        self.vocabCompleted = vocabCompleted
+        self.vocabTotal = vocabTotal
+        self.phraseCompleted = phraseCompleted
         self.phraseTotal = phraseTotal
         self.missionCompleted = missionCompleted
         self.missionTotal = missionTotal
-        self.mistakes = mistakes
+        self.topMistakesTotal = topMistakesTotal
+        self.vocabScores = vocabScores
+        self.phraseScores = phraseScores
+        self.missionScores = missionScores
+        self.weakestDim = weakestDim
+        self.weakestSubDim = weakestSubDim
+        self.summary = summary
+        self.topTip = topTip
+        self.topMistakes = topMistakes
         self.lessonInfo = lessonInfo
         self.nextLesson = nextLesson
     }

@@ -25,7 +25,6 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		28A0ACD42FC4341300168628 /* AperoServiceKitSwift.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = AperoServiceKitSwift.xcframework; sourceTree = "<group>"; };
 		CCF9AC912FAAE1D600BF265A /* IIP505.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = IIP505.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -40,7 +39,7 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet section */
-		CCD1CFCD2FC47BE200D56D32 /* Exceptions for "IIP505" folder in "Embed Frameworks" phase from "IIP505" target */ = {
+		CCD1DCD32FC5538500D56D32 /* Exceptions for "IIP505" folder in "Embed Frameworks" phase from "IIP505" target */ = {
 			isa = PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet;
 			attributesByRelativePath = {
 				Frameworks/AperoServiceKitSwift.xcframework = (CodeSignOnCopy, RemoveHeadersOnCopy, );
@@ -57,7 +56,7 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				D00DD00DD00DD00DD00DD00D /* Exceptions for "IIP505" folder in "IIP505" target */,
-				CCD1CFCD2FC47BE200D56D32 /* Exceptions for "IIP505" folder in "Embed Frameworks" phase from "IIP505" target */,
+				CCD1DCD32FC5538500D56D32 /* Exceptions for "IIP505" folder in "Embed Frameworks" phase from "IIP505" target */,
 			);
 			path = IIP505;
 			sourceTree = "<group>";
@@ -80,7 +79,6 @@
 		288B9A022FC0468D00779CCA /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
-				28A0ACD42FC4341300168628 /* AperoServiceKitSwift.xcframework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";

@@ -515,7 +515,7 @@ final class HomeIntegrationTests: XCTestCase {
         let score: LessonScore
         do {
             score = try await client.learning.scoreLesson(conversationId: conv.id)
-            print("→ scoreLesson SUCCESS (overall=\(score.overallScore))")
+            print("→ scoreLesson SUCCESS (LScore=\(score.lessonScore.scores.lScore))")
         } catch let error as ApeError {
             switch error {
             case .api(let statusCode, let errorCode, let message, let correlationId):
@@ -551,19 +551,20 @@ final class HomeIntegrationTests: XCTestCase {
             throw error
         }
 
-        print("=== Lesson Score (overall=\(score.overallScore)) ===")
+        let s = score.lessonScore
+        print("=== Lesson Score (LScore=\(s.scores.lScore)) ===")
         print("Dimensions:")
-        print("  D1 Pronunciation: \(score.d1Pronunciation)")
-        print("  D2 Fluency:       \(score.d2Fluency)")
-        print("  D3 Grammar:       \(score.d3Grammar)")
-        print("  D4 Vocabulary:    \(score.d4Vocabulary)")
-        print("  D5 Task:          \(score.d5Task)")
-        print("  D6 Register:      \(score.d6Register)")
+        print("  D1 Pronunciation: \(s.dims.d1.score)")
+        print("  D2 Fluency:       \(s.dims.d2.score)")
+        print("  D3 Grammar:       \(s.dims.d3.score)")
+        print("  D4 Vocabulary:    \(s.dims.d4.score)")
+        print("  D5 Task:          \(s.dims.d5.score)")
+        print("  D6 Register:      \(s.dims.d6.score)")
 
         print("\nCounters:")
-        print("  word:    \(score.wordCorrect ?? 0)/\(score.wordTotal ?? 0)")
-        print("  phrase:  \(score.phraseCorrect ?? 0)/\(score.phraseTotal ?? 0)")
-        print("  mission: \(score.missionCompleted ?? 0)/\(score.missionTotal ?? 0)")
+        print("  vocab:   \(s.count.vocabCompleted)/\(s.count.vocabTotal)")
+        print("  phrase:  \(s.count.phraseCompleted)/\(s.count.phraseTotal)")
+        print("  mission: \(s.count.missionCompleted)/\(s.count.missionTotal)")
 
         if let lessonInfo = score.lesson {
             print("\nLesson: \(lessonInfo.scenarioTitle ?? "?") — \(lessonInfo.contextName ?? "?")/\(lessonInfo.topicName ?? "?") [\(lessonInfo.level ?? "?")]")
@@ -574,14 +575,14 @@ final class HomeIntegrationTests: XCTestCase {
             print("Next:   nil (đã hoàn thành tất cả)")
         }
 
-        print("\nTop Tip: \(score.topTip ?? "nil")")
-        print("Summary (\(score.summary.count) bullets):")
-        for (i, s) in score.summary.enumerated() {
-            print("  \(i + 1). \(s)")
+        print("\nTop Tip: \(s.toptip ?? "nil")")
+        print("Summary (\(s.summary.count) bullets):")
+        for (i, bullet) in s.summary.enumerated() {
+            print("  \(i + 1). \(bullet)")
         }
-        if let mistakes = score.mistakes, !mistakes.isEmpty {
-            print("\nMistakes (\(mistakes.count)):")
-            for m in mistakes { print("  • \"\(m.wrong)\" → \"\(m.correct)\"") }
+        if !s.topMistakes.isEmpty {
+            print("\nMistakes (\(s.topMistakes.count)):")
+            for m in s.topMistakes { print("  • \"\(m.wrong)\" → \"\(m.correct)\"") }
         }
 
         // === Verify lesson kế đã unlock ===
@@ -593,9 +594,9 @@ final class HomeIntegrationTests: XCTestCase {
         }
 
         // Assertions
-        XCTAssertGreaterThanOrEqual(score.overallScore, 0, "overallScore phải >= 0")
-        XCTAssertLessThanOrEqual(score.overallScore, 100, "overallScore phải <= 100")
-        XCTAssertGreaterThanOrEqual(score.d3Grammar, 0)
+        XCTAssertGreaterThanOrEqual(s.scores.lScore, 0, "LScore phải >= 0")
+        XCTAssertLessThanOrEqual(s.scores.lScore, 100, "LScore phải <= 100")
+        XCTAssertGreaterThanOrEqual(s.dims.d3.score, 0)
     }
 
     // MARK: - Helpers cho quiz test

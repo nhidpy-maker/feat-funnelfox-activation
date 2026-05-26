@@ -272,7 +272,7 @@ public final class LearningService: @unchecked Sendable {
         return try await http.sendUnwrapped(endpoint, decode: QuizEvalResponse.self)
     }
 
-    /// `POST /v1/session/:convId/score` (HTTP 201, API v2 — section 5.8).
+    /// `POST /v1/learning/session/:convId/score` (HTTP 201, API v2 — section 5.8).
     ///
     /// Hoạt động cho **cả LP và Explore** session — backend tự phân biệt qua `conversationId`.
     /// Finalize lesson, unlock lesson kế (LP) hoặc upsert progress (Explore).

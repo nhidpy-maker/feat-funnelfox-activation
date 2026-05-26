@@ -113,17 +113,18 @@ final class FullFlowLoggingTest: XCTestCase {
         logger.note("STEP 6 — POST /session/\(conv.id)/score")
         do {
             let score = try await client.learning.scoreLesson(conversationId: conv.id)
+            let s = score.lessonScore
             print("""
                 ✅ scoreLesson SUCCESS
-                   overall:  \(score.overallScore)
-                   D1..D6:   \(score.d1Pronunciation) / \(score.d2Fluency) / \(score.d3Grammar) / \(score.d4Vocabulary) / \(score.d5Task) / \(score.d6Register)
-                   word:     \(score.wordCorrect ?? 0)/\(score.wordTotal ?? 0)
-                   phrase:   \(score.phraseCorrect ?? 0)/\(score.phraseTotal ?? 0)
-                   mission:  \(score.missionCompleted ?? 0)/\(score.missionTotal ?? 0)
-                   topTip:   \(score.topTip ?? "nil")
+                   LScore:   \(s.scores.lScore)
+                   D1..D6:   \(s.dims.d1.score) / \(s.dims.d2.score) / \(s.dims.d3.score) / \(s.dims.d4.score) / \(s.dims.d5.score) / \(s.dims.d6.score)
+                   vocab:    \(s.count.vocabCompleted)/\(s.count.vocabTotal)
+                   phrase:   \(s.count.phraseCompleted)/\(s.count.phraseTotal)
+                   mission:  \(s.count.missionCompleted)/\(s.count.missionTotal)
+                   toptip:   \(s.toptip ?? "nil")
                    next:     \(score.nextLesson?.lessonId ?? "nil")
                 """)
-            XCTAssertGreaterThanOrEqual(score.overallScore, 0, "overallScore phải >= 0")
+            XCTAssertGreaterThanOrEqual(s.scores.lScore, 0, "LScore phải >= 0")
         } catch let e as ApeError {
             if case .api(let status, let code, let msg, _) = e, status == 502, code == "ERR19" {
                 logger.note("scoreLesson trả 502 ERR19 — known backend bug, SKIP")

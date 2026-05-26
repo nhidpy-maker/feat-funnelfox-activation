@@ -1868,63 +1868,112 @@ Authorization: Bearer <accessToken>
   "statusCode": 201,
   "message": "Success",
   "data": {
-    "overallScore": 80,
-    "d1Pronunciation": 20,
-    "d2Fluency": 50,
-    "d3Grammar": 100,
-    "d4Vocabulary": 70,
-    "d5Task": 70,
-    "d6Register": 70,
-    "wordCorrect": 3,
-    "wordTotal": 6,
-    "phraseCorrect": 3,
-    "phraseTotal": 6,
-    "missionCompleted": 2,
-    "missionTotal": 3,
-    "summary": [
-      "Excellent grammatical accuracy and fluency.",
-      "Did not introduce yourself or ask a question.",
-      "Missed using target vocabulary and phrases."
-    ],
-    "topTip": "Focus on completing all parts of the assigned task.",
-    "mistakes": [
-      { "wrong": "I am work in accounting", "correct": "I work in accounting" },
-      { "wrong": "She go to school yesterday", "correct": "She went to school yesterday" }
-    ],
+    "lessonScore": {
+      "lessonId": "lesson.001",
+      "scores": {
+        "VScore": 70,
+        "PScore": 33.33,
+        "MScore": 66.67,
+        "LScore": 59.17
+      },
+      "count": {
+        "vocabCompleted": 4,
+        "vocabTotal": 5,
+        "phraseCompleted": 1,
+        "phraseTotal": 3,
+        "missionCompleted": 2,
+        "missionTotal": 3,
+        "topMistakesTotal": 3
+      },
+      "dims": {
+        "D1": { "D1a": 0, "D1b": 0, "D1c": 0, "score": 0 },
+        "D2": { "D2a": 0, "D2b": 0, "D2c": 0, "score": 0 },
+        "D3": { "D3a": 80, "D3b": 80, "score": 80 },
+        "D4": { "D4a": 80, "D4b": 80, "score": 80 },
+        "D5": { "D5a": 33, "D5b": 50, "score": 42 },
+        "D6": { "D6a": 90, "D6b": 90, "score": 90 }
+      },
+      "vocabScores": {
+        "hello": 1,
+        "name": 1,
+        "job": 0.5,
+        "good": 0,
+        "thank": 1
+      },
+      "phraseScores": {
+        "Hello, nice to meet you": 1,
+        "I am interested in HR & Recruitment.": 0,
+        "Thank you, goodbye..": 0
+      },
+      "missionScores": {
+        "Introduce yourself and describe your previous work experience briefly.": 1,
+        "Answer why you are the right person for this job.": 1,
+        "Ask the interviewer about the role and team culture.": 0
+      },
+      "weakestDim": "D1",
+      "weakestSubDim": "D1a",
+      "summary": [
+        "Used polite greetings and professional vocabulary effectively",
+        "Said 'I work in the marketing' instead of 'I work in marketing'",
+        "Failed to use target phrases 'I am interested in HR & Recruitment' and 'Thank you, goodbye'"
+      ],
+      "toptip": "Practice using the target phrases 'I am interested in HR & Recruitment' and 'Thank you, goodbye' in your next lesson.",
+      "topMistakes": [
+        { "wrong": "I work in the marketing", "correct": "I work in marketing" },
+        { "wrong": "I work in the business realm", "correct": "I work in the business sector" },
+        { "wrong": "I work in the HR", "correct": "I work in HR" }
+      ]
+    },
     "lesson": {
-      "scenarioTitle": "HR Phone Screen",
+      "scenarioTitle": "Tech company HR phone screen",
       "contextName": "Work",
-      "topicName": "Job Hunting",
-      "level": "A2"
+      "topicName": "HR & Recruitment",
+      "level": "A1"
     },
     "nextLesson": {
-      "lessonId": "uuid",
-      "scenarioTitle": "HR Phone Screen",
+      "lessonId": "8fd413f9-f38f-51f9-9c04-12f2966d10d2",
+      "scenarioTitle": "Feedback session with junior colleague",
       "contextName": "Work",
-      "topicName": "Job Hunting",
-      "level": "B1"
+      "topicName": "Performance & Feedback",
+      "level": "A2"
     }
-  }
+  },
+  "timestamp": "26/05/2026 10:00:15",
+  "path": "/api/v1/learning/session/61eea934-0db3-4dcf-98a2-9760dd94d118/score",
+  "traceId": "20052465-9e85-4274-96c8-d89b00285d44"
 }
 ```
 
 > `nextLesson` là `null` nếu không có bài tiếp theo (LP: đã hoàn thành tất cả; Explore: đang ở CEFR C2).
 
-**Field reference:**
+**Field reference — `data.lessonScore`**
 
 | Field | Description |
 |-------|-------------|
-| `overallScore` | Tổng điểm 0–100 |
-| `d1Pronunciation` – `d6Register` | Điểm từng dimension 0–100 |
-| `wordCorrect` / `wordTotal` | Số vocab đúng / tổng |
-| `phraseCorrect` / `phraseTotal` | Số phrase đúng / tổng |
-| `missionCompleted` / `missionTotal` | Số mission hoàn thành / tổng |
+| `scores.LScore` | Tổng điểm 0–100 |
+| `scores.VScore` | Điểm vocab 0–100 |
+| `scores.PScore` | Điểm phrase 0–100 |
+| `scores.MScore` | Điểm mission 0–100 |
+| `dims.D1.score` – `dims.D6.score` | Điểm từng dimension (D1=Pronunciation, D2=Fluency, D3=Grammar, D4=Vocabulary, D5=Task, D6=Register) |
+| `count.vocabCompleted` / `vocabTotal` | Số vocab đúng / tổng |
+| `count.phraseCompleted` / `phraseTotal` | Số phrase đúng / tổng |
+| `count.missionCompleted` / `missionTotal` | Số mission hoàn thành / tổng |
+| `vocabScores` | Map từng vocab → score (0–1) |
+| `phraseScores` | Map từng phrase → score (0–1) |
+| `missionScores` | Map từng mission → score (0–1) |
+| `weakestDim` | Dimension yếu nhất (D1–D6) |
+| `weakestSubDim` | Sub-dimension yếu nhất (D1a, D3b…) |
 | `summary` | Mảng nhận xét tổng quan |
-| `topTip` | Gợi ý cải thiện chính |
-| `mistakes` | Top lỗi sai (wrong → correct). `null` nếu không có |
+| `toptip` | Gợi ý cải thiện chính |
+| `topMistakes` | Top lỗi sai (wrong → correct) |
+
+**Field reference — `data`**
+
+| Field | Description |
+|-------|-------------|
 | `lesson.scenarioTitle` | Tên scenario của bài vừa học |
 | `lesson.contextName` | Tên context (Work, Daily Life…) |
-| `lesson.topicName` | Tên topic (Job Hunting…) |
+| `lesson.topicName` | Tên topic |
 | `lesson.level` | CEFR level của bài vừa học (A1–C2) |
 | `nextLesson` | Thông tin bài tiếp theo, hoặc `null` |
 

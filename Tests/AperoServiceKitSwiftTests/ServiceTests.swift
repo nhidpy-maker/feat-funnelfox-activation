@@ -159,22 +159,38 @@ final class ServiceTests: XCTestCase {
         }
     }
 
-    // MARK: - LearningService: scoreLesson (API v2 — section 5.8 flat shape)
+    // MARK: - LearningService: scoreLesson (API v2 — section 5.8 nested shape)
 
     func testScoreLessonUnwrapsLessonScore() async throws {
         MockURLProtocol.responder = { req in
-            XCTAssertEqual(req.url?.path, "/v1/session/conv-1/score")
+            XCTAssertEqual(req.url?.path, "/v1/learning/session/conv-1/score")
             let body = #"""
             {"statusCode":201,"data":{
-              "overallScore":80,
-              "d1Pronunciation":20,"d2Fluency":50,"d3Grammar":100,
-              "d4Vocabulary":70,"d5Task":70,"d6Register":70,
-              "wordCorrect":3,"wordTotal":6,
-              "phraseCorrect":3,"phraseTotal":6,
-              "missionCompleted":2,"missionTotal":3,
-              "summary":["Excellent grammar."],
-              "topTip":"Focus on completing all parts.",
-              "mistakes":[{"wrong":"I am work","correct":"I work"}],
+              "lessonScore":{
+                "lessonId":"lesson.001",
+                "scores":{"VScore":70,"PScore":33.33,"MScore":66.67,"LScore":59.17},
+                "count":{
+                  "vocabCompleted":4,"vocabTotal":5,
+                  "phraseCompleted":1,"phraseTotal":3,
+                  "missionCompleted":2,"missionTotal":3,
+                  "topMistakesTotal":1
+                },
+                "dims":{
+                  "D1":{"D1a":0,"D1b":0,"D1c":0,"score":0},
+                  "D2":{"D2a":0,"D2b":0,"D2c":0,"score":0},
+                  "D3":{"D3a":80,"D3b":80,"score":80},
+                  "D4":{"D4a":80,"D4b":80,"score":80},
+                  "D5":{"D5a":33,"D5b":50,"score":42},
+                  "D6":{"D6a":90,"D6b":90,"score":90}
+                },
+                "vocabScores":{"hello":1,"name":1},
+                "phraseScores":{"Hello, nice to meet you":1},
+                "missionScores":{"Introduce yourself":1},
+                "weakestDim":"D1","weakestSubDim":"D1a",
+                "summary":["Excellent grammar."],
+                "toptip":"Focus on completing all parts.",
+                "topMistakes":[{"wrong":"I am work","correct":"I work"}]
+              },
               "lesson":{"scenarioTitle":"HR Phone Screen","contextName":"Work","topicName":"Job Hunting","level":"A2"},
               "nextLesson":{"lessonId":"uuid-next","scenarioTitle":"HR Phone Screen","contextName":"Work","topicName":"Job Hunting","level":"B1"}
             }}
@@ -184,10 +200,11 @@ final class ServiceTests: XCTestCase {
         }
         let learning = LearningService(http: makeHTTP())
         let score = try await learning.scoreLesson(conversationId: "conv-1")
-        XCTAssertEqual(score.overallScore, 80)
-        XCTAssertEqual(score.d3Grammar, 100)
-        XCTAssertEqual(score.wordCorrect, 3)
-        XCTAssertEqual(score.mistakes?.first?.correct, "I work")
+        XCTAssertEqual(score.lessonScore.lessonId, "lesson.001")
+        XCTAssertEqual(score.lessonScore.scores.lScore, 59.17, accuracy: 0.001)
+        XCTAssertEqual(score.lessonScore.dims.d3.score, 80, accuracy: 0.001)
+        XCTAssertEqual(score.lessonScore.count.missionCompleted, 2)
+        XCTAssertEqual(score.lessonScore.topMistakes.first?.correct, "I work")
         XCTAssertEqual(score.lesson?.level, "A2")
         XCTAssertEqual(score.nextLesson?.lessonId, "uuid-next")
     }

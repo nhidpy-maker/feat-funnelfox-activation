@@ -132,44 +132,71 @@ final class DTOTests: XCTestCase {
         XCTAssertEqual(json["current_cefr"] as? String, "A0")
     }
 
-    // MARK: - LessonScore (API v2 — section 5.8 flat shape)
+    // MARK: - LessonScore (API v2 — section 5.8 nested shape)
 
     func testLessonScoreDecoding() throws {
         let json = #"""
         {
-          "overallScore":80,
-          "d1Pronunciation":20,"d2Fluency":50,"d3Grammar":100,
-          "d4Vocabulary":70,"d5Task":70,"d6Register":70,
-          "wordCorrect":3,"wordTotal":6,
-          "phraseCorrect":3,"phraseTotal":6,
-          "missionCompleted":2,"missionTotal":3,
-          "summary":["Excellent grammar.","Missed using target vocab."],
-          "topTip":"Focus on completing all parts of the task.",
-          "mistakes":[
-            {"wrong":"I am work in accounting","correct":"I work in accounting"},
-            {"wrong":"She go to school yesterday","correct":"She went to school yesterday"}
-          ],
-          "lesson":{
-            "scenarioTitle":"HR Phone Screen",
-            "contextName":"Work","topicName":"Job Hunting","level":"A2"
+          "lessonScore": {
+            "lessonId": "lesson.001",
+            "scores": { "VScore": 70, "PScore": 33.33, "MScore": 66.67, "LScore": 59.17 },
+            "count": {
+              "vocabCompleted": 4, "vocabTotal": 5,
+              "phraseCompleted": 1, "phraseTotal": 3,
+              "missionCompleted": 2, "missionTotal": 3,
+              "topMistakesTotal": 3
+            },
+            "dims": {
+              "D1": { "D1a": 0, "D1b": 0, "D1c": 0, "score": 0 },
+              "D2": { "D2a": 0, "D2b": 0, "D2c": 0, "score": 0 },
+              "D3": { "D3a": 80, "D3b": 80, "score": 80 },
+              "D4": { "D4a": 80, "D4b": 80, "score": 80 },
+              "D5": { "D5a": 33, "D5b": 50, "score": 42 },
+              "D6": { "D6a": 90, "D6b": 90, "score": 90 }
+            },
+            "vocabScores": { "hello": 1, "name": 1, "job": 0.5, "good": 0 },
+            "phraseScores": { "Hello, nice to meet you": 1, "Thank you": 0 },
+            "missionScores": { "Introduce yourself": 1, "Ask a question": 0 },
+            "weakestDim": "D1",
+            "weakestSubDim": "D1a",
+            "summary": ["Excellent grammar.", "Missed using target vocab."],
+            "toptip": "Focus on completing all parts of the task.",
+            "topMistakes": [
+              { "wrong": "I am work in accounting", "correct": "I work in accounting" },
+              { "wrong": "She go to school", "correct": "She went to school" }
+            ]
           },
-          "nextLesson":{
-            "lessonId":"uuid-next",
-            "scenarioTitle":"HR Phone Screen",
-            "contextName":"Work","topicName":"Job Hunting","level":"B1"
+          "lesson": {
+            "scenarioTitle": "HR Phone Screen",
+            "contextName": "Work", "topicName": "Job Hunting", "level": "A2"
+          },
+          "nextLesson": {
+            "lessonId": "uuid-next",
+            "scenarioTitle": "HR Phone Screen",
+            "contextName": "Work", "topicName": "Job Hunting", "level": "B1"
           }
         }
         """#
         let score = try JSONDecoder().decode(LessonScore.self, from: Data(json.utf8))
-        XCTAssertEqual(score.overallScore, 80)
-        XCTAssertEqual(score.d3Grammar, 100)
-        XCTAssertEqual(score.wordCorrect, 3)
-        XCTAssertEqual(score.wordTotal, 6)
-        XCTAssertEqual(score.missionCompleted, 2)
-        XCTAssertEqual(score.summary.count, 2)
-        XCTAssertEqual(score.topTip, "Focus on completing all parts of the task.")
-        XCTAssertEqual(score.mistakes?.count, 2)
-        XCTAssertEqual(score.mistakes?.first?.wrong, "I am work in accounting")
+        XCTAssertEqual(score.lessonScore.lessonId, "lesson.001")
+        XCTAssertEqual(score.lessonScore.scores.lScore, 59.17, accuracy: 0.001)
+        XCTAssertEqual(score.lessonScore.scores.vScore, 70, accuracy: 0.001)
+        XCTAssertEqual(score.lessonScore.count.vocabCompleted, 4)
+        XCTAssertEqual(score.lessonScore.count.vocabTotal, 5)
+        XCTAssertEqual(score.lessonScore.count.missionCompleted, 2)
+        XCTAssertEqual(score.lessonScore.count.missionTotal, 3)
+        XCTAssertEqual(score.lessonScore.count.topMistakesTotal, 3)
+        XCTAssertEqual(score.lessonScore.dims.d3.score, 80, accuracy: 0.001)
+        XCTAssertEqual(score.lessonScore.dims.d3.subScores["D3a"], 80)
+        XCTAssertEqual(score.lessonScore.dims.d1.score, 0, accuracy: 0.001)
+        XCTAssertEqual(score.lessonScore.dims.d1.subScores["D1c"], 0)
+        XCTAssertEqual(score.lessonScore.vocabScores["job"], 0.5)
+        XCTAssertEqual(score.lessonScore.weakestDim, "D1")
+        XCTAssertEqual(score.lessonScore.weakestSubDim, "D1a")
+        XCTAssertEqual(score.lessonScore.summary.count, 2)
+        XCTAssertEqual(score.lessonScore.toptip, "Focus on completing all parts of the task.")
+        XCTAssertEqual(score.lessonScore.topMistakes.count, 2)
+        XCTAssertEqual(score.lessonScore.topMistakes.first?.wrong, "I am work in accounting")
         XCTAssertEqual(score.lesson?.level, "A2")
         XCTAssertEqual(score.nextLesson?.lessonId, "uuid-next")
         XCTAssertEqual(score.nextLesson?.level, "B1")
@@ -179,18 +206,35 @@ final class DTOTests: XCTestCase {
         // `nextLesson` = null khi đã hoàn thành toàn bộ LP (hoặc Explore C2).
         let json = #"""
         {
-          "overallScore":50,
-          "d1Pronunciation":0,"d2Fluency":0,"d3Grammar":0,
-          "d4Vocabulary":0,"d5Task":0,"d6Register":0,
-          "summary":[],"topTip":null,"mistakes":null,
-          "lesson":null,"nextLesson":null
+          "lessonScore": {
+            "lessonId": "lesson.001",
+            "scores": { "VScore": 0, "PScore": 0, "MScore": 0, "LScore": 0 },
+            "count": {
+              "vocabCompleted": 0, "vocabTotal": 0,
+              "phraseCompleted": 0, "phraseTotal": 0,
+              "missionCompleted": 0, "missionTotal": 0,
+              "topMistakesTotal": 0
+            },
+            "dims": {
+              "D1": { "score": 0 }, "D2": { "score": 0 },
+              "D3": { "score": 0 }, "D4": { "score": 0 },
+              "D5": { "score": 0 }, "D6": { "score": 0 }
+            },
+            "vocabScores": {}, "phraseScores": {}, "missionScores": {},
+            "weakestDim": null, "weakestSubDim": null,
+            "summary": [], "toptip": null, "topMistakes": []
+          },
+          "lesson": null,
+          "nextLesson": null
         }
         """#
         let score = try JSONDecoder().decode(LessonScore.self, from: Data(json.utf8))
         XCTAssertNil(score.nextLesson)
-        XCTAssertNil(score.mistakes)
         XCTAssertNil(score.lesson)
-        XCTAssertNil(score.wordCorrect)
+        XCTAssertNil(score.lessonScore.weakestDim)
+        XCTAssertNil(score.lessonScore.toptip)
+        XCTAssertTrue(score.lessonScore.topMistakes.isEmpty)
+        XCTAssertTrue(score.lessonScore.summary.isEmpty)
     }
 
     // MARK: - LessonTurnPayload (camelCase ở API v2)

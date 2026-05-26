@@ -17,6 +17,17 @@ final class MascotLipSyncDriver: ObservableObject {
         self.controller = controller
     }
 
+    func stopSyncing() {
+        syncTask?.cancel(); syncTask = nil
+        fallbackTask?.cancel(); fallbackTask = nil
+        amplitudeTask?.cancel(); amplitudeTask = nil
+        controller.isSpeaking = false
+        controller.amplitude = 0
+        var spring = VisemeSpring()
+        spring.update(target: .silence, dt: 0.2)
+        controller.visemeWeights = spring.current
+    }
+
     func startSyncing(text: String, with audioPlayer: any AudioPlayer) {
         syncTask?.cancel()
         fallbackTask?.cancel()

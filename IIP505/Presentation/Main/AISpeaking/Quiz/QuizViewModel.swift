@@ -5,6 +5,7 @@
 //  Created by Tran Anh Quan on 13-05-2026.
 //
 
+import AVFoundation
 import Foundation
 import Observation
 import OSLog
@@ -36,6 +37,8 @@ final class QuizViewModel: BaseViewModel {
     private(set) var remainingSeconds: Int = 0
     private(set) var hasFinishedQuestionAudio: Bool = false
     private(set) var isHoldingMic: Bool = false
+    private(set) var isReadingQuestion: Bool = false
+    private(set) var currentSpokenPrompt: String?
 
     // MARK: - Dependencies
 
@@ -55,6 +58,9 @@ final class QuizViewModel: BaseViewModel {
 
     private let autoAdvanceDelaySeconds: UInt64 = 3
 
+    private let speechSynthesizer = AVSpeechSynthesizer()
+    private let speechDelegate = QuestionSpeechDelegate()
+
     // MARK: - Init
 
     init(
@@ -69,6 +75,12 @@ final class QuizViewModel: BaseViewModel {
         self.getQuizDetailUseCase = getQuizDetailUseCase
         self.evaluateQuizUseCase = evaluateQuizUseCase
         self.audioPlayer = audioPlayer
+        self.speechSynthesizer.delegate = self.speechDelegate
+        self.speechDelegate.onFinish = { [weak self] in
+            guard let self else { return }
+            self.isReadingQuestion = false
+            self.hasFinishedQuestionAudio = true
+        }
     }
 
     // MARK: - Computed (logic only — formatting thuộc về View)
@@ -106,6 +118,7 @@ final class QuizViewModel: BaseViewModel {
         submitTask?.cancel(); submitTask = nil
         advanceTask?.cancel(); advanceTask = nil
         audioPlayer.stop()
+        stopLocalTTS()
         stopTimer()
     }
 
@@ -129,6 +142,7 @@ final class QuizViewModel: BaseViewModel {
         stopTimer()
         questionAudioTask?.cancel(); questionAudioTask = nil
         audioPlayer.stop()
+        stopLocalTTS()
 
         // MCQ: chấm UI ngay từ payload.correctIndex (quizDetail đã trả về).
         answerState = (index == correctIndex) ? .correct : .incorrect
@@ -228,6 +242,7 @@ final class QuizViewModel: BaseViewModel {
         stopTimer()
         questionAudioTask?.cancel(); questionAudioTask = nil
         audioPlayer.stop()
+        stopLocalTTS()
         AppLogger.network.info(
             "quizEval → quizId=\(question.id) type=\(question.type.rawValue) answer=\(String(describing: answer))"
         )
@@ -323,6 +338,7 @@ final class QuizViewModel: BaseViewModel {
         guard answerState == .none, let question = currentQuestion else { return }
         questionAudioTask?.cancel(); questionAudioTask = nil
         audioPlayer.stop()
+        stopLocalTTS()
         switch question.type {
         case .mcq:
             // Hết giờ MCQ: coi như sai (không có lựa chọn) + record sentinel để BE biết.
@@ -350,15 +366,30 @@ final class QuizViewModel: BaseViewModel {
         questionAudioTask = nil
         hasFinishedQuestionAudio = false
 
-        // SDK Question chưa expose audio URL; chỉ MCQ sẽ có audio sau này.
-        guard currentQuestion?.type == .mcq else { return }
-        // Khi SDK trả về audio URL cho câu hỏi, hook vào đây:
-        // questionAudioTask = Task { @MainActor [weak self] in
-        //     guard let self else { return }
-        //     try? await self.audioPlayer.play(audioSource)
-        //     self.hasFinishedQuestionAudio = true
-        // }
-        // hasFinishedQuestionAudio chỉ được set true sau khi audio thực sự phát xong.
+        // Local TTS đọc prompt — chờ SDK ship audio URL thì swap sang audioPlayer.play(...).
+        guard let prompt = currentQuestion?.prompt, !prompt.isEmpty else {
+            isReadingQuestion = false
+            currentSpokenPrompt = nil
+            return
+        }
+        speakWithLocalTTS(prompt)
+    }
+
+    private func speakWithLocalTTS(_ text: String) {
+        speechSynthesizer.stopSpeaking(at: .immediate)
+        let utterance = AVSpeechUtterance(string: text)
+        utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
+        utterance.rate = AVSpeechUtteranceDefaultSpeechRate
+        currentSpokenPrompt = text
+        isReadingQuestion = true
+        speechSynthesizer.speak(utterance)
+    }
+
+    private func stopLocalTTS() {
+        if speechSynthesizer.isSpeaking {
+            speechSynthesizer.stopSpeaking(at: .immediate)
+        }
+        isReadingQuestion = false
     }
 
     // MARK: - Private: navigation
@@ -409,5 +440,17 @@ final class QuizViewModel: BaseViewModel {
                 "quizDetail loaded → quizId=\(question.id) type=SENTENCE_BUILD wordsGiven=\(wordsGiven) examples=\(examples)"
             )
         }
+    }
+}
+
+private final class QuestionSpeechDelegate: NSObject, AVSpeechSynthesizerDelegate {
+    var onFinish: (@MainActor () -> Void)?
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        Task { @MainActor in onFinish?() }
+    }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        Task { @MainActor in onFinish?() }
     }
 }

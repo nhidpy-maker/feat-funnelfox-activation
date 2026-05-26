@@ -61,3 +61,4 @@ API_IIP505/*.yaml
 # Local API specs & docs (không commit)
 API_IIP505/
 doc/
+confluence-export/

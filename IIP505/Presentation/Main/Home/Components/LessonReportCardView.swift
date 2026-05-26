@@ -4,7 +4,7 @@ struct LessonReportCardView: View {
     let title: String
     let category: String
     let subCategory: String
-    let overallScore: Int
+    let overallScore: Double
     let skills: [SkillProgress]
 
     var body: some View {

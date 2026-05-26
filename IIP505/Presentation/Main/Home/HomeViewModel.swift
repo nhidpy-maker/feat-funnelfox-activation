@@ -13,7 +13,7 @@ import FactoryKit
 // MARK: - Models
 
 struct LessonScoreDetail {
-    let overallScore: Int
+    let overallScore: Double
     let skills: [SkillProgress]
 }
 
@@ -149,14 +149,14 @@ private extension AssessmentLevel {
 private extension LessonScore {
     func toScoreDetail() -> LessonScoreDetail {
         LessonScoreDetail(
-            overallScore: overallScore,
+            overallScore: Double(overallScore),
             skills: [
-                SkillProgress(name: "Pronunciation",    value: d1Pronunciation, color: Color(hex: "9272F2")),
-                SkillProgress(name: "Fluency",          value: d2Fluency,       color: Color(hex: "F46906")),
-                SkillProgress(name: "Grammar",          value: d3Grammar,       color: Color(hex: "18CFD6")),
-                SkillProgress(name: "Vocabulary",       value: d4Vocabulary,    color: Color(hex: "F66BA7")),
-                SkillProgress(name: "Task Completion",  value: d5Task,          color: Color(hex: "42CE0F")),
-                SkillProgress(name: "Register",         value: d6Register,      color: Color(hex: "F66BF4")),
+                SkillProgress(name: "Pronunciation",    value: Double(d1Pronunciation), color: Color(hex: "9272F2")),
+                SkillProgress(name: "Fluency",          value: Double(d2Fluency),       color: Color(hex: "F46906")),
+                SkillProgress(name: "Grammar",          value: Double(d3Grammar),       color: Color(hex: "18CFD6")),
+                SkillProgress(name: "Vocabulary",       value: Double(d4Vocabulary),    color: Color(hex: "F66BA7")),
+                SkillProgress(name: "Task Completion",  value: Double(d5Task),          color: Color(hex: "42CE0F")),
+                SkillProgress(name: "Register",         value: Double(d6Register),      color: Color(hex: "F66BF4")),
             ]
         )
     }

@@ -2,7 +2,7 @@
 //  SpeakingSessionMapper.swift
 //  IIP505
 //
-//  Created by QuangDV1 on 22/5/26.
+//  Updated by QuanTA on 26/5/26.
 //
 
 import Foundation
@@ -37,25 +37,44 @@ nonisolated enum SpeakingSessionMapper {
         }
     }
 
-    /// API v2 — `LessonScore` shape mới: flat fields + counters + mistakes + lesson + nextLesson.
+    /// API v2 — `LessonScore` shape nested: `lessonScore { scores, count, dims, … }` + `lesson` + `nextLesson`.
     static func toDomain(_ dto: AperoServiceKitSwift.LessonScore) -> SessionScore {
-        SessionScore(
-            overallScore:     dto.overallScore,
-            d1Pronunciation:  dto.d1Pronunciation,
-            d2Fluency:        dto.d2Fluency,
-            d3Grammar:        dto.d3Grammar,
-            d4Vocabulary:     dto.d4Vocabulary,
-            d5Task:           dto.d5Task,
-            d6Register:       dto.d6Register,
-            summary:          dto.summary,
-            topTip:           dto.topTip,
-            wordCorrect:      dto.wordCorrect,
-            wordTotal:        dto.wordTotal,
-            phraseCorrect:    dto.phraseCorrect,
-            phraseTotal:      dto.phraseTotal,
-            missionCompleted: dto.missionCompleted,
-            missionTotal:     dto.missionTotal,
-            mistakes: dto.mistakes?.map {
+        let detail = dto.lessonScore
+        return SessionScore(
+            lessonId:        detail.lessonId,
+            overallScore:    detail.scores.lScore,
+            vScore:          detail.scores.vScore,
+            pScore:          detail.scores.pScore,
+            mScore:          detail.scores.mScore,
+            d1Pronunciation: detail.dims.d1.score,
+            d2Fluency:       detail.dims.d2.score,
+            d3Grammar:       detail.dims.d3.score,
+            d4Vocabulary:    detail.dims.d4.score,
+            d5Task:          detail.dims.d5.score,
+            d6Register:      detail.dims.d6.score,
+            subDims: [
+                "D1": detail.dims.d1.subScores,
+                "D2": detail.dims.d2.subScores,
+                "D3": detail.dims.d3.subScores,
+                "D4": detail.dims.d4.subScores,
+                "D5": detail.dims.d5.subScores,
+                "D6": detail.dims.d6.subScores,
+            ],
+            vocabCompleted:   detail.count.vocabCompleted,
+            vocabTotal:       detail.count.vocabTotal,
+            phraseCompleted:  detail.count.phraseCompleted,
+            phraseTotal:      detail.count.phraseTotal,
+            missionCompleted: detail.count.missionCompleted,
+            missionTotal:     detail.count.missionTotal,
+            topMistakesTotal: detail.count.topMistakesTotal,
+            vocabScores:      detail.vocabScores,
+            phraseScores:     detail.phraseScores,
+            missionScores:    detail.missionScores,
+            weakestDim:       detail.weakestDim,
+            weakestSubDim:    detail.weakestSubDim,
+            summary:          detail.summary,
+            topTip:           detail.toptip,
+            topMistakes:      detail.topMistakes.map {
                 SessionScoreMistake(wrong: $0.wrong, correct: $0.correct)
             },
             lessonInfo: dto.lesson.map {

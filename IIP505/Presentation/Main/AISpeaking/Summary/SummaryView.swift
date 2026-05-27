@@ -10,20 +10,17 @@ import SwiftUI
 struct SummaryView: View {
     @State private var viewModel: SummaryViewModel
     var onClose: () -> Void
-    var onTapNextLessonCard: (String) -> Void
     var onStartNextLesson: (String) -> Void
     var onBackToHome: () -> Void
 
     init(
     viewModel: SummaryViewModel,
     onClose: @escaping () -> Void = {},
-    onTapNextLessonCard: @escaping (String) -> Void = { _ in },
     onStartNextLesson: @escaping (String) -> Void = { _ in },
     onBackToHome: @escaping () -> Void = {}
     ) {
         _viewModel = State(initialValue: viewModel)
         self.onClose = onClose
-        self.onTapNextLessonCard = onTapNextLessonCard
         self.onStartNextLesson = onStartNextLesson
         self.onBackToHome = onBackToHome
     }
@@ -107,12 +104,6 @@ struct SummaryView: View {
                             label: viewModel.nextLessonLabel,
                             showsLessonInfo: !viewModel.isEndOfPath
                         )
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            if let id = viewModel.nextLessonId {
-                                onTapNextLessonCard(id)
-                            }
-                        }
 
                         MainButton {
                             if let id = viewModel.nextLessonId {

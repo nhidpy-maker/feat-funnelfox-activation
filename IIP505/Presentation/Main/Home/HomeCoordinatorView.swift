@@ -61,11 +61,8 @@ struct HomeCoordinatorView: View {
                 SummaryView(
                     viewModel: viewModel,
                     onClose: { router.popToRoot() },
-                    onTapNextLessonCard: { id in
-                        router.push(.toScenarioDetail(id: id))
-                    },
                     onStartNextLesson: { id in
-                        router.push(.toSpeaking(id: id))
+                        router.push(.toScenarioDetail(id: id))
                     },
                     onBackToHome: { router.popToRoot() }
                 )

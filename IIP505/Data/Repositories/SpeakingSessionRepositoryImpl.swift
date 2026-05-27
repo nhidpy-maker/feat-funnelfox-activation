@@ -7,6 +7,7 @@
 
 import AperoServiceKitSwift
 import Foundation
+import os
 
 nonisolated final class SpeakingSessionRepositoryImpl: SpeakingSessionRepository
 {
@@ -40,10 +41,19 @@ nonisolated final class SpeakingSessionRepositoryImpl: SpeakingSessionRepository
                 do {
                     var audioKey: String?
                     if let fileUrl = audioFileUrl {
-                        audioKey = try await sdk.upload.uploadFile(
-                            fileURL: fileUrl,
-                            contentType: "audio/m4a"
-                        )
+                        // Audio upload is best-effort — when the presigned S3
+                        // request fails (e.g. SignatureDoesNotMatch from infra),
+                        // fall back to a text-only turn so the conversation
+                        // doesn't stall on retries we can't recover from.
+                        do {
+                            audioKey = try await sdk.upload.uploadFile(
+                                fileURL: fileUrl,
+                                contentType: "audio/m4a"
+                            )
+                        } catch {
+                            AppLogger.app.warning("Audio upload failed, falling back to textonly turn: \(error.localizedDescription, privacy: .public)")
+                            audioKey = nil
+                        }
                     }
 
                     let turn = SessionTurnRequest(

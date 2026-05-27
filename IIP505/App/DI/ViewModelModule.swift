@@ -77,7 +77,11 @@ extension Container {
 
     var languageSettingViewModel: ParameterFactory<(LanguageType, String), LanguageSettingViewModel> {
         self { (type, selectedId) in
-            LanguageSettingViewModel(languageType: type, selectedId: selectedId)
+            LanguageSettingViewModel(
+                languageType: type,
+                selectedId: selectedId,
+                updateProfileUseCase: self.updateProfileUseCase()
+            )
         }
     }
 }

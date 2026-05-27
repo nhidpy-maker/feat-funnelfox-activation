@@ -5,6 +5,7 @@
 //  Created by MacMini0054 on 26/5/26.
 //
 
+import FactoryKit
 import SwiftUI
 
 struct LanguageSettingView: View {
@@ -59,8 +60,13 @@ struct LanguageSettingView: View {
                                     item: item,
                                     isSelected: item.id == viewModel.selectedId,
                                     onTap: {
+                                        guard !viewModel.isUpdating else { return }
                                         viewModel.select(item)
-                                        onSelect(item)
+                                        Task {
+                                            if let saved = await viewModel.confirmSelection() {
+                                                onSelect(saved)
+                                            }
+                                        }
                                     }
                                 )
                             }
@@ -68,6 +74,7 @@ struct LanguageSettingView: View {
                         .padding(.bottom, keyboardHeight > 0 ? keyboardHeight : 20)
                     }
                     .scrollDismissesKeyboard(.immediately)
+                    .disabled(viewModel.isUpdating)
                 }
             }
             .safeAreaPadding(.top)
@@ -77,6 +84,32 @@ struct LanguageSettingView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .ignoresSafeArea(.keyboard)
         .navigationBarBackButtonHidden(true)
+        .overlay {
+            if viewModel.isUpdating {
+                ZStack {
+                    Color.black.opacity(0.15).ignoresSafeArea()
+                    ProgressView()
+                        .tint(.white)
+                        .scaleEffect(1.3)
+                        .padding(24)
+                        .background(
+                            .ultraThinMaterial,
+                            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        )
+                }
+                .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.2), value: viewModel.isUpdating)
+        .alert(
+            "Couldn't update",
+            isPresented: Binding(
+                get: { viewModel.updateError != nil },
+                set: { if !$0 { viewModel.clearError() } }
+            ),
+            actions: { Button("OK", role: .cancel) { viewModel.clearError() } },
+            message: { Text(viewModel.updateError ?? "") }
+        )
         .simultaneousGesture(
             TapGesture().onEnded {
                 isSearchFocused = false
@@ -98,10 +131,7 @@ struct LanguageSettingView: View {
 
 #Preview("Target Language") {
     LanguageSettingView(
-        viewModel: LanguageSettingViewModel(
-            languageType: .target,
-            selectedId: "US"
-        ),
+        viewModel: Container.shared.languageSettingViewModel((.target, "US")),
         onBack: {},
         onSelect: { _ in }
     )
@@ -109,10 +139,7 @@ struct LanguageSettingView: View {
 
 #Preview("Native Language") {
     LanguageSettingView(
-        viewModel: LanguageSettingViewModel(
-            languageType: .native,
-            selectedId: "VN"
-        ),
+        viewModel: Container.shared.languageSettingViewModel((.native, "VN")),
         onBack: {},
         onSelect: { _ in }
     )
@@ -120,10 +147,7 @@ struct LanguageSettingView: View {
 
 #Preview("Japanese selected") {
     LanguageSettingView(
-        viewModel: LanguageSettingViewModel(
-            languageType: .target,
-            selectedId: "JP"
-        ),
+        viewModel: Container.shared.languageSettingViewModel((.native, "JP")),
         onBack: {},
         onSelect: { _ in }
     )

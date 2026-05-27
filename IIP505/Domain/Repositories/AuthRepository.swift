@@ -15,4 +15,11 @@ public protocol AuthRepository: Sendable {
         deadlineWeeks: Int?,
         user: User
     ) async throws
+    func updateProfile(
+        displayName: String?,
+        avatar: String?,
+        nativeLocale: String?,
+        timezone: String?,
+        email: String?
+    ) async throws -> User
 }

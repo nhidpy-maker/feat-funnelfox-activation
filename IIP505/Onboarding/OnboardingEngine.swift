@@ -220,6 +220,7 @@ final class OnboardingEngine {
         analytics.completed(flowId: flow.flowId, durationSeconds: dur, screensSeen: screensSeen)
         resumeStore.clear()
         draftStore.clearAll()
+        print("[Onboarding] Block A complete — flowId=\(flow.flowId), duration=\(dur)s, screens=\(screensSeen)")
         onCompleted()
     }
 
@@ -320,9 +321,10 @@ struct OnboardingEngineView: View {
                           progressTotal: progress?.total,
                           onAdvance: { engine.advance() },
                           onBack: s.showBackButton ? backHandler : nil)
-        case .paywall(let s):
-            PaywallRenderer(spec: s, paywallId: entry.id, flowId: engine.flow.flowId,
-                            analytics: engine.analytics, onAdvance: { engine.advance() })
+        case .paywall(_):
+            PaywallPresenter(placement: .onboardingPaywall201) {
+                engine.advance()
+            }
         case .question(let q):
             QuestionRenderer(spec: q,
                              sectionCount: engine.flow.sectionCount,

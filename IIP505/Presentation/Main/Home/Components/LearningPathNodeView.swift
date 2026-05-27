@@ -10,20 +10,48 @@ import SwiftUI
 struct LearningPathNodeView: View {
     let item: LearningPathItem
     let isLeftAligned: Bool
+    /// Driven by the parent's stagger. Toggles the pop-in for this row.
+    /// Defaults to `true` so previews and any caller that doesn't pass it
+    /// render fully visible.
+    var isRevealed: Bool = true
     var onTap: (() -> Void)?
 
     @State private var isExpanded = false
     @State private var showCardBelow = true
     @State private var nodeHeight: CGFloat = 80
+    /// Continuous breathing scale applied only to the current node, started
+    /// once `isRevealed` flips true.
+    @State private var pulseScale: CGFloat = 1.0
+
+    private var isCurrent: Bool {
+        if case .current = item.state { return true }
+        return false
+    }
 
     var body: some View {
         HStack(spacing: 20) {
             if isLeftAligned {
                 nodeButton
+                    .scaleEffect((isRevealed ? 1.0 : 0.3) * (isCurrent ? pulseScale : 1.0))
+                    .opacity(isRevealed ? 1 : 0)
+                    .offset(y: isRevealed ? 0 : 20)
                 nodeText(alignment: .leading)
+                    .opacity(isRevealed ? 1 : 0)
+                    .offset(x: isRevealed ? 0 : -12, y: isRevealed ? 0 : 8)
             } else {
                 nodeText(alignment: .trailing)
+                    .opacity(isRevealed ? 1 : 0)
+                    .offset(x: isRevealed ? 0 : 12, y: isRevealed ? 0 : 8)
                 nodeButton
+                    .scaleEffect((isRevealed ? 1.0 : 0.3) * (isCurrent ? pulseScale : 1.0))
+                    .opacity(isRevealed ? 1 : 0)
+                    .offset(y: isRevealed ? 0 : 20)
+            }
+        }
+        .onChange(of: isRevealed) { _, revealed in
+            guard revealed, isCurrent else { return }
+            withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) {
+                pulseScale = 1.14
             }
         }
         // Card below: anchor overlay to top of HStack, push card down by nodeHeight
@@ -138,17 +166,17 @@ struct LearningPathNodeView: View {
                     SkillProgress(name: "Task Completion", value: 75, color: Color(hex: "42CE0F")),
                     SkillProgress(name: "Register",        value: 88, color: Color(hex: "F66BF4")),
                 ]
-            )),
+            ), checkpoint: nil),
             isLeftAligned: true,
             onTap: { print("Tapped completed") }
         )
         LearningPathNodeView(
-            item: LearningPathItem(id: "0", title: "First Day at the Office", category: "JOB HUNTING", subcategory: "HR Phone Screen", state: .current, scoreDetail: nil),
+            item: LearningPathItem(id: "0", title: "First Day at the Office", category: "JOB HUNTING", subcategory: "HR Phone Screen", state: .current, scoreDetail: nil, checkpoint: nil),
             isLeftAligned: false,
             onTap: { print("Tapped current") }
         )
         LearningPathNodeView(
-            item: LearningPathItem(id: "2", title: "First Day at the Office", category: "JOB HUNTING", subcategory: "HR Phone Screen", state: .locked, scoreDetail: nil),
+            item: LearningPathItem(id: "2", title: "First Day at the Office", category: "JOB HUNTING", subcategory: "HR Phone Screen", state: .locked, scoreDetail: nil, checkpoint: nil),
             isLeftAligned: true,
             onTap: { print("Tapped locked") }
         )

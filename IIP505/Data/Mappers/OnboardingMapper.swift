@@ -6,7 +6,7 @@ nonisolated enum OnboardingMapper {
     static func toSDKRequest(_ submission: OnboardingSubmission) -> OnboardingRequest {
         OnboardingRequest(
             currentCEFR: AperoServiceKitSwift.CEFRLevel(rawValue: submission.currentCEFR.rawValue) ?? .A1,
-            l1Language: submission.l1Language,
+            l1Language: AperoServiceKitSwift.L1Language(rawValue: submission.l1Language) ?? .vi,
             targetLanguage: submission.targetLanguage,
             userName: submission.userName,
             age: submission.age,

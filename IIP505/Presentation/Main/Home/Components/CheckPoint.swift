@@ -14,6 +14,13 @@ struct CheckPoint: View {
     private let pinSize: CGFloat = 32
     private let pinOverlap: CGFloat = 6
 
+    // Pin scales 0 → 1 via a low-damping spring (natural overshoot).
+    @State private var pinScale: CGFloat = 0
+    // Bubble slides out from behind the pin after a short delay.
+    @State private var bubbleAppeared: Bool = false
+    // Continuous shadow breathing once the drop-in settles.
+    @State private var pulseRadius: CGFloat = 4
+
     var body: some View {
         HStack(alignment: .top, spacing: pinOverlap) {
             if isLeftAligned {
@@ -25,6 +32,30 @@ struct CheckPoint: View {
             }
         }
         .fixedSize(horizontal: true, vertical: false)
+        .onAppear(perform: runAppearAnimations)
+    }
+
+    private func runAppearAnimations() {
+        // Reset to initial values so re-appearing (e.g. switching tabs) has
+        // a starting point to interpolate from. SwiftUI preserves @State
+        // across tab switches, so without this the springs are no-ops.
+        pinScale = 0
+        bubbleAppeared = false
+        pulseRadius = 4
+
+        withAnimation(.spring(response: 1.0, dampingFraction: 0.55)) {
+            pinScale = 1.0
+        }
+        withAnimation(.spring(response: 1.1, dampingFraction: 0.75).delay(0.45)) {
+            bubbleAppeared = true
+        }
+        // Wait for the drop-in to settle before kicking off the forever loop
+        // so the two animations don't visually fight at t=0.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+            withAnimation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true)) {
+                pulseRadius = 10
+            }
+        }
     }
 
     private var bubble: some View {
@@ -43,12 +74,16 @@ struct CheckPoint: View {
             .background(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .fill(backgroundFill)
-                    .shadow(color: accentColor.opacity(0.5), radius: 4, y: 4)
+                    .shadow(color: accentColor.opacity(0.5), radius: pulseRadius, y: 4)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .strokeBorder(strokeGradient, lineWidth: 1)
             )
+            .opacity(bubbleAppeared ? 1 : 0)
+            // Slides in from behind the pin: negative x when pin is on the
+            // left of the HStack, positive x when on the right.
+            .offset(x: bubbleAppeared ? 0 : (isLeftAligned ? -20 : 20))
     }
 
     private var pin: some View {
@@ -56,6 +91,7 @@ struct CheckPoint: View {
             .resizable()
             .scaledToFit()
             .frame(width: pinSize, height: pinSize)
+            .scaleEffect(pinScale)
     }
 
     // MARK: - Per-type palette

@@ -9,9 +9,13 @@ final class HTTPClient: @unchecked Sendable {
     let timestampManager: TimestampManager?
     let backgroundUploader: BackgroundUploader?
     let foregroundUploader: ForegroundUploader
+    let logger: NetworkLogger
 
     init(config: ApeConfig) {
         self.config = config
+        self.logger = NetworkLogger(
+            isEnabled: config.isNetworkLoggingEnabled ?? NetworkLogger.defaultEnabled
+        )
         let session = URLSession(configuration: config.sessionConfiguration)
         self.session = session
         self.foregroundUploader = ForegroundUploader(
@@ -49,8 +53,19 @@ final class HTTPClient: @unchecked Sendable {
         guard let uploader = backgroundUploader else {
             throw ApeError.backgroundSessionNotConfigured
         }
-        return try await Self.withRetry(policy: policy) {
-            try await uploader.upload(endpoint: endpoint, onProgress: onProgress)
+        return try await Self.withRetry(policy: policy, logger: logger) { [self] in
+            let id = NetworkLogger.nextID()
+            let url = config.baseURL.appendingPathComponent(endpoint.path).absoluteString
+            logger.logUploadStart(id: id, method: endpoint.method.rawValue, url: url, bytes: endpoint.body?.count ?? 0)
+            let started = Date()
+            do {
+                let data = try await uploader.upload(endpoint: endpoint, onProgress: onProgress)
+                logger.logUploadResult(id: id, response: nil, bytesSent: endpoint.body?.count ?? 0, elapsed: Date().timeIntervalSince(started))
+                return data
+            } catch {
+                logger.logError(id: id, error: error, elapsed: Date().timeIntervalSince(started))
+                throw error
+            }
         }
     }
 
@@ -71,14 +86,24 @@ final class HTTPClient: @unchecked Sendable {
         }
         return try await withTimestampRetry { [self] in
             try await withAuth401Retry { [self] in
-                try await Self.withRetry(policy: policy) { [self] in
+                try await Self.withRetry(policy: policy, logger: logger) { [self] in
                     // Build request mỗi attempt (timestamp + accessToken có thể đã refresh)
                     let request = try await buildRequest(endpoint, streaming: false, omitBody: true)
-                    return try await foregroundUploader.upload(
-                        request: request,
-                        body: body,
-                        onProgress: onProgress
-                    )
+                    let id = NetworkLogger.nextID()
+                    logger.logRequest(id: id, request: request, body: Data("<\(body.count) bytes upload body>".utf8))
+                    let started = Date()
+                    do {
+                        let data = try await foregroundUploader.upload(
+                            request: request,
+                            body: body,
+                            onProgress: onProgress
+                        )
+                        logger.logUploadResult(id: id, response: nil, bytesSent: body.count, elapsed: Date().timeIntervalSince(started))
+                        return data
+                    } catch {
+                        logger.logError(id: id, error: error, elapsed: Date().timeIntervalSince(started))
+                        throw error
+                    }
                 }
             }
         }
@@ -90,6 +115,7 @@ final class HTTPClient: @unchecked Sendable {
     /// Reset progress về 0 trước mỗi attempt là trách nhiệm của caller (nếu cần).
     static func withRetry<T>(
         policy: RetryPolicy,
+        logger: NetworkLogger? = nil,
         operation: @Sendable () async throws -> T
     ) async throws -> T {
         var attempt = 0
@@ -103,6 +129,7 @@ final class HTTPClient: @unchecked Sendable {
                 }
                 attempt += 1
                 let delay = policy.delay(forAttempt: attempt)
+                logger?.logRetry(attempt: attempt, delay: delay, error: error)
                 try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
                 // Nếu task bị cancel trong lúc ngủ → break
                 if Task.isCancelled {
@@ -128,6 +155,7 @@ final class HTTPClient: @unchecked Sendable {
                   let mgr = timestampManager else {
                 throw error
             }
+            logger.logTimestampRefresh()
             await mgr.refresh()
             return try await operation()
         }
@@ -152,6 +180,7 @@ final class HTTPClient: @unchecked Sendable {
                 throw error
             }
             // Gọi refresher (lỗi từ closure được bubble nguyên si)
+            logger.logTokenRefresh()
             let newTokens = try await refresher(currentRefresh)
             await config.tokenStore.update(
                 access: newTokens.accessToken,
@@ -219,21 +248,11 @@ final class HTTPClient: @unchecked Sendable {
 
     /// Internal: 1 lần fire request + decode T (không qua envelope, không có auth retry).
     private func sendRawDecoded<T: Decodable>(_ endpoint: Endpoint) async throws -> T {
-        let request = try await buildRequest(endpoint, streaming: false)
+        let (data, _) = try await performData(endpoint)
         do {
-            let (data, response) = try await session.data(for: request)
-            try Self.validate(response: response, data: data)
-            do {
-                return try JSONDecoder().decode(T.self, from: data)
-            } catch {
-                throw ApeError.decodingFailed(underlying: error)
-            }
-        } catch let error as ApeError {
-            throw error
-        } catch let urlError as URLError where urlError.code == .cancelled {
-            throw ApeError.cancelled
+            return try JSONDecoder().decode(T.self, from: data)
         } catch {
-            throw ApeError.transport(underlying: error)
+            throw ApeError.decodingFailed(underlying: error)
         }
     }
 
@@ -242,19 +261,36 @@ final class HTTPClient: @unchecked Sendable {
     func sendRaw(_ endpoint: Endpoint) async throws -> Data {
         try await withTimestampRetry { [self] in
             try await withAuth401Retry { [self] in
-                let request = try await buildRequest(endpoint, streaming: false)
-                do {
-                    let (data, response) = try await session.data(for: request)
-                    try Self.validate(response: response, data: data)
-                    return data
-                } catch let error as ApeError {
-                    throw error
-                } catch let urlError as URLError where urlError.code == .cancelled {
-                    throw ApeError.cancelled
-                } catch {
-                    throw ApeError.transport(underlying: error)
-                }
+                let (data, _) = try await performData(endpoint)
+                return data
             }
+        }
+    }
+
+    // MARK: - Data execution (build + log + send + validate)
+
+    /// Build request, fire `session.data(for:)`, validate, đồng thời log
+    /// request/response/error qua `logger`. Map lỗi sang `ApeError` như luồng cũ.
+    private func performData(_ endpoint: Endpoint) async throws -> (Data, URLResponse) {
+        let request = try await buildRequest(endpoint, streaming: false)
+        let id = NetworkLogger.nextID()
+        logger.logRequest(id: id, request: request)
+        let started = Date()
+        do {
+            let (data, response) = try await session.data(for: request)
+            let elapsed = Date().timeIntervalSince(started)
+            logger.logResponse(id: id, response: response, data: data, elapsed: elapsed)
+            try Self.validate(response: response, data: data)
+            return (data, response)
+        } catch let error as ApeError {
+            logger.logError(id: id, error: error, elapsed: Date().timeIntervalSince(started))
+            throw error
+        } catch let urlError as URLError where urlError.code == .cancelled {
+            logger.logError(id: id, error: ApeError.cancelled, elapsed: Date().timeIntervalSince(started))
+            throw ApeError.cancelled
+        } catch {
+            logger.logError(id: id, error: error, elapsed: Date().timeIntervalSince(started))
+            throw ApeError.transport(underlying: error)
         }
     }
 
@@ -266,15 +302,23 @@ final class HTTPClient: @unchecked Sendable {
         try await withTimestampRetry { [self] in
             try await withAuth401Retry { [self] in
                 let request = try await buildRequest(endpoint, streaming: true)
+                let id = NetworkLogger.nextID()
+                logger.logRequest(id: id, request: request)
+                let started = Date()
                 do {
                     let (bytes, response) = try await session.bytes(for: request)
+                    let elapsed = Date().timeIntervalSince(started)
+                    logger.logStreamOpen(id: id, response: response, elapsed: elapsed)
                     try Self.validate(response: response, data: nil)
                     return (bytes, response)
                 } catch let error as ApeError {
+                    logger.logError(id: id, error: error, elapsed: Date().timeIntervalSince(started))
                     throw error
                 } catch let urlError as URLError where urlError.code == .cancelled {
+                    logger.logError(id: id, error: ApeError.cancelled, elapsed: Date().timeIntervalSince(started))
                     throw ApeError.cancelled
                 } catch {
+                    logger.logError(id: id, error: error, elapsed: Date().timeIntervalSince(started))
                     throw ApeError.transport(underlying: error)
                 }
             }
@@ -299,11 +343,21 @@ final class HTTPClient: @unchecked Sendable {
         )
         request.httpMethod = "PUT"
         request.setValue(contentType, forHTTPHeaderField: "Content-Type")
-        return try await foregroundUploader.upload(
-            request: request,
-            body: body,
-            onProgress: onProgress
-        )
+        let id = NetworkLogger.nextID()
+        logger.logUploadStart(id: id, method: "PUT", url: url.absoluteString, bytes: body.count)
+        let started = Date()
+        do {
+            let data = try await foregroundUploader.upload(
+                request: request,
+                body: body,
+                onProgress: onProgress
+            )
+            logger.logUploadResult(id: id, response: nil, bytesSent: body.count, elapsed: Date().timeIntervalSince(started))
+            return data
+        } catch {
+            logger.logError(id: id, error: error, elapsed: Date().timeIntervalSince(started))
+            throw error
+        }
     }
 
     // MARK: - Request building (inject timestamp + access token snapshot)

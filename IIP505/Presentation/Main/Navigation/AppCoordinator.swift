@@ -23,6 +23,10 @@ final class AppCoordinator: BaseViewModel {
     func start() async {
         async let minDelay: Void =
             (try? await Task.sleep(for: .seconds(1.5))) ?? ()
+        // Small delay so the UIKit window is fully ready before presenting the ATT dialog.
+        // Without this, iOS silently rejects the dialog and returns notDetermined immediately.
+        try? await Task.sleep(for: .milliseconds(500))
+        await AdjustManager.shared.requestAttAndWait()
         await silentLogin()
         _ = await minDelay
         stage = onboardingProfile.onboarded ? .main : .onboarding

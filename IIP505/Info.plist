@@ -24,9 +24,11 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSUserTrackingUsageDescription</key>
+	<string>We use this to deliver personalized content and measure the effectiveness of our ads.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Used to capture your voice during speaking exercises.</string>
-	<key>NSSpeechRecognitionUsageDescription</key>
+<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Used to transcribe your speech on-device during speaking exercises.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>

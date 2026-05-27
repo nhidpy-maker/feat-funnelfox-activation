@@ -20,11 +20,9 @@ Package.pins
 Package.resolved
 
 # CocoaPods
-Pods/
+Pods/*
+.idea
 
-# RevenueCat / Firebase secrets — never commit
-IIP505/Onboarding/Secrets.swift
-GoogleService-Info.plist
 
 # Carthage
 Carthage/Build/

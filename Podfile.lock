@@ -1,3 +1,31 @@
-PODFILE CHECKSUM: f668202d037f556d4cc64d94e54c566da42f18d1
+PODS:
+  - Adjust (5.5.0):
+    - Adjust/Adjust (= 5.5.0)
+  - Adjust/Adjust (5.5.0):
+    - AdjustSignature (= 3.62.0)
+  - AdjustSignature (3.62.0)
+  - RevenueCat (5.47.0)
+  - RevenueCatUI (5.47.0):
+    - RevenueCat (= 5.47.0)
+
+DEPENDENCIES:
+  - Adjust (= 5.5.0)
+  - RevenueCat (= 5.47.0)
+  - RevenueCatUI (= 5.47.0)
+
+SPEC REPOS:
+  trunk:
+    - Adjust
+    - AdjustSignature
+    - RevenueCat
+    - RevenueCatUI
+
+SPEC CHECKSUMS:
+  Adjust: a0095eda439b925f809b0efbf64923c05701e937
+  AdjustSignature: 682d788005a6e21557913a9dc0381ae8d943ca0a
+  RevenueCat: e9024be15991ff39bf6bd887def57693115ec8c5
+  RevenueCatUI: 5c59977655854eddd7588d52c0a6b156a5c9430e
+
+PODFILE CHECKSUM: e018a426e504e0f8a4f6c8b893ff843ad4760a55
 
 COCOAPODS: 1.16.2

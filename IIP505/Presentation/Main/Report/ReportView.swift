@@ -12,6 +12,8 @@ struct ReportView: View {
     @State private var viewModel = Container.shared.reportViewModel()
     let onSetting: () -> Void
     @Environment(ToastManager.self) private var toast
+    
+    private let screenHeight = windowHeight()
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -69,7 +71,7 @@ struct ReportView: View {
 
                         weeklyActivityCard
 
-                        Spacer().frame(height: 30)
+                        Spacer().frame(height: screenHeight * 0.2)
                     }
                 }
             }

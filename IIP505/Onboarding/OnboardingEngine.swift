@@ -4,6 +4,16 @@ import UIKit
 import Observation
 import os
 
+// TODO json default
+//  {
+//             "type": "paywall",
+//             "id": "Paywall 4",
+//             "enabled": true,
+//             "spec": {
+//               "offering_id": "default"
+//             }
+//           },
+
 @Observable
 final class OnboardingEngine {
     let flow: FlowSpec
@@ -44,7 +54,7 @@ final class OnboardingEngine {
         self.resumeStore = resumeStore
         self.draftStore = draftStore
         self.onCompleted = onCompleted
-        self.currentIndex = Self.firstEnabledIndex(in: flow.screens, from: 0) ?? flow.screens.count
+        self.currentIndex = Self.firstEnabledIndex(in: flow.screens, from: 0, isPremium: RevenueCatManager.shared.isPremium) ?? flow.screens.count
         // Resume from a saved screen if the screenId still exists in this flow
         // and the flow id matches. Mismatch → wipe and start fresh.
         if let saved = resumeStore.load() {
@@ -147,7 +157,7 @@ final class OnboardingEngine {
     func advance() {
         emitExit(nextAction: .advance)
         tracker.clear()
-        guard let next = Self.firstEnabledIndex(in: flow.screens, from: currentIndex + 1) else {
+        guard let next = Self.firstEnabledIndex(in: flow.screens, from: currentIndex + 1, isPremium: RevenueCatManager.shared.isPremium) else {
             complete()
             return
         }
@@ -158,7 +168,7 @@ final class OnboardingEngine {
     func back() {
         emitExit(nextAction: .back)
         tracker.clear()
-        guard let prev = Self.previousEnabledIndex(in: flow.screens, before: currentIndex) else {
+        guard let prev = Self.previousEnabledIndex(in: flow.screens, before: currentIndex, isPremium: RevenueCatManager.shared.isPremium) else {
             return
         }
         lastDirection = .backward
@@ -224,32 +234,31 @@ final class OnboardingEngine {
         onCompleted()
     }
 
-    private static func firstEnabledIndex(in screens: [ScreenEntry], from start: Int) -> Int? {
+    private static func firstEnabledIndex(in screens: [ScreenEntry], from start: Int, isPremium: Bool = false) -> Int? {
         var i = start
         while i < screens.count {
-            if isBlockAEligible(screens[i]) { return i }
+            if isBlockAEligible(screens[i], isPremium: isPremium) { return i }
             i += 1
         }
         return nil
     }
 
-    private static func previousEnabledIndex(in screens: [ScreenEntry], before end: Int) -> Int? {
+    private static func previousEnabledIndex(in screens: [ScreenEntry], before end: Int, isPremium: Bool = false) -> Int? {
         var i = end - 1
         while i >= 0 {
-            if isBlockAEligible(screens[i]) { return i }
+            if isBlockAEligible(screens[i], isPremium: isPremium) { return i }
             i -= 1
         }
         return nil
     }
 
-    /// Block A only renders story / paywall / question. Any finalize-type
-    /// entry (summary / loading / learning_path) that slips into Block A's
-    /// Remote Config — e.g. from a stale publish before the schema split —
-    /// is silently skipped instead of crashing the flow.
-    private static func isBlockAEligible(_ entry: ScreenEntry) -> Bool {
+    /// Block A only renders story / paywall / question. Paywall is skipped when user is already premium.
+    /// Any finalize-type entry is silently skipped instead of crashing the flow.
+    private static func isBlockAEligible(_ entry: ScreenEntry, isPremium: Bool = false) -> Bool {
         guard entry.enabled else { return false }
         switch entry.spec {
-        case .story, .paywall, .question: return true
+        case .story, .question: return true
+        case .paywall: return !isPremium
         case .summary, .loading, .learningPath: return false
         }
     }
@@ -321,7 +330,7 @@ struct OnboardingEngineView: View {
                           progressTotal: progress?.total,
                           onAdvance: { engine.advance() },
                           onBack: s.showBackButton ? backHandler : nil)
-        case .paywall(_):
+        case .paywall(let spec):
             PaywallPresenter(placement: .onboardingPaywall201) {
                 engine.advance()
             }

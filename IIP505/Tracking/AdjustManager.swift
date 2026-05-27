@@ -2,6 +2,7 @@ import Foundation
 import AdjustSdk
 import AppTrackingTransparency
 import Combine
+import RevenueCat
 
 /// Adjust SDK lifecycle + ATT request coordinator.
 ///
@@ -104,6 +105,13 @@ final class AdjustManager: NSObject, ObservableObject, AdjustDelegate {
 
     // MARK: - Internal
 
+    /// Called by RevenueCatManager after RC is configured — pushes already-fetched Adjust ID to RC.
+    func syncAdjustIdToRC() {
+        guard Purchases.isConfigured, let id = adjustId, !id.isEmpty else { return }
+        Purchases.shared.attribution.setAdjustID(id)
+        print("[ATT] Adjust ID synced to RC (post-RC-init): \(id)")
+    }
+
     private func getAdjustIdAndSync() {
         guard adjustSyncTask == nil else { return }
         adjustSyncTask = Task { [weak self] in
@@ -111,6 +119,10 @@ final class AdjustManager: NSObject, ObservableObject, AdjustDelegate {
             if let id = await Adjust.adid(), !id.isEmpty {
                 await MainActor.run {
                     if id != self.adjustId { self.adjustId = id }
+                }
+                if Purchases.isConfigured {
+                    Purchases.shared.attribution.setAdjustID(id)
+                    print("[ATT] Adjust ID synced to RC: \(id)")
                 }
             }
         }

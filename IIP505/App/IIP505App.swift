@@ -13,7 +13,7 @@ private func _revcatSetupOnce() {
     guard !Once.done else { return }
     Once.done = true
     Task {
-        await RevenueCatManager.shared.configure(apiKey: AppSecrets.revenueCatApiKey)
+        await RevenueCatManager.shared.configure(apiKey: AppSecrets.revenueCatApiKey, entitlementIdentifier: AppSecrets.revenueCatEntitlement)
     }
 }
 
@@ -34,7 +34,10 @@ struct IIP505App: App {
             AppCoordinatorView()
                 .environment(toastManager)
                 .appToast(toastManager)
-                .onAppear { _revcatSetupOnce() }
+                .onAppear {
+                    RevenueCatManager.shared.toastManager = toastManager
+                    _revcatSetupOnce()
+                }
                 .onOpenURL { DeeplinkHandler.shared.handleOpenURL($0) }
                 .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) {
                     DeeplinkHandler.shared.handleUniversalLink($0)

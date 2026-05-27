@@ -32,9 +32,12 @@ public actor RevenueCatPurchaseRepository: PurchaseRepository {
     public func paywallOffering(for placement: PaywallPlacement) async -> Offering? {
         do {
             let offerings = try await Purchases.shared.offerings()
-            return offerings.currentOffering(forPlacement: placement.identifier)
+            print("[Paywall] repo — offerings fetched count=\(offerings.all.count), keys=[\(offerings.all.keys.joined(separator: ", "))]")
+            let offering = offerings.currentOffering(forPlacement: placement.identifier) ?? offerings.current
+            print("[Paywall] repo — resolved offering=\(offering?.identifier ?? "nil") for placement=\(placement.identifier)")
+            return offering
         } catch {
-            print("[Paywall] paywallOffering(placement=\(placement.identifier)) — error: \(error)")
+            print("[Paywall] repo — paywallOffering error: \(error)")
             return nil
         }
     }
@@ -60,32 +63,34 @@ public actor RevenueCatPurchaseRepository: PurchaseRepository {
 
     // MARK: - Purchase / Restore
 
-    public func purchase(productID: String, placement: PaywallPlacement) async throws {
+    public func purchase(productID: String, placement: PaywallPlacement, entitlementIdentifier: String) async throws -> Bool {
         let offerings = try await Purchases.shared.offerings()
         let package = offerings
             .currentOffering(forPlacement: placement.identifier)?
             .availablePackages
             .first { $0.storeProduct.productIdentifier == productID }
         guard let package else { throw PurchaseError.unavailable }
-        try await makePurchase(package: package)
+        return try await makePurchase(package: package, entitlementIdentifier: entitlementIdentifier)
     }
 
-    public func purchase(productID: String, offeringId: String) async throws {
+    public func purchase(productID: String, offeringId: String, entitlementIdentifier: String) async throws -> Bool {
         let offerings = try await Purchases.shared.offerings()
         let package = offerings.all[offeringId]?
             .availablePackages
             .first { $0.storeProduct.productIdentifier == productID }
         guard let package else { throw PurchaseError.unavailable }
-        try await makePurchase(package: package)
+        return try await makePurchase(package: package, entitlementIdentifier: entitlementIdentifier)
     }
 
-    private func makePurchase(package: Package) async throws {
+    private func makePurchase(package: Package, entitlementIdentifier: String) async throws -> Bool {
         let result = try await Purchases.shared.purchase(package: package)
         if result.userCancelled { throw PurchaseError.userCancelled }
+        return result.customerInfo.entitlements[entitlementIdentifier]?.isActive == true
     }
 
-    public func restore() async throws {
-        _ = try await Purchases.shared.restorePurchases()
+    public func restore(entitlementIdentifier: String) async throws -> Bool {
+        let info = try await Purchases.shared.restorePurchases()
+        return info.entitlements[entitlementIdentifier]?.isActive == true
     }
 }
 

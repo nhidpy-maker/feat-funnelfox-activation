@@ -20,11 +20,12 @@ public final class RevenueCatManager {
     private let _repo: RevenueCatPurchaseRepository
 
     /// Entitlement identifier to check for premium status. Override before calling `configure`.
-    public var entitlementIdentifier: String = "premium"
+    public private(set) var entitlementIdentifier: String = "premium"
 
-    /// `true` when the user has at least one active entitlement.
-    /// Updated automatically by `configure` and `fetchUserInfo`.
-    public private(set) var isPremium: Bool = false
+    // TODO: duypd — set false & uncomment isPremium assignments to restore real entitlement check
+    public private(set) var isPremium: Bool = true
+
+    weak var toastManager: ToastManager?
 
     private init() {
         _repo = RevenueCatPurchaseRepository()
@@ -34,47 +35,46 @@ public final class RevenueCatManager {
 
     /// Configure the SDK, fetch subscription status, and preload all placements concurrently.
     /// Call once at app launch — safe to `await` from `App.init` or `applicationDidFinishLaunching`.
-    public func configure(apiKey: String) async {
+    public func configure(apiKey: String, entitlementIdentifier: String = "premium") async {
+        self.entitlementIdentifier = entitlementIdentifier
         let bundleId = Bundle.main.bundleIdentifier ?? "unknown"
         let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
         print("[Paywall] configure — SDK init started")
         print("[Paywall] configure — app bundleId=\(bundleId), version=\(appVersion) (\(build))")
         print("[Paywall] configure — apiKey=\(String(apiKey.prefix(12)))…")
+        Purchases.logLevel = .debug
         await _repo.configure(apiKey: apiKey)
+        AdjustManager.shared.syncAdjustIdToRC()
         let sdkVersion = Purchases.frameworkVersion
-        let rcAppUserId = await (try? Purchases.shared.customerInfo())?.originalAppUserId ?? "unknown"
         print("[Paywall] configure — RC SDK version=\(sdkVersion)")
-        print("[Paywall] configure — RC originalAppUserId=\(rcAppUserId)")
-        async let user: Bool = fetchUserInfo()
+        async let user: Void = fetchUserInfo()
         async let preload: Void = _repo.preloadAllPlacements()
         _ = await (user, preload)
         print("[Paywall] configure — done, isPremium=\(self.isPremium)")
     }
 
-    /// Fetches current entitlement status and updates `isPremium`. Returns the new value.
-    @discardableResult
-    public func fetchUserInfo() async -> Bool {
+    public func fetchUserInfo() async {
         guard let info = try? await Purchases.shared.customerInfo() else {
             print("[Paywall] fetchUserInfo — failed to fetch customerInfo")
-            isPremium = false
-            return false
+            // isPremium = false
+            return
         }
         let allEntitlements = info.entitlements.all
         print("[Paywall] fetchUserInfo — entitlements count=\(allEntitlements.count)")
         allEntitlements.forEach { id, e in
             print("[Paywall] fetchUserInfo — entitlement id=\(id), isActive=\(e.isActive), product=\(e.productIdentifier), expiration=\(e.expirationDate?.description ?? "nil")")
         }
-        isPremium = info.entitlements[entitlementIdentifier]?.isActive == true
+        // TODO: duypd — uncomment to restore real entitlement check
+        // isPremium = info.entitlements[entitlementIdentifier]?.isActive == true
         print("[Paywall] fetchUserInfo — checking '\(entitlementIdentifier)' → isPremium=\(isPremium)")
-        return isPremium
     }
 
     /// Preloads offerings cache and refreshes user info concurrently for a placement.
     public func fetchPlacement(_ placement: PaywallPlacement) async {
         print("[Paywall] fetchPlacement — \(placement.identifier)")
         async let preload: Void = _repo.preloadAllPlacements()
-        async let user: Bool = fetchUserInfo()
+        async let user: Void = fetchUserInfo()
         _ = await (preload, user)
         print("[Paywall] fetchPlacement — done, isPremium=\(isPremium)")
     }
@@ -85,10 +85,11 @@ public final class RevenueCatManager {
     @discardableResult
     public func purchase(productID: String, placement: PaywallPlacement) async -> Bool {
         do {
-            try await _repo.purchase(productID: productID, placement: placement)
-            return await fetchUserInfo()
+            let active = try await _repo.purchase(productID: productID, placement: placement, entitlementIdentifier: entitlementIdentifier)
+            // isPremium = active
+            return active
         } catch {
-            // TODO: open paywall for `placement` as fallback
+            toastManager?.show(purchaseErrorMessage(error), type: .error)
             return false
         }
     }
@@ -97,23 +98,35 @@ public final class RevenueCatManager {
     @discardableResult
     public func purchase(productID: String, offeringId: String) async -> Bool {
         do {
-            try await _repo.purchase(productID: productID, offeringId: offeringId)
-            return await fetchUserInfo()
+            let active = try await _repo.purchase(productID: productID, offeringId: offeringId, entitlementIdentifier: entitlementIdentifier)
+            // isPremium = active
+            return active
         } catch {
-            // TODO: open paywall fallback
+            toastManager?.show(purchaseErrorMessage(error), type: .error)
             return false
         }
     }
 
-    /// Restores past purchases. On error opens the paywall as fallback (if placement provided).
+    /// Restores past purchases. Uses the CustomerInfo returned by RC directly — no second API call.
     @discardableResult
     public func restore(fallbackPlacement: PaywallPlacement? = nil) async -> Bool {
         do {
-            try await _repo.restore()
-            return await fetchUserInfo()
+            let active = try await _repo.restore(entitlementIdentifier: entitlementIdentifier)
+            // isPremium = active
+            return active
         } catch {
-            // TODO: open paywall for `fallbackPlacement` as fallback (if provided)
+            toastManager?.show(purchaseErrorMessage(error), type: .error)
             return false
+        }
+    }
+
+    private func purchaseErrorMessage(_ error: Error) -> String {
+        switch error {
+        case PurchaseError.userCancelled:   return ""
+        case PurchaseError.unavailable:     return "This product is currently unavailable. Please try again later."
+        case PurchaseError.network:         return "Purchase failed due to a network issue. Please check your connection."
+        case PurchaseError.alreadyOwnedByAnotherAccount: return "This subscription is already linked to another account."
+        default:                            return "Something went wrong. Please try again."
         }
     }
 
@@ -123,7 +136,7 @@ public final class RevenueCatManager {
         print("[Paywall] paywallOffering — fetching by offeringId=\(offeringId)")
         let offering = await _repo.offering(byId: offeringId)
         if let offering {
-            print("[Paywall] paywallOffering — found offering=\(offering.identifier)")
+            print("[Paywall] paywallOffering — found offering=\(offering)")
         } else {
             print("[Paywall] paywallOffering — nil for offeringId=\(offeringId)")
         }
@@ -148,9 +161,9 @@ public final class RevenueCatManager {
     ) {
         print("[Paywall] dismissed — placement=\(placement.identifier), refreshing status")
         Task {
-            let premium = await fetchUserInfo()
-            print("[Paywall] notifyDismiss — isPremium=\(premium)")
-            onDismiss(premium, placement)
+            await fetchUserInfo()
+            print("[Paywall] notifyDismiss — isPremium=\(isPremium)")
+            onDismiss(isPremium, placement)
         }
     }
 }

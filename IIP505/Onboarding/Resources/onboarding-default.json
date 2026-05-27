@@ -85,14 +85,6 @@
             }
           },
           {
-            "type": "paywall",
-            "id": "Paywall 4",
-            "enabled": true,
-            "spec": {
-              "offering_id": "default"
-            }
-          },
-          {
             "type": "question",
             "id": "OB-question_01",
             "enabled": true,

@@ -30,8 +30,7 @@ public final class PaywallCoordinator: ObservableObject {
     /// Convenience: restore purchases, dismiss on success, and return whether premium is active.
     @discardableResult
     public func restore() async -> Bool {
-        try? await repository.restore()
-        let isActive = await repository.isEntitlementActive("premium")
+        let isActive = await RevenueCatManager.shared.restore()
         if isActive { dismiss() }
         return isActive
     }

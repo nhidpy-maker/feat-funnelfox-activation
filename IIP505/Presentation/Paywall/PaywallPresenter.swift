@@ -5,6 +5,8 @@ import SwiftUI
 struct PaywallPresenter: View {
 
     let placement: PaywallPlacement
+    /// When set, bypasses placement lookup and loads this offering directly.
+    var offeringId: String? = nil
     let onDismiss: () -> Void
 
     @State private var state: LoadState = .loading
@@ -40,52 +42,33 @@ struct PaywallPresenter: View {
         }
     }
 
-    private let targetOfferingId = "201_12.99_4.99"
-
     private func load() async {
-        print("[Paywall] load — start, placement=\(placement.identifier), targetOfferingId=\(targetOfferingId)")
-        do {
-            print("[Paywall] load — fetching offerings…")
-            let offerings = try await Purchases.shared.offerings()
-            print("[Paywall] load — offerings fetched, count=\(offerings.all.count), keys=[\(offerings.all.keys.joined(separator: ", "))]")
-            print("[Paywall] load — current=\(offerings.current?.identifier ?? "nil")")
-
-            if let offering = offerings.all[targetOfferingId] {
-                print("[Paywall] load — found offering=\(offering.identifier), packages=\(offering.availablePackages.count)")
-                offering.availablePackages.forEach {
-                    print("[Paywall] load — package: \($0.identifier), product=\($0.storeProduct.productIdentifier), price=\($0.localizedPriceString)")
-                }
-                state = .loaded(offering)
-                print("[Paywall] load — state → .loaded")
-            } else {
-                print("[Paywall] load — offering \(targetOfferingId) NOT found → falling back to DefaultPaywallView")
-                fallbackOfferingId = targetOfferingId
-                state = .failed
-            }
-        } catch {
-            print("[Paywall] load — error fetching offerings: \(error)")
-            fallbackOfferingId = targetOfferingId
+        if RevenueCatManager.shared.isPremium {
+            print("[Paywall] load - user subscription, finish !")
+            onDismiss()
+            return
+        }
+        print("[Paywall] load — start, placement=\(placement.identifier), offeringId=\(offeringId ?? "nil")")
+        let offering: Offering?
+        if let offeringId {
+            offering = await RevenueCatManager.shared.offering(byId: offeringId)
+            print("[Paywall] load — loaded by offeringId=\(offeringId): \(offering?.identifier ?? "nil")")
+        } else {
+            offering = await RevenueCatManager.shared.paywallOffering(for: placement)
+            print("[Paywall] load — loaded by placement=\(placement.identifier): \(offering?.identifier ?? "nil")")
+        }
+        guard let offering else {
+            print("[Paywall] load — no offering → .failed")
             state = .failed
-            print("[Paywall] load — state → .failed (error)")
+            return
         }
-    }
-
-    private func loadFallbackPlans() async -> ([PaywallPlan], String) {
-        do {
-            let offerings = try await Purchases.shared.offerings()
-            guard let offering = offerings.all[targetOfferingId] else { return ([], targetOfferingId) }
-            let plans = offering.availablePackages.map {
-                PaywallPlan(
-                    id: $0.storeProduct.productIdentifier,
-                    title: $0.storeProduct.localizedTitle,
-                    price: $0.localizedPriceString
-                )
-            }
-            return (plans, targetOfferingId)
-        } catch {
-            print("[Paywall] loadFallbackPlans — error: \(error)")
-            return ([], targetOfferingId)
+        print("[Paywall] load — offering=\(offering.identifier), packages=\(offering.availablePackages.count)")
+        offering.availablePackages.forEach {
+            print("[Paywall] load — package: \($0.identifier), product=\($0.storeProduct.productIdentifier), price=\($0.localizedPriceString)")
         }
+        fallbackOfferingId = offering.identifier
+        state = .loaded(offering)
+        print("[Paywall] load — state → .loaded")
     }
 
     private enum LoadState {

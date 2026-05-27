@@ -10,12 +10,12 @@ public protocol PurchaseRepository: Sendable {
     /// Returns `true` if the entitlement `identifier` is currently active for this user.
     func isEntitlementActive(_ identifier: String) async -> Bool
 
-    /// Purchases from the placement's offering. Throws on failure or user cancellation.
-    func purchase(productID: String, placement: PaywallPlacement) async throws
+    /// Purchases from the placement's offering. Returns whether the entitlement is now active. Throws on failure.
+    func purchase(productID: String, placement: PaywallPlacement, entitlementIdentifier: String) async throws -> Bool
 
-    /// Purchases from a specific offering by id. Used by the default paywall fallback.
-    func purchase(productID: String, offeringId: String) async throws
+    /// Purchases from a specific offering by id. Returns whether the entitlement is now active. Throws on failure.
+    func purchase(productID: String, offeringId: String, entitlementIdentifier: String) async throws -> Bool
 
-    /// Restores past purchases. Throws on failure.
-    func restore() async throws
+    /// Restores past purchases and returns whether the entitlement is now active. Throws on failure.
+    func restore(entitlementIdentifier: String) async throws -> Bool
 }

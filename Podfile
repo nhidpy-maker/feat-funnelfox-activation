@@ -6,8 +6,8 @@ target 'IIP505' do
   use_frameworks!
 
   # Pods for IIP505
-  pod 'RevenueCat', '~> 5.0'
-  pod 'RevenueCatUI', '~> 5.0'
+  pod 'RevenueCat', '5.47.0'
+  pod 'RevenueCatUI', '5.47.0'
   pod 'Adjust', '5.5.0'
 
 end

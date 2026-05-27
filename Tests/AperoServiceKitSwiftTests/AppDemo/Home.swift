@@ -84,7 +84,12 @@ final class HomeIntegrationTests: XCTestCase {
                       Top Tip: \(score.topTip ?? "nil")
                     """)
             }
+            if let cp = lesson.checkpoint {
+                print("    Checkpoint: type=\(cp.type) message=\(cp.message)")
+            }
         }
+        let withCheckpoint = page.data.filter { $0.checkpoint != nil }
+        print("=== Lessons có checkpoint: \(withCheckpoint.count)/\(page.data.count) ===")
         XCTAssertFalse(page.data.isEmpty)
     }
 

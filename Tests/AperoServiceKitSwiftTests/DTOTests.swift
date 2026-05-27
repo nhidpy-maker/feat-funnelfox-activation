@@ -296,6 +296,24 @@ final class DTOTests: XCTestCase {
         let lesson = try JSONDecoder().decode(Lesson.self, from: Data(json.utf8))
         XCTAssertEqual(lesson.status, .locked)
         XCTAssertNil(lesson.lastScore)
+        XCTAssertNil(lesson.checkpoint)
+    }
+
+    func testLessonDecodingWithCheckpoint() throws {
+        let json = #"""
+        {
+          "id":"l3","lessonRef":"lesson.002","missions":[],
+          "status":"COMPLETED","unlockedAt":null,"completedAt":"2026-05-20T08:34:09.320Z","lastScore":null,
+          "scenario":{"id":"s3","title":"T","description":null},
+          "context":{"id":"c3","name":"Ctx"},
+          "topic":{"id":"t3","name":"Tpc"},
+          "checkpoint":{"type":"pathProgress","message":"Quarter of the Way There"}
+        }
+        """#
+        let lesson = try JSONDecoder().decode(Lesson.self, from: Data(json.utf8))
+        XCTAssertEqual(lesson.status, .completed)
+        XCTAssertEqual(lesson.checkpoint?.type, "pathProgress")
+        XCTAssertEqual(lesson.checkpoint?.message, "Quarter of the Way There")
     }
 
     func testLessonDecodingUpcomingWithMissionAudio() throws {

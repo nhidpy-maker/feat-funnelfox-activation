@@ -85,6 +85,21 @@ public struct LessonLastScore: Codable, Sendable, Equatable {
     }
 }
 
+/// Checkpoint (huy hiệu cột mốc) gắn vào 1 lesson trong danh sách §5.2.
+/// Chỉ xuất hiện trên lesson `COMPLETED` đã đạt cột mốc; `null` nếu chưa.
+/// Khác với `OnboardingCheckpoint` (§5.1) — bản này không có `atLesson`.
+public struct LessonCheckpoint: Codable, Sendable, Equatable {
+    /// `pathProgress` | `quality` | `perDim` (giữ String để forward-compatible
+    /// khi backend thêm loại mới — đồng nhất với `OnboardingCheckpoint.type`).
+    public let type: String
+    public let message: String
+
+    public init(type: String, message: String) {
+        self.type = type
+        self.message = message
+    }
+}
+
 /// Item trong response `GET /learning/lessons`.
 public struct Lesson: Codable, Sendable, Equatable {
     public let id: String
@@ -97,6 +112,7 @@ public struct Lesson: Codable, Sendable, Equatable {
     public let scenario: Scenario
     public let context: NamedRef
     public let topic: NamedRef
+    public let checkpoint: LessonCheckpoint?
 
     public init(
         id: String,
@@ -108,7 +124,8 @@ public struct Lesson: Codable, Sendable, Equatable {
         lastScore: LessonLastScore?,
         scenario: Scenario,
         context: NamedRef,
-        topic: NamedRef
+        topic: NamedRef,
+        checkpoint: LessonCheckpoint? = nil
     ) {
         self.id = id
         self.lessonRef = lessonRef
@@ -120,5 +137,6 @@ public struct Lesson: Codable, Sendable, Equatable {
         self.scenario = scenario
         self.context = context
         self.topic = topic
+        self.checkpoint = checkpoint
     }
 }

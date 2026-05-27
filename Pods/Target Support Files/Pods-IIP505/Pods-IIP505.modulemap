@@ -1,6 +1,0 @@
-framework module Pods_IIP505 {
-  umbrella header "Pods-IIP505-umbrella.h"
-
-  export *
-  module * { export * }
-}

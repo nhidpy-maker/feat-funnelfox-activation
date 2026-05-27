@@ -7,7 +7,8 @@
 
 import Foundation
 
-enum AppModal: Routable {
-    case paywall
-    case paywallLastChance
+enum AppModal: Hashable, Identifiable {
+    case paywall(PaywallPlacement)
+
+    var id: Self { self }
 }

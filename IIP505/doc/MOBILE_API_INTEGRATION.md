@@ -5,6 +5,16 @@
 
 ---
 
+## Changelog
+
+| Date | Section | Change |
+|------|---------|--------|
+| 2026-05-27 | [§5.1 Onboarding](#51-onboarding) | **Validation hardened**: `l1_language` now strict enum (`vi` `ja` `ko` `th` `pt` `es` `fr` `de` `hi`) — sending `"en"` returns `400 ERR16`. `current_cefr` / `target_cefr` validated against `A0`–`C2`. Failure cases table updated. |
+| 2026-05-27 | [§5.3 Lesson Detail](#53-lesson-detail) | Added `?source=explore` query param to bypass LP lock check for Explore mode. |
+| 2026-05-27 | [§11 Explore Flow](#11-explore-flow) | Added step `2.5 GET /lessons/:id?source=explore` to flow overview. |
+
+---
+
 ## Table of Contents
 
 - [Mobile API Integration Guide](#mobile-api-integration-guide)
@@ -58,7 +68,7 @@
     - [11.3 Start Explore Session](#113-start-explore-session)
     - [11.4 Reset Scenario Progress](#114-reset-scenario-progress)
   - [12. Update User Profile](#12-update-user-profile)
-    - [12.1 PATCH /auth/me](#121-patch-authme)
+    - [12.1 PATCH /api/v1/auth/me](#121-patch-apiv1authme)
     - [12.2 Supported Fields](#122-supported-fields)
     - [12.3 Supported Native Locales](#123-supported-native-locales)
     - [12.4 Failure Cases](#124-failure-cases)
@@ -129,7 +139,7 @@
 | `ERR08`   | 400  | Required signature header missing               | Include all three: `x-api-signature`, `x-api-timestamp`, `x-api-bundleid` |
 | `ERR09`   | 400  | Missing `timestamp` or `signature` param        | Both headers must be non-empty                                            |
 | `ERR15`   | 401  | Unauthorized — missing or malformed token       | Clear tokens, redirect to login                                           |
-| `ERR108`  | 401  | Access token expired                            | Call `POST /auth/refresh`, retry once                                     |
+| `ERR108`  | 401  | Access token expired                            | Call `POST /api/v1/auth/refresh`, retry once                                     |
 | `ERR109`  | 401  | Token invalid (signature bad, version mismatch) | Clear tokens, redirect to login                                           |
 | `ERR16`   | 400  | Validation failure — bad input fields           | Show field-level error to user                                            |
 | `ERR100`  | 400  | Bad request (generic)                           | Check request body                                                        |
@@ -150,7 +160,7 @@
 **No auth required.**
 
 ```
-POST /v1/auth/login
+POST /api/v1/auth/login
 ```
 
 **Request body**
@@ -196,7 +206,7 @@ POST /v1/auth/login
 Send the **refresh token** in the **request body** (not in the Authorization header).
 
 ```
-POST /v1/auth/refresh
+POST /api/v1/auth/refresh
 Content-Type: application/json
 ```
 
@@ -231,7 +241,7 @@ Content-Type: application/json
 ### 4.3 Get Current User
 
 ```
-GET /v1/auth/me
+GET /api/v1/auth/me
 Authorization: Bearer <accessToken>
 ```
 
@@ -249,7 +259,7 @@ Authorization: Bearer <accessToken>
 ### 4.4 Logout
 
 ```
-POST /v1/auth/logout
+POST /api/v1/auth/logout
 Authorization: Bearer <accessToken>
 ```
 
@@ -271,7 +281,7 @@ No request body.
 
 ```
 Any request → response 401 + errorCode ERR108
-  ├─ Call POST /auth/refresh  body: { "refreshToken": "<storedRefreshToken>" }
+  ├─ Call POST /api/v1/auth/refresh  body: { "refreshToken": "<storedRefreshToken>" }
   │   ├─ Success → store new accessToken + refreshToken → retry original request (once)
   │   └─ Failure (ERR108 / ERR109) → clear all tokens → redirect to login
   └─ errorCode ERR15 / ERR109 → clear all tokens → redirect to login immediately
@@ -285,18 +295,18 @@ Any request → response 401 + errorCode ERR108
 
 ```
 Login → (if onboardingCompletedAt null) Onboarding
-  → GET /learning/dashboard        — home screen (status, score chart, learning time)
-  → GET /learning/current-lesson   — pick up where left off
-  → GET /learning/lessons          — full lesson list with pagination
-  → GET /learning/lessons/:id      — show detail (vocab, phrases, questions)
-  → POST /conversations            — create conversation linked to lesson
-  → POST /learning/session/:convId — stream first turn (empty body)
+  → GET /api/v1/learning/dashboard        — home screen (status, score chart, learning time)
+  → GET /api/v1/learning/current-lesson   — pick up where left off
+  → GET /api/v1/learning/lessons          — full lesson list with pagination
+  → GET /api/v1/learning/lessons/:id      — show detail (vocab, phrases, questions)
+  → POST /api/v1/conversations            — create conversation linked to lesson
+  → POST /api/v1/learning/session/:convId — stream first turn (empty body)
   → [user speaks/types]
-  → POST /learning/session/:convId — send user reply
+  → POST /api/v1/learning/session/:convId — send user reply
   → ... (repeat until stream_end.isFinished = true)
-  → POST /learning/session/:convId/quiz-eval — evaluate each quiz
-  → POST /learning/session/:convId/score     — finalize lesson score
-  → GET /learning/dashboard                  — refresh home screen after lesson
+  → POST /api/v1/learning/session/:convId/quiz-eval — evaluate each quiz
+  → POST /api/v1/learning/session/:convId/score     — finalize lesson score
+  → GET /api/v1/learning/dashboard                  — refresh home screen after lesson
 ```
 
 **Notes on lesson unlocking:**
@@ -305,7 +315,7 @@ Login → (if onboardingCompletedAt null) Onboarding
 - Completing lesson N → lesson N+1 becomes AVAILABLE → lesson N+3 is generated in background via the AI engine (Section 12)
 - Lessons 2 and 3 skip the Section 12 call because their content was already pre-loaded during onboarding
 - And so on — always 1 AVAILABLE and future UPCOMING lessons generated ahead of time
-- `GET /lessons` only returns lessons for the user's **current** learning path version. Re-onboarding creates a new path version; old lessons remain in the DB but are hidden from the list
+- `GET /api/v1/learning/lessons` only returns lessons for the user's **current** learning path version. Re-onboarding creates a new path version; old lessons remain in the DB but are hidden from the list
 
 ---
 
@@ -314,7 +324,7 @@ Login → (if onboardingCompletedAt null) Onboarding
 Call once after login when `user.onboardingCompletedAt === null`.
 
 ```
-POST /v1/learning/onboarding
+POST /api/v1/learning/onboarding
 Authorization: Bearer <accessToken>
 ```
 
@@ -343,8 +353,8 @@ Authorization: Bearer <accessToken>
 | `user_name`           | string      | No       | Injected into AI summary, mascot name, and conversation persona                         |
 | `age`                 | int 13–99   | No       | Adjusts AI tone and topic selection                                                     |
 | `targetLanguage`      | string      | **Yes**  | Target language ISO code (`"en"`, `"ja"`, `"ko"`, `"zh"`) — must match a known language |
-| `current_cefr`        | enum        | **Yes**  | `A0` `A1` `A2` `B1` `B2` `C1` `C2` — floor for lesson pool filter                       |
-| `target_cefr`         | enum        | No       | `A0`–`C2` — ceiling for lesson pool filter and LLM context                              |
+| `current_cefr`        | enum        | **Yes**  | `A0` `A1` `A2` `B1` `B2` `C1` `C2` — must be exact value, validated server-side         |
+| `target_cefr`         | enum        | No       | `A0` `A1` `A2` `B1` `B2` `C1` `C2` — must be exact value if provided, validated server-side |
 | `specific_target`     | string ≤200 | No       | Free-text goal; used by LLM for lesson scoring and dimension priority                   |
 | `topics`              | string[]    | No       | Topics user picks during onboarding                                                     |
 | `deadline_weeks`      | int         | No       | Backend computes baseline pace and feasibility                                          |
@@ -353,7 +363,7 @@ Authorization: Bearer <accessToken>
 | `persona`             | string      | No       | AI mascot personality tone                                                              |
 | `accent`              | string      | No       | Target accent for TTS and correction                                                    |
 | `feedback_style`      | string      | No       | AI feedback tone (e.g. `"encouraging"`, `"strict"`)                                     |
-| `l1_language`         | string      | **Yes**  | Native language code (e.g. `"vi"`)                                                      |
+| `l1_language`         | enum        | **Yes**  | Native language code — must be one of: `vi` `ja` `ko` `th` `pt` `es` `fr` `de` `hi`. Do **not** send `"en"` (English is the target language, not a native language) |
 
 **Success — HTTP 200**
 
@@ -545,16 +555,18 @@ Side effects:
 - `UserLessonProgress` rows created: **lesson 1 = `AVAILABLE`, lessons 2–3 = `UPCOMING`** (content pre-loaded from `first3Details`). All other lessons have no row yet — they are generated one by one as the user progresses.
 - `Scenario.backgroundImg` updated for each lesson from the OB API's `backgroundScenario` field — this is the source of truth for background images (not pre-seeded DB values)
 
-**Re-onboarding behavior**: If the user completes onboarding again, old `UserLessonProgress` rows are preserved in the DB (not deleted). The new path gets an incremented `pathVersion`. `GET /lessons` will show only the new path's lessons. Old lesson history remains for score records.
+**Re-onboarding behavior**: If the user completes onboarding again, old `UserLessonProgress` rows are preserved in the DB (not deleted). The new path gets an incremented `pathVersion`. `GET /api/v1/learning/lessons` will show only the new path's lessons. Old lesson history remains for score records.
 
-> **Note on `currentLevel`**: The user's level is set **once** during onboarding and does NOT change automatically as the user completes lessons. It reflects the initial assessed level at time of onboarding. Use `GET /learning/lesson-stats` to see progress counts.
+> **Note on `currentLevel`**: The user's level is set **once** during onboarding and does NOT change automatically as the user completes lessons. It reflects the initial assessed level at time of onboarding. Use `GET /api/v1/learning/lesson-stats` to see progress counts.
 
 **Failure cases**
 
-| Condition                    | HTTP | errorCode | Message                 |
-| ---------------------------- | ---- | --------- | ----------------------- |
-| Unknown `current_cefr` value | 400  | `ERR16`   | `"Unknown level: X"`    |
-| Unknown `targetLanguage`     | 400  | `ERR16`   | `"Unknown language: X"` |
+| Condition | HTTP | errorCode | Message |
+| --------- | ---- | --------- | ------- |
+| `l1_language` not in allowed enum | 400 | `ERR16` | `"l1_language must be one of the following values: vi, ja, ko, th, pt, es, fr, de, hi"` |
+| `current_cefr` not in allowed enum | 400 | `ERR16` | `"current_cefr must be one of the following values: A0, A1, A2, B1, B2, C1, C2"` |
+| `target_cefr` not in allowed enum | 400 | `ERR16` | `"target_cefr must be one of the following values: A0, A1, A2, B1, B2, C1, C2"` |
+| `targetLanguage` not found in DB | 400 | `ERR16` | `"Unknown language: X"` |
 
 > If LLM assessment fails internally, the backend falls back to `current_cefr` silently — no error returned to mobile.
 
@@ -563,7 +575,7 @@ Side effects:
 ### 5.2 List Lessons
 
 ```
-GET /v1/learning/lessons?page=1&limit=10
+GET /api/v1/learning/lessons?page=1&limit=10
 Authorization: Bearer <accessToken>
 ```
 
@@ -634,8 +646,8 @@ Authorization: Bearer <accessToken>
           "name": "HR & Recruitment"
         },
         "checkpoint": {
-          "type": "phase_start",
-          "message": "Workplace English kicks off"
+          "type": "pathProgress",
+          "message": "Quarter of the Way There"
         }
       },
       {
@@ -797,6 +809,56 @@ Authorization: Bearer <accessToken>
 
 `lastScore` is `null` for non-completed lessons. For completed lessons it contains the most recent score summary.
 
+**`checkpoint` field**
+
+`checkpoint` is computed from the lesson's actual score after completion — **not** from the learning path config. It appears on the lesson where a win was **first earned**.
+
+- Only `COMPLETED` lessons can have a non-null checkpoint.
+- Each lesson shows at most **1 checkpoint** — the highest-priority win earned at that lesson.
+- `null` means no win was earned when this lesson was completed.
+
+Display priority (highest shown first): `pathProgress` → `quality` → `perDim`
+
+**`checkpoint.type` enum**
+
+| type | Description |
+| --- | --- |
+| `pathProgress` | Milestone based on % of path completed |
+| `quality` | Milestone based on overall lesson score |
+| `perDim` | Milestone based on a specific skill dimension score |
+
+**`checkpoint.message` values by type**
+
+`pathProgress`:
+
+| message | Condition |
+| --- | --- |
+| `Quarter of the Way There` | First time completed ≥ 25% of path |
+| `Crossed the Halfway Mark` | First time completed ≥ 50% of path |
+| `Three-Quarters Done` | First time completed ≥ 75% of path |
+| `Reached the Finish Line` | Completed 100% of path |
+
+`quality`:
+
+| message | Condition |
+| --- | --- |
+| `Built a Solid Foundation` | First time `overallScore ≥ 60` |
+| `Sharpened Your Skills` | First time `overallScore ≥ 75` |
+| `Mastered the Craft` | First time `overallScore ≥ 90` |
+| `Balanced Across All Skills` | First time ≥ 5/6 skill dims scored ≥ 70 in 1 lesson |
+| `All-Star Lesson` | First time all 6 skill dims scored ≥ 70 in 1 lesson |
+| `Made a Big Leap Forward` | First time score improved ≥ +20 vs previous lesson |
+
+`perDim` — pattern: **First [Strong/Sharp/Perfect] [Skill]**
+
+| Tier | dim score | Skills |
+| --- | --- | --- |
+| Strong (T1) | ≥ 70 | Pronunciation / Fluency / Grammar / Vocabulary / Mission / Tone |
+| Sharp (T2) | ≥ 80 | Pronunciation / Fluency / Grammar / Vocabulary / Mission / Tone |
+| Perfect (T3) | ≥ 90 | Pronunciation / Fluency / Grammar / Vocabulary / Mission / Tone |
+
+Examples: `"First Strong Pronunciation"`, `"First Sharp Grammar"`, `"First Perfect Fluency"`
+
 **Failure cases**
 
 | Condition                | HTTP | errorCode |
@@ -808,9 +870,14 @@ Authorization: Bearer <accessToken>
 ### 5.3 Lesson Detail
 
 ```
-GET /v1/learning/lessons/:lessonId
+GET /api/v1/learning/lessons/:lessonId
+GET /api/v1/learning/lessons/:lessonId?source=explore   ← Explore mode (bypass LP lock)
 Authorization: Bearer <accessToken>
 ```
+
+| Query param | Required | Values | Notes |
+|-------------|----------|--------|-------|
+| `source` | No | `explore` | Bypass LP lock check — use when fetching lesson detail in Explore flow |
 
 **Call 1 — Before session (lesson status `AVAILABLE`, session not started yet)**
 
@@ -952,7 +1019,7 @@ Authorization: Bearer <accessToken>
 }
 ```
 
-> **`questions[].id`** = quiz ref (e.g. `"quiz.001"`) — matches items in `selectedQuizIds` from the SSE stream 1:1. Use `questions[].id` as `quiz_id` when calling `POST /session/:convId/quiz-eval`.
+> **`questions[].id`** = quiz ref (e.g. `"quiz.001"`) — matches items in `selectedQuizIds` from the SSE stream 1:1. Use `questions[].id` as `quiz_id` when calling `POST /api/v1/learning/session/:convId/quiz-eval`.
 
 **Field reference**
 
@@ -982,8 +1049,8 @@ Authorization: Bearer <accessToken>
 >
 > Audio is generated via the TTS service on-demand, and the URL is cached in the database after first generation.
 >
-> - **Lessons 1–3** (pre-populated at onboarding): TTS is generated **synchronously** on the first `GET /learning/lessons/:id` call. The response waits for audio before returning — subsequent calls return the cached URL instantly.
-> - **Lesson 4+** (populated when the previous lesson completes): TTS is triggered **asynchronously** (fire-and-forget) in the background when lesson content is populated. The URL may be `null` on the very first `GET /learning/lessons/:id` call if generation hasn't finished yet. Mobile should handle `null` gracefully (e.g. hide the play button or show a loading state).
+> - **Lessons 1–3** (pre-populated at onboarding): TTS is generated **synchronously** on the first `GET /api/v1/learning/lessons/:id` call. The response waits for audio before returning — subsequent calls return the cached URL instantly.
+> - **Lesson 4+** (populated when the previous lesson completes): TTS is triggered **asynchronously** (fire-and-forget) in the background when lesson content is populated. The URL may be `null` on the very first `GET /api/v1/learning/lessons/:id` call if generation hasn't finished yet. Mobile should handle `null` gracefully (e.g. hide the play button or show a loading state).
 > - **On TTS failure**: the field remains `null`, generation is not retried automatically. The server logs a warning. Mobile must handle `null` on all audio fields.
 
 **Quiz payload shapes by type**
@@ -1025,7 +1092,7 @@ Authorization: Bearer <accessToken>
 Before starting a session, create a conversation linked to the lesson:
 
 ```
-POST /v1/conversations
+POST /api/v1/conversations
 Authorization: Bearer <accessToken>
 Content-Type: application/json
 ```
@@ -1073,7 +1140,7 @@ Content-Type: application/json
 **Session turn endpoint:**
 
 ```
-POST /v1/learning/session/:conversationId
+POST /api/v1/learning/session/:conversationId
 Authorization: Bearer <accessToken>
 Content-Type: application/json
 Accept: text/event-stream
@@ -1302,7 +1369,7 @@ When `isFinished: true`:
 }
 ```
 
-→ Re-call `GET /learning/lessons/:id` — `questions[]` is now populated. Match each quiz by `questions[].id` (= quiz ref = item in `selectedQuizIds`). Enable the "Start Quiz" button.
+→ Re-call `GET /api/v1/learning/lessons/:id` — `questions[]` is now populated. Match each quiz by `questions[].id` (= quiz ref = item in `selectedQuizIds`). Enable the "Start Quiz" button.
 
 If `reason: "timeout"` is also present, the lesson ended due to `timeTalk` expiry (not normal completion):
 
@@ -1341,7 +1408,7 @@ If `reason: "timeout"` is also present, the lesson ended due to `timeTalk` expir
 
 ```
 ── Turn 1: Opening (empty body) ──────────────────────────────────────────────
-POST /v1/learning/session/3b1e7d22   body: {}
+POST /api/v1/learning/session/3b1e7d22   body: {}
 
 ← event: stream_chunk   data: {"type":"stream_chunk","stepIndex":1,"data":{"chunkType":"text","content":"Welcome! "}}
 ← event: stream_chunk   data: {"type":"stream_chunk","stepIndex":1,"data":{"chunkType":"text","content":"Can you introduce yourself?"}}
@@ -1365,7 +1432,7 @@ POST /v1/learning/session/3b1e7d22   body: {}
 ← event: stream_end     data: {"type":"stream_end","stepIndex":4,"data":{"text":"Welcome! Can you introduce yourself?","audioUrl":"https://static.apero.vn/ai-core-tts/20260519/abc123.mp3","isFinished":false,"selectedQuizIds":[]}}
 
 ── Turn 2: User reply ────────────────────────────────────────────────────────
-POST /v1/learning/session/3b1e7d22   body: {"message":"Hi, I'm Minh. I've worked in HR for 3 years."}
+POST /api/v1/learning/session/3b1e7d22   body: {"message":"Hi, I'm Minh. I've worked in HR for 3 years."}
 
 ← event: stream_chunk   data: {"type":"stream_chunk","stepIndex":1,"data":{"chunkType":"text","content":"Great introduction! "}}
 ← event: lesson_turn    data: {
@@ -1388,7 +1455,7 @@ POST /v1/learning/session/3b1e7d22   body: {"message":"Hi, I'm Minh. I've worked
 ← event: stream_end     data: {"type":"stream_end","stepIndex":4,"data":{"text":"Great introduction...","audioUrl":"https://static.apero.vn/ai-core-tts/20260519/def456.mp3","isFinished":false,"selectedQuizIds":[]}}
 
 ── Turn N: Final turn — all missions complete ────────────────────────────────
-POST /v1/learning/session/3b1e7d22   body: {"message":"Thank you so much for this opportunity!"}
+POST /api/v1/learning/session/3b1e7d22   body: {"message":"Thank you so much for this opportunity!"}
 
 ← event: stream_chunk   ...
 ← event: lesson_turn    data: {
@@ -1419,13 +1486,13 @@ POST /v1/learning/session/3b1e7d22   body: {"message":"Thank you so much for thi
     }
   }
 
-→ Re-call GET /learning/lessons/:id — `questions[]` is now populated with quiz data
+→ Re-call GET /api/v1/learning/lessons/:id — `questions[]` is now populated with quiz data
 → Match each quiz: `questions[].id` (= quiz ref) corresponds 1:1 to items in `selectedQuizIds`
-→ Use `questions[].id` as `quiz_id` in POST /session/:convId/quiz-eval for each quiz
-→ Call POST /session/:convId/score to finalize
+→ Use `questions[].id` as `quiz_id` in POST /api/v1/learning/session/:convId/quiz-eval for each quiz
+→ Call POST /api/v1/learning/session/:convId/score to finalize
 
 ── Alternative: timeTalk expired ────────────────────────────────────────────
-POST /v1/learning/session/3b1e7d22   body: {"message":"One more question?"}
+POST /api/v1/learning/session/3b1e7d22   body: {"message":"One more question?"}
 
 ← event: lesson_turn    data: {"type":"lesson_turn","stepIndex":0,"data":{"flags":{"isFinished":true},"selectedQuizIds":["quiz.001","quiz.002","quiz.003"],"reason":"timeout"}}
 ← event: stream_end     data: {"type":"stream_end","stepIndex":1,"data":{"isFinished":true,"selectedQuizIds":["quiz.001","quiz.002","quiz.003"],"reason":"timeout"}}
@@ -1505,7 +1572,7 @@ eventSource.onEvent { event in
 After receiving `stream_end` with `isFinished: true`, call this to get the quiz list for the current conversation. Returns only the quizzes the LLM selected (`selectedQuizIds`) — not all quizzes in the lesson.
 
 ```
-GET /v1/learning/session/:conversationId/quizzes
+GET /api/v1/learning/session/:conversationId/quizzes
 Authorization: Bearer <accessToken>
 ```
 
@@ -1566,7 +1633,7 @@ Authorization: Bearer <accessToken>
 Get full data for a single quiz by quiz ref.
 
 ```
-GET /v1/learning/session/:conversationId/quizzes/:quizId
+GET /api/v1/learning/session/:conversationId/quizzes/:quizId
 Authorization: Bearer <accessToken>
 ```
 
@@ -1647,7 +1714,7 @@ Authorization: Bearer <accessToken>
 Call once per quiz in `selectedQuizIds` as the user answers. Use `questions[].id` (= quiz ref) as `quiz_id`.
 
 ```
-POST /v1/learning/session/:conversationId/quiz-eval
+POST /api/v1/learning/session/:conversationId/quiz-eval
 Authorization: Bearer <accessToken>
 ```
 
@@ -1829,7 +1896,7 @@ Authorization: Bearer <accessToken>
 }
 ```
 
-> When `allQuizCompleted: true` — call `POST /session/:convId/score` to finalize the lesson.
+> When `allQuizCompleted: true` — call `POST /api/v1/learning/session/:convId/score` to finalize the lesson.
 
 | Field              | Type           | Description                                       |
 | ------------------ | -------------- | ------------------------------------------------- |
@@ -1851,7 +1918,7 @@ Authorization: Bearer <accessToken>
 | Quiz already answered                          | 409  | `ERR111`  |
 | Quiz timer expired (`timeQuiz`)                | 408  | `ERR105`  |
 
-→ On 408: treat as score 0 for this quiz. Continue to the next quiz or call `POST /score` directly.
+→ On 408: treat as score 0 for this quiz. Continue to the next quiz or call `POST /api/v1/learning/session/:convId/score` directly.
 
 ---
 
@@ -1860,7 +1927,7 @@ Authorization: Bearer <accessToken>
 Call **once** after all quiz evaluations are done. No request body.
 
 ```
-POST /v1/session/:conversationId/score
+POST /api/v1/session/:conversationId/score
 Authorization: Bearer <accessToken>
 ```
 
@@ -2010,7 +2077,7 @@ Authorization: Bearer <accessToken>
 Aggregate counts for the user's current learning path — use for progress bars and level display.
 
 ```
-GET /v1/learning/lesson-stats
+GET /api/v1/learning/lesson-stats
 Authorization: Bearer <accessToken>
 ```
 
@@ -2045,7 +2112,7 @@ Authorization: Bearer <accessToken>
 Returns the lesson the user should resume or start next. Use this for the home screen "Continue" button.
 
 ```
-GET /v1/learning/current-lesson
+GET /api/v1/learning/current-lesson
 Authorization: Bearer <accessToken>
 ```
 
@@ -2094,7 +2161,7 @@ Authorization: Bearer <accessToken>
 - Returns the last `COMPLETED` lesson when all lessons are completed and none are `AVAILABLE`.
 - Returns `{ "lesson": null }` when onboarding is not yet completed.
 
-The shape of `lesson` matches the items in `GET /learning/lessons`.
+The shape of `lesson` matches the items in `GET /api/v1/learning/lessons`.
 
 ---
 
@@ -2103,7 +2170,7 @@ The shape of `lesson` matches the items in `GET /learning/lessons`.
 Main home screen data — learning status, quality score chart, learning time, and overall language profile.
 
 ```
-GET /v1/learning/dashboard?days=7&period=week
+GET /api/v1/learning/dashboard?days=7&period=week
 Authorization: Bearer <accessToken>
 ```
 
@@ -2211,7 +2278,7 @@ Authorization: Bearer <accessToken>
 | `batchCount`          | Number of scoring batches included                                                                         |
 | `totalLessons`        | Total lessons factored into this score                                                                     |
 
-> `overallScore` is computed by the AI engine. It is updated when `POST /learning/session/overall` is called (every 3 completed lessons). Between updates the cached value is returned — it does not change lesson-by-lesson.
+> `overallScore` is computed by the AI engine. It is updated when `POST /api/v1/learning/session/overall` is called (every 3 completed lessons). Between updates the cached value is returned — it does not change lesson-by-lesson.
 
 **Failure cases**
 
@@ -2224,7 +2291,7 @@ Authorization: Bearer <accessToken>
 ### 5.13 Lesson Score History
 
 ```
-GET /v1/learning/lessons/:lessonId/scores
+GET /api/v1/learning/lessons/:lessonId/scores
 Authorization: Bearer <accessToken>
 ```
 
@@ -2277,7 +2344,7 @@ Authorization: Bearer <accessToken>
 Get paginated message history for a conversation. Use this to display chat transcript after a session ends.
 
 ```
-GET /v1/conversations/:conversationId/messages?page=1&limit=20
+GET /api/v1/conversations/:conversationId/messages?page=1&limit=20
 Authorization: Bearer <accessToken>
 ```
 
@@ -2341,7 +2408,7 @@ Authorization: Bearer <accessToken>
 Get a presigned S3 URL to upload a file directly from the device — no auth required.
 
 ```
-GET /v1/upload/presigned-url?fileName=profile-image.jpg&contentType=image%2Fjpeg&expiresIn=3600
+GET /api/v1/upload/presigned-url?fileName=profile-image.jpg&contentType=image%2Fjpeg&expiresIn=3600
 ```
 
 | Query param   | Required | Example                        | Notes                                            |
@@ -2376,7 +2443,7 @@ GET /v1/upload/presigned-url?fileName=profile-image.jpg&contentType=image%2Fjpeg
 **Upload flow**
 
 ```
-1. GET /upload/presigned-url?fileName=recording.mp3&contentType=audio%2Fmpeg
+1. GET /api/v1/upload/presigned-url?fileName=recording.mp3&contentType=audio%2Fmpeg
    → receive { url, path }
 
 2. PUT <url>
@@ -2385,7 +2452,7 @@ GET /v1/upload/presigned-url?fileName=profile-image.jpg&contentType=image%2Fjpeg
    → HTTP 200 (direct S3 response, no backend involved)
 
 3. Use <path> as audioUrl when sending session turns:
-   POST /learning/session/:convId
+   POST /api/v1/learning/session/:convId
    { "message": "Hello", "audioUrl": "iip505/20260525/.../recording.mp3" }
 ```
 
@@ -2400,7 +2467,7 @@ GET /v1/upload/presigned-url?fileName=profile-image.jpg&contentType=image%2Fjpeg
 
 ## 7. SSE Event Reference
 
-Full event type list for `/learning/session/:conversationId`:
+Full event type list for `/api/v1/learning/session/:conversationId`:
 
 | Event type     | Trigger                | Fatal?                 |
 | -------------- | ---------------------- | ---------------------- |
@@ -2459,7 +2526,7 @@ Every field across all event types — `—` means the field is absent for that 
 
 ### `LessonStatus`
 
-Used in `GET /learning/lessons` and `GET /learning/current-lesson`.
+Used in `GET /api/v1/learning/lessons` and `GET /api/v1/learning/current-lesson`.
 
 | Value       | Meaning                                                    |
 | ----------- | ---------------------------------------------------------- |
@@ -2470,7 +2537,7 @@ Used in `GET /learning/lessons` and `GET /learning/current-lesson`.
 
 ### `QuizType`
 
-Used in `GET /learning/lessons/:id` (`questions[].type`) and `POST /session/:convId/quiz-eval` (`quizType` in response).
+Used in `GET /api/v1/learning/lessons/:id` (`questions[].type`) and `POST /api/v1/learning/session/:convId/quiz-eval` (`quizType` in response).
 
 | Value            | `userAnswer` type               | Description                                        |
 | ---------------- | ------------------------------- | -------------------------------------------------- |
@@ -2480,7 +2547,7 @@ Used in `GET /learning/lessons/:id` (`questions[].type`) and `POST /session/:con
 
 ### `LearningStatus`
 
-Used in `GET /learning/dashboard` (`status` field).
+Used in `GET /api/v1/learning/dashboard` (`status` field).
 
 | Value      | Condition                                                    |
 | ---------- | ------------------------------------------------------------ |
@@ -2759,7 +2826,7 @@ request.addHeader("x-api-signature", makeSignature(apiKey, publicKeyPem, timesta
 
 ---
 
-## 10. User Profile — `GET /auth/me`
+## 10. User Profile — `GET /api/v1/auth/me`
 
 ```
 GET /api/v1/auth/me
@@ -3015,23 +3082,25 @@ This week's target → data.weeklyLessonsCompleted / data.learningPath.lwRequire
 ### Complete Flow Overview
 
 ```
-1. GET  /v1/explore/contexts                                → chọn context
-2. GET  /v1/explore/contexts/:contextId/topics              → chọn scenario + level
-3. POST /v1/conversations  { source: "EXPLORE", lessonId }  → tạo session
-4. GET  /v1/stream/:conversationId                          → Talk (SSE)
-5. GET  /v1/stream/:conversationId                          → Quiz (SSE)
-6. POST /v1/session/:conversationId/score                   → chấm điểm + lưu completion tự động
-7. POST /v1/explore/scenarios/:scenarioId/reset             → (optional) reset progress
+1. GET  /api/v1/explore/contexts                                  → chọn context
+2. GET  /api/v1/explore/contexts/:contextId/topics                → chọn scenario + level (lấy lessonId)
+2.5 GET /api/v1/learning/lessons/:lessonId?source=explore         → fetch lesson detail (bypass LP lock)
+3. POST /api/v1/conversations  { source: "EXPLORE", lessonId }    → tạo session
+4. GET  /api/v1/stream/:conversationId                            → Talk (SSE)
+5. GET  /api/v1/stream/:conversationId                            → Quiz (SSE)
+6. POST /api/v1/session/:conversationId/score                     → chấm điểm + lưu completion tự động
+7. POST /api/v1/explore/scenarios/:scenarioId/reset               → (optional) reset progress
 ```
 
 > Bước 3–6 **reuse hoàn toàn LP pipeline** — chỉ khác là `source: "EXPLORE"` trong body tạo conversation.  
-> Score trả về bình thường nhưng **không lưu DB**. `ExploreCompletion` ghi tự động trong bước 6.
+> Score trả về bình thường nhưng **không lưu DB**. `ExploreCompletion` ghi tự động trong bước 6.  
+> Bước 2.5: `?source=explore` bắt buộc — không có param này sẽ trả `403 ERR107` nếu lesson đang LOCKED trong LP.
 
 ---
 
 ### 11.1 List Contexts
 
-`GET /v1/explore/contexts`
+`GET /api/v1/explore/contexts`
 
 **Auth:** Required
 
@@ -3126,7 +3195,7 @@ This week's target → data.weeklyLessonsCompleted / data.learningPath.lwRequire
 
 ### 11.2 List Topics & Scenarios
 
-`GET /v1/explore/contexts/:contextId/topics`
+`GET /api/v1/explore/contexts/:contextId/topics`
 
 **Auth:** Required
 
@@ -3185,7 +3254,7 @@ This week's target → data.weeklyLessonsCompleted / data.learningPath.lwRequire
 
 ### 11.3 Start Explore Session
 
-Reuse endpoint `POST /v1/conversations` với thêm `source: "EXPLORE"`:
+Reuse endpoint `POST /api/v1/conversations` với thêm `source: "EXPLORE"`:
 
 ```json
 {
@@ -3197,14 +3266,14 @@ Reuse endpoint `POST /v1/conversations` với thêm `source: "EXPLORE"`:
 Sau đó stream Talk → Quiz → Score **y hệt LP** (xem Section 5.4–5.8).
 
 > **Khác LP:** Score trả về bình thường nhưng **không lưu vào DB**.  
-> `ExploreCompletion` ghi tự động khi `POST /session/:conversationId/score` thành công.  
+> `ExploreCompletion` ghi tự động khi `POST /api/v1/learning/session/:conversationId/score` thành công.  
 > Client **không cần** gọi thêm API completion riêng.
 
 ---
 
 ### 11.4 Reset Scenario Progress
 
-`POST /v1/explore/scenarios/:scenarioId/reset`
+`POST /api/v1/explore/scenarios/:scenarioId/reset`
 
 **Auth:** Required
 
@@ -3218,12 +3287,12 @@ Sau đó stream Talk → Quiz → Score **y hệt LP** (xem Section 5.4–5.8).
 
 ## 12. Update User Profile
 
-### 12.1 PATCH /auth/me
+### 12.1 PATCH /api/v1/auth/me
 
 Cập nhật thông tin cá nhân của user đang đăng nhập.
 
 ```
-PATCH /v1/auth/me
+PATCH /api/v1/auth/me
 Authorization: Bearer <accessToken>
 Content-Type: application/json
 ```
@@ -3309,3 +3378,4 @@ Content-Type: application/json
 | `email` đã tồn tại (unique conflict) | 409 | `ERR111` | Email already exists |
 
 ---
+

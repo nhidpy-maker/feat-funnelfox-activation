@@ -42,11 +42,12 @@ struct AppCoordinatorView: View {
 
     private func modalDestination(for modal: AppModal) -> AnyView {
         switch modal {
-        case .paywall:
-            return AnyView(Text("Paywall"))
-        case .paywallLastChance:
-            return AnyView(Text("PaywallLastChance"))
-
+        case .paywall(let placement):
+            return AnyView(
+                PaywallPresenter(placement: placement) {
+                    coordinator.dismiss()
+                }
+            )
         }
     }
 }

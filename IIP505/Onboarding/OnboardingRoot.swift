@@ -34,6 +34,7 @@ struct OnboardingRoot: View {
     @State private var finalizeContent: FinalizeFlowConfig?
     @State private var sharedProfile = OnboardingUserProfile()
     @State private var sharedAnalytics = OnboardingAnalytics()
+    @Environment(AppCoordinator.self) private var appCoordinator
     #if DEBUG
     @State private var showDebugEndScreen = false
     #endif

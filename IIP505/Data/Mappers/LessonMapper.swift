@@ -20,8 +20,14 @@ nonisolated enum LessonMapper {
             lastScore: dto.lastScore.map(scoreToDomain),
             scenario: scenarioToDomain(dto.scenario),
             context: LessonContext(id: dto.context.id, name: dto.context.name),
-            topic: LessonTopic(id: dto.topic.id, name: dto.topic.name)
+            topic: LessonTopic(id: dto.topic.id, name: dto.topic.name),
+            checkpoint: dto.checkpoint.flatMap(checkpointToDomain)
         )
+    }
+
+    private static func checkpointToDomain(_ dto: AperoServiceKitSwift.LessonCheckpoint) -> LessonCheckpoint? {
+        guard let type = LessonCheckpointType(rawValue: dto.type) else { return nil }
+        return LessonCheckpoint(type: type, message: dto.message)
     }
 
     private static func missionToDomain(_ dto: Mission) -> LessonMission {

@@ -9,13 +9,13 @@
 /* Begin PBXBuildFile section */
 		043E565C2FC27D8C00024F99 /* GLTFKit2 in Frameworks */ = {isa = PBXBuildFile; productRef = 043E565B2FC27D8C00024F99 /* GLTFKit2 */; };
 		04C404AE2FB8CD6E00FEA210 /* FactoryKit in Frameworks */ = {isa = PBXBuildFile; productRef = 04C404AD2FB8CD6E00FEA210 /* FactoryKit */; };
-		CCD1E43A2FC5B48D00D56D32 /* AperoServiceKitSwift in Frameworks */ = {isa = PBXBuildFile; productRef = CCD1E4392FC5B48D00D56D32 /* AperoServiceKitSwift */; };
 		288AF01E2FC46620005D15F0 /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = 288AF01D2FC46620005D15F0 /* FirebaseAnalytics */; };
 		288AF0202FC46620005D15F0 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = 288AF01F2FC46620005D15F0 /* FirebaseCore */; };
 		288AF0222FC46620005D15F0 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = 288AF0212FC46620005D15F0 /* FirebaseCrashlytics */; };
 		288AF0242FC46620005D15F0 /* FirebaseRemoteConfig in Frameworks */ = {isa = PBXBuildFile; productRef = 288AF0232FC46620005D15F0 /* FirebaseRemoteConfig */; };
 		288AF0272FC466E3005D15F0 /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = 288AF0262FC466E3005D15F0 /* RevenueCat */; };
 		288AF0292FC466E3005D15F0 /* RevenueCatUI in Frameworks */ = {isa = PBXBuildFile; productRef = 288AF0282FC466E3005D15F0 /* RevenueCatUI */; };
+		CCD1E43A2FC5B48D00D56D32 /* AperoServiceKitSwift in Frameworks */ = {isa = PBXBuildFile; productRef = CCD1E4392FC5B48D00D56D32 /* AperoServiceKitSwift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -405,14 +405,6 @@
 				minimumVersion = 3.0.4;
 			};
 		};
-		CCD1E4382FC5B48D00D56D32 /* XCRemoteSwiftPackageReference "AperoServiceKitSwift" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/AperoVN/AperoServiceKitSwift.git";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 0.1.0;
-			};
-		};
 		288AF01C2FC46620005D15F0 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/firebase/firebase-ios-sdk.git";
@@ -429,6 +421,14 @@
 				minimumVersion = 5.74.0;
 			};
 		};
+		CCD1E4382FC5B48D00D56D32 /* XCRemoteSwiftPackageReference "AperoServiceKitSwift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/AperoVN/AperoServiceKitSwift.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.1.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -441,11 +441,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 04C404AC2FB8CD6E00FEA210 /* XCRemoteSwiftPackageReference "Factory" */;
 			productName = FactoryKit;
-		};
-		CCD1E4392FC5B48D00D56D32 /* AperoServiceKitSwift */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = CCD1E4382FC5B48D00D56D32 /* XCRemoteSwiftPackageReference "AperoServiceKitSwift" */;
-			productName = AperoServiceKitSwift;
 		};
 		288AF01D2FC46620005D15F0 /* FirebaseAnalytics */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -476,6 +471,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 288AF0252FC466E3005D15F0 /* XCRemoteSwiftPackageReference "purchases-ios" */;
 			productName = RevenueCatUI;
+		};
+		CCD1E4392FC5B48D00D56D32 /* AperoServiceKitSwift */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = CCD1E4382FC5B48D00D56D32 /* XCRemoteSwiftPackageReference "AperoServiceKitSwift" */;
+			productName = AperoServiceKitSwift;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

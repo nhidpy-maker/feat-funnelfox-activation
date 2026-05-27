@@ -151,5 +151,13 @@ final class RecordingManager {
         stopRecordingTask?.cancel()
         maxDurationTask?.cancel()
         revealTask?.cancel()
+        liveTranscript = ""
+    }
+
+    /// Huỷ tất cả task VÀ dừng hẳn audio session (gọi stopListening).
+    /// Dùng khi huỷ ghi âm giữa chừng (quiz hết giờ, rời màn) — tránh để mic engine chạy ngầm.
+    func cancelAndStop() {
+        cancelAll()
+        Task { _ = await recordingUseCase.stopListening() }
     }
 }

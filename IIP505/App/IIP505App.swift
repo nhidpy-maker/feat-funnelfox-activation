@@ -16,7 +16,7 @@ struct IIP505App: App {
     init() {
         FirebaseApp.configure()
         Purchases.logLevel = .warn
-        Purchases.configure(withAPIKey: Secrets.revenueCatAPIKey)
+        Purchases.configure(withAPIKey: "")
         AppFont.registerCustomFonts()
     }
 

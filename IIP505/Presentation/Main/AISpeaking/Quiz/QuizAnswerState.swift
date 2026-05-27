@@ -9,4 +9,6 @@ enum QuizAnswerState: Sendable, Equatable {
     case none
     case correct
     case incorrect
+    /// Free-text (READ_ALOUD / SENTENCE_BUILD) đã gửi BE chấm — không tiết lộ đúng/sai.
+    case submitted
 }

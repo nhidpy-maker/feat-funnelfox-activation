@@ -57,7 +57,8 @@ extension Container {
                 getQuizListUseCase: self.getQuizListUseCase(),
                 getQuizDetailUseCase: self.getQuizDetailUseCase(),
                 evaluateQuizUseCase: self.evaluateQuizUseCase(),
-                audioPlayer: self.audioPlayer()
+                audioPlayer: self.audioPlayer(),
+                recordingUseCase: self.recordingUseCase()
             )
         }
     }

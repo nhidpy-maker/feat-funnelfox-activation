@@ -40,6 +40,12 @@ final class SpeakingViewModel: BaseViewModel {
             ? recordingManager.liveTranscript : sessionManager.userTranscript
     }
 
+    /// Hiển thị nhãn "Hold to talk" cho tới khi user đã quen thao tác giữ mic.
+    var showMicLabel: Bool { recordingManager.showMicLabel }
+
+    /// Mascot đang nói → chặn mic.
+    var isMascotSpeaking: Bool { sessionManager.isMascotSpeaking }
+
     init(
         lessionId: String,
         level: CEFRLevel = .a1,

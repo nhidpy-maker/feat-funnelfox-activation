@@ -62,7 +62,7 @@ final class ExploreFlowLoggingTest: XCTestCase {
             _ = try await client.learning.onboarding(
                 OnboardingRequest(
                     currentCEFR: .A1,
-                    l1Language: "vi",
+                    l1Language: .vi,
                     targetLanguage: "en",
                     userName: "Tester",
                     age: 25,

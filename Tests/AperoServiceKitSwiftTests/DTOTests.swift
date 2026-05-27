@@ -106,7 +106,7 @@ final class DTOTests: XCTestCase {
     func testOnboardingEncodingSnakeCase() throws {
         let req = OnboardingRequest(
             currentCEFR: .A1,
-            l1Language: "vi",
+            l1Language: .vi,
             targetLanguage: "en",
             userName: "Minh",
             targetCEFR: .B1,
@@ -126,7 +126,7 @@ final class DTOTests: XCTestCase {
     }
 
     func testOnboardingSupportsA0Level() throws {
-        let req = OnboardingRequest(currentCEFR: .A0, l1Language: "vi", targetLanguage: "en")
+        let req = OnboardingRequest(currentCEFR: .A0, l1Language: .vi, targetLanguage: "en")
         let data = try JSONEncoder().encode(req)
         let json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         XCTAssertEqual(json["current_cefr"] as? String, "A0")

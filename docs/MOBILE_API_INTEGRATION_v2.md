@@ -5,6 +5,16 @@
 
 ---
 
+## Changelog
+
+| Date | Section | Change |
+|------|---------|--------|
+| 2026-05-27 | [§5.1 Onboarding](#51-onboarding) | **Validation hardened**: `l1_language` now strict enum (`vi` `ja` `ko` `th` `pt` `es` `fr` `de` `hi`) — sending `"en"` returns `400 ERR16`. `current_cefr` / `target_cefr` validated against `A0`–`C2`. Failure cases table updated. |
+| 2026-05-27 | [§5.3 Lesson Detail](#53-lesson-detail) | Added `?source=explore` query param to bypass LP lock check for Explore mode. |
+| 2026-05-27 | [§11 Explore Flow](#11-explore-flow) | Added step `2.5 GET /lessons/:id?source=explore` to flow overview. |
+
+---
+
 ## Table of Contents
 
 - [Mobile API Integration Guide](#mobile-api-integration-guide)
@@ -343,8 +353,8 @@ Authorization: Bearer <accessToken>
 | `user_name`           | string      | No       | Injected into AI summary, mascot name, and conversation persona                         |
 | `age`                 | int 13–99   | No       | Adjusts AI tone and topic selection                                                     |
 | `targetLanguage`      | string      | **Yes**  | Target language ISO code (`"en"`, `"ja"`, `"ko"`, `"zh"`) — must match a known language |
-| `current_cefr`        | enum        | **Yes**  | `A0` `A1` `A2` `B1` `B2` `C1` `C2` — floor for lesson pool filter                       |
-| `target_cefr`         | enum        | No       | `A0`–`C2` — ceiling for lesson pool filter and LLM context                              |
+| `current_cefr`        | enum        | **Yes**  | `A0` `A1` `A2` `B1` `B2` `C1` `C2` — must be exact value, validated server-side         |
+| `target_cefr`         | enum        | No       | `A0` `A1` `A2` `B1` `B2` `C1` `C2` — must be exact value if provided, validated server-side |
 | `specific_target`     | string ≤200 | No       | Free-text goal; used by LLM for lesson scoring and dimension priority                   |
 | `topics`              | string[]    | No       | Topics user picks during onboarding                                                     |
 | `deadline_weeks`      | int         | No       | Backend computes baseline pace and feasibility                                          |
@@ -353,7 +363,7 @@ Authorization: Bearer <accessToken>
 | `persona`             | string      | No       | AI mascot personality tone                                                              |
 | `accent`              | string      | No       | Target accent for TTS and correction                                                    |
 | `feedback_style`      | string      | No       | AI feedback tone (e.g. `"encouraging"`, `"strict"`)                                     |
-| `l1_language`         | string      | **Yes**  | Native language code (e.g. `"vi"`)                                                      |
+| `l1_language`         | enum        | **Yes**  | Native language code — must be one of: `vi` `ja` `ko` `th` `pt` `es` `fr` `de` `hi`. Do **not** send `"en"` (English is the target language, not a native language) |
 
 **Success — HTTP 200**
 
@@ -551,10 +561,12 @@ Side effects:
 
 **Failure cases**
 
-| Condition                    | HTTP | errorCode | Message                 |
-| ---------------------------- | ---- | --------- | ----------------------- |
-| Unknown `current_cefr` value | 400  | `ERR16`   | `"Unknown level: X"`    |
-| Unknown `targetLanguage`     | 400  | `ERR16`   | `"Unknown language: X"` |
+| Condition | HTTP | errorCode | Message |
+| --------- | ---- | --------- | ------- |
+| `l1_language` not in allowed enum | 400 | `ERR16` | `"l1_language must be one of the following values: vi, ja, ko, th, pt, es, fr, de, hi"` |
+| `current_cefr` not in allowed enum | 400 | `ERR16` | `"current_cefr must be one of the following values: A0, A1, A2, B1, B2, C1, C2"` |
+| `target_cefr` not in allowed enum | 400 | `ERR16` | `"target_cefr must be one of the following values: A0, A1, A2, B1, B2, C1, C2"` |
+| `targetLanguage` not found in DB | 400 | `ERR16` | `"Unknown language: X"` |
 
 > If LLM assessment fails internally, the backend falls back to `current_cefr` silently — no error returned to mobile.
 
@@ -859,8 +871,13 @@ Examples: `"First Strong Pronunciation"`, `"First Sharp Grammar"`, `"First Perfe
 
 ```
 GET /api/v1/learning/lessons/:lessonId
+GET /api/v1/learning/lessons/:lessonId?source=explore   ← Explore mode (bypass LP lock)
 Authorization: Bearer <accessToken>
 ```
+
+| Query param | Required | Values | Notes |
+|-------------|----------|--------|-------|
+| `source` | No | `explore` | Bypass LP lock check — use when fetching lesson detail in Explore flow |
 
 **Call 1 — Before session (lesson status `AVAILABLE`, session not started yet)**
 
@@ -3065,17 +3082,19 @@ This week's target → data.weeklyLessonsCompleted / data.learningPath.lwRequire
 ### Complete Flow Overview
 
 ```
-1. GET  /api/v1/explore/contexts                                → chọn context
-2. GET  /api/v1/explore/contexts/:contextId/topics              → chọn scenario + level
-3. POST /api/v1/conversations  { source: "EXPLORE", lessonId }  → tạo session
-4. GET  /api/v1/stream/:conversationId                          → Talk (SSE)
-5. GET  /api/v1/stream/:conversationId                          → Quiz (SSE)
-6. POST /api/v1/session/:conversationId/score                   → chấm điểm + lưu completion tự động
-7. POST /api/v1/explore/scenarios/:scenarioId/reset             → (optional) reset progress
+1. GET  /api/v1/explore/contexts                                  → chọn context
+2. GET  /api/v1/explore/contexts/:contextId/topics                → chọn scenario + level (lấy lessonId)
+2.5 GET /api/v1/learning/lessons/:lessonId?source=explore         → fetch lesson detail (bypass LP lock)
+3. POST /api/v1/conversations  { source: "EXPLORE", lessonId }    → tạo session
+4. GET  /api/v1/stream/:conversationId                            → Talk (SSE)
+5. GET  /api/v1/stream/:conversationId                            → Quiz (SSE)
+6. POST /api/v1/session/:conversationId/score                     → chấm điểm + lưu completion tự động
+7. POST /api/v1/explore/scenarios/:scenarioId/reset               → (optional) reset progress
 ```
 
 > Bước 3–6 **reuse hoàn toàn LP pipeline** — chỉ khác là `source: "EXPLORE"` trong body tạo conversation.  
-> Score trả về bình thường nhưng **không lưu DB**. `ExploreCompletion` ghi tự động trong bước 6.
+> Score trả về bình thường nhưng **không lưu DB**. `ExploreCompletion` ghi tự động trong bước 6.  
+> Bước 2.5: `?source=explore` bắt buộc — không có param này sẽ trả `403 ERR107` nếu lesson đang LOCKED trong LP.
 
 ---
 

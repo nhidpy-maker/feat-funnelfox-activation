@@ -176,6 +176,13 @@ public struct ApeConfig: @unchecked Sendable {
     /// Yêu cầu `apiKey != nil`. Có precedence cao hơn `signatureProvider`.
     public let signingConfig: SigningConfig?
 
+    /// Bật/tắt network logging (in request/response qua `os.Logger`,
+    /// subsystem `vn.apero.AperoServiceKit`).
+    /// - `nil` (mặc định) → tự bật ở build DEBUG, tắt ở RELEASE.
+    /// - `true` / `false` → ép bật/tắt bất kể build configuration.
+    /// Các header nhạy cảm (`Authorization`, `x-api-key`, `x-api-signature`) luôn được redact.
+    public let isNetworkLoggingEnabled: Bool?
+
     public init(
         appName: String? = nil,
         baseURL: URL,
@@ -192,7 +199,8 @@ public struct ApeConfig: @unchecked Sendable {
         tokenStore: TokenStore = TokenStore(),
         tokenRefresher: TokenRefresher? = nil,
         signatureProvider: SignatureProvider? = nil,
-        signingConfig: SigningConfig? = nil
+        signingConfig: SigningConfig? = nil,
+        isNetworkLoggingEnabled: Bool? = nil
     ) {
         self.appName = appName
         self.appNameHeaderKey = appNameHeaderKey
@@ -210,6 +218,7 @@ public struct ApeConfig: @unchecked Sendable {
         self.tokenRefresher = tokenRefresher
         self.signatureProvider = signatureProvider
         self.signingConfig = signingConfig
+        self.isNetworkLoggingEnabled = isNetworkLoggingEnabled
     }
 }
 

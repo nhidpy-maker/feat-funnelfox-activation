@@ -18,4 +18,8 @@ extension Container {
     var apeClient: Factory<ApeClient> {
         self { SDKContainer.makeClient(tokenStore: self.tokenStore()) }.singleton
     }
+
+    var finalizeConfigStore: Factory<any FinalizeConfigStore> {
+        self { RemoteFinalizeConfigStore() }
+    }
 }

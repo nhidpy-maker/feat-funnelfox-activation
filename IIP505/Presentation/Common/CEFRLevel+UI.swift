@@ -3,6 +3,7 @@ import Foundation
 extension CEFRLevel {
     var subtitle: String {
         switch self {
+        case .a0: return "Starting from zero"
         case .a1: return "Simple greetings"
         case .a2: return "Short conversation"
         case .b1: return "Detailed speaking"

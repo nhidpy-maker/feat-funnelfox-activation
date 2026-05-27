@@ -20,9 +20,24 @@ nonisolated enum LessonMapper {
             lastScore: dto.lastScore.map(scoreToDomain),
             scenario: scenarioToDomain(dto.scenario),
             context: LessonContext(id: dto.context.id, name: dto.context.name),
-            topic: LessonTopic(id: dto.topic.id, name: dto.topic.name)
+            topic: LessonTopic(id: dto.topic.id, name: dto.topic.name),
+            // Backend ships `checkpoint: { type, message }` with camelCase types
+            // (`quality`, `perDim`, `pathProgress`). The SDK currently drops the
+            // field during decode — update `AperoServiceKitSwift.Lesson` to expose
+            // `checkpoint: LessonCheckpoint?` (shape `{ type: String, message: String }`),
+            // then swap the line below for `dto.checkpoint.flatMap(checkpointToDomain)`
+            // and uncomment the helper. Unknown `type` values yield `nil`, so an
+            // out-of-date client gracefully drops checkpoints it can't interpret.
+            checkpoint: nil
         )
     }
+
+    // Uncomment when the SDK exposes `Lesson.checkpoint`:
+    //
+    // private static func checkpointToDomain(_ dto: AperoServiceKitSwift.LessonCheckpoint) -> LessonCheckpoint? {
+    //     guard let type = LessonCheckpointType(rawValue: dto.type) else { return nil }
+    //     return LessonCheckpoint(type: type, message: dto.message)
+    // }
 
     private static func missionToDomain(_ dto: Mission) -> LessonMission {
         LessonMission(id: dto.id, title: dto.title, intro: dto.intro, introAudioUrl: dto.introAudioUrl, order: dto.order ?? 0)

@@ -18,6 +18,7 @@ public nonisolated struct Lesson: Identifiable, Sendable, Hashable {
     public let scenario: LessonScenario
     public let context: LessonContext
     public let topic: LessonTopic
+    public let checkpoint: LessonCheckpoint?
 
     public init(
         id: String,
@@ -29,7 +30,8 @@ public nonisolated struct Lesson: Identifiable, Sendable, Hashable {
         lastScore: LessonScore?,
         scenario: LessonScenario,
         context: LessonContext,
-        topic: LessonTopic
+        topic: LessonTopic,
+        checkpoint: LessonCheckpoint? = nil
     ) {
         self.id = id
         self.lessonRef = lessonRef
@@ -41,6 +43,7 @@ public nonisolated struct Lesson: Identifiable, Sendable, Hashable {
         self.scenario = scenario
         self.context = context
         self.topic = topic
+        self.checkpoint = checkpoint
     }
 }
 
@@ -49,6 +52,22 @@ public enum LessonStatus: String, Sendable, Hashable {
     case locked = "LOCKED"
     case completed = "COMPLETED"
     case upcoming = "UPCOMING"
+}
+
+public enum LessonCheckpointType: String, Sendable, Hashable {
+    case quality
+    case perDim
+    case pathProgress
+}
+
+public nonisolated struct LessonCheckpoint: Sendable, Hashable {
+    public let type: LessonCheckpointType
+    public let message: String
+
+    public init(type: LessonCheckpointType, message: String) {
+        self.type = type
+        self.message = message
+    }
 }
 
 public nonisolated struct LessonMission: Identifiable, Sendable, Hashable {

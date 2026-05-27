@@ -50,8 +50,6 @@ struct LearningPathView: View {
     var onItemTap: ((LearningPathItem) -> Void)?
     /// Radius of each semicircular arc
     private let arcRadius: CGFloat = 80
-    /// Horizontal distance from centerX to where the arc starts (line spans 2 * lineW total)
-    private let lineW: CGFloat = 110
     /// Vertical space per node = 2 * arcRadius
     private var nodeSpacing: CGFloat { 2 * arcRadius }
     /// Dash length
@@ -66,98 +64,202 @@ struct LearningPathView: View {
     private let nodeSize: CGFloat = 80
     /// Breathing room above/below the path so dash strokes don't clip at frame edges
     private let edgeInset: CGFloat = 8
+    /// Inset between the arc's outermost point and the screen edge.
+    /// Anchors the arc to the edge so the path doesn't clip on narrow phones.
+    private let edgePadding: CGFloat = 16
+    /// Horizontal offset between arc center and node center. The node sits
+    /// slightly outside the arc center (toward the screen edge), so the arc
+    /// wraps the node from the inside.
+    private var nodeOffsetFromArc: CGFloat { arcRadius * 0.1 }
+
+    /// 0 → 1 on appear, drives per-segment `.trim` so the serpentine draws itself in.
+    @State private var drawProgress: Double = 0
+    /// Animated toward `-(dashLength + dashGap)` on a 1s linear repeatForever so
+    /// dashes appear to march along the path. One full dash unit keeps the loop seamless.
+    @State private var dashPhase: CGFloat = 0
+    /// Tracks whether the marching animation is currently attached so we don't
+    /// stack a second `.repeatForever` on top of an already-running one.
+    @State private var isMarching: Bool = false
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
+        pathContent
+            .frame(height: CGFloat(items.count) * nodeSpacing + 2 * edgeInset)
+            .task(id: items.map(\.id)) {
+                drawProgress = 0
+                stopMarching()
+                withAnimation(.easeOut(duration: 1.0)) { drawProgress = 1 }
+                startMarching()
+            }
+            .onChange(of: scenePhase) { _, phase in
+                phase == .active ? startMarching() : stopMarching()
+            }
+            .onDisappear { stopMarching() }
+    }
+
+    private var pathContent: some View {
         GeometryReader { geo in
-            let centerX = geo.size.width / 2
+            let width = geo.size.width
 
             ZStack(alignment: .topLeading) {
-                dashedPath(centerX: centerX)
+                dashedPath(width: width)
 
                 VStack(spacing: 0) {
                     ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                        let isLeft = index.isMultiple(of: 2)
-                        let circlePadding = centerX - lineW - arcRadius * 0.1 - nodeSize / 2
-
-                        let isCurrent: Bool = { if case .current = item.state { return true }; return false }()
-
-                        LearningPathNodeView(
-                            item: item,
-                            isLeftAligned: isLeft,
-                            onTap: { onItemTap?(item) }
-                        )
-                        .id(item.id)
-                        .modifier(NodeEdgeScaleModifier(isCurrent: isCurrent))
-                        .overlay {
-                            if isCurrent {
-                                GeometryReader { geo in
-                                    Color.clear.preference(
-                                        key: CurrentLessonFrameKey.self,
-                                        value: geo.frame(in: .named("homeScroll"))
-                                    )
-                                }
-                            }
-                        }
-                        .padding(isLeft ? .leading : .trailing, circlePadding)
-                        .frame(maxWidth: .infinity, alignment: isLeft ? .leading : .trailing)
-                        .frame(height: nodeSpacing)
+                        nodeRow(index: index, item: item)
                     }
                 }
                 .padding(.top, edgeInset)
             }
         }
-        .frame(height: CGFloat(items.count) * nodeSpacing + 2 * edgeInset)
     }
 
-    // MARK: - Dashed path: line → arc → line per segment
-
     @ViewBuilder
-    private func dashedPath(centerX: CGFloat) -> some View {
-        Canvas { context, size in
-            guard !items.isEmpty else { return }
+    private func nodeRow(index: Int, item: LearningPathItem) -> some View {
+        let isLeft = index.isMultiple(of: 2)
+        // Edge-anchored: padding from screen edge is constant across device widths.
+        // Derivation: arc center is at (edgePadding + arcRadius) from the edge, and
+        // node center sits `nodeOffsetFromArc` outside that (toward the edge).
+        let circlePadding = edgePadding + arcRadius - nodeOffsetFromArc - nodeSize / 2
+        let isCurrent: Bool = { if case .current = item.state { return true }; return false }()
 
-            let dashStyle = StrokeStyle(
-                lineWidth: dashThick,
-                lineCap: .round,
-                dash: [dashLength, dashGap]
-            )
-
-            for index in 0..<items.count {
-                let isLeft = index.isMultiple(of: 2)
-                let segmentY = CGFloat(index) * nodeSpacing + edgeInset
-
-                var segment = Path()
-
-                if isLeft {
-                    // Line going LEFT, then arc bulging LEFT
-                    segment.move(to: CGPoint(x: centerX + lineW - jointGap, y: segmentY))
-                    segment.addLine(to: CGPoint(x: centerX - lineW, y: segmentY))
-
-                    segment.addArc(
-                        center: CGPoint(x: centerX - lineW, y: segmentY + arcRadius),
-                        radius: arcRadius,
-                        startAngle: .degrees(-90),
-                        endAngle: .degrees(90),
-                        clockwise: true  // counter-clockwise on screen → sweeps LEFT
-                    )
-                } else {
-                    // Line going RIGHT, then arc bulging RIGHT
-                    segment.move(to: CGPoint(x: centerX - lineW + jointGap, y: segmentY))
-                    segment.addLine(to: CGPoint(x: centerX + lineW, y: segmentY))
-
-                    segment.addArc(
-                        center: CGPoint(x: centerX + lineW, y: segmentY + arcRadius),
-                        radius: arcRadius,
-                        startAngle: .degrees(-90),
-                        endAngle: .degrees(90),
-                        clockwise: false  // clockwise on screen → sweeps RIGHT
+        LearningPathNodeView(
+            item: item,
+            isLeftAligned: isLeft,
+            onTap: { onItemTap?(item) }
+        )
+        .id(item.id)
+        .modifier(NodeEdgeScaleModifier(isCurrent: isCurrent))
+        .overlay {
+            if isCurrent {
+                GeometryReader { geo in
+                    Color.clear.preference(
+                        key: CurrentLessonFrameKey.self,
+                        value: geo.frame(in: .named("homeScroll"))
                     )
                 }
-
-                let segmentColor = items[index].state.circleColor
-                context.stroke(segment, with: .color(segmentColor), style: dashStyle)
             }
         }
+        .padding(isLeft ? .leading : .trailing, circlePadding)
+        .frame(maxWidth: .infinity, alignment: isLeft ? .leading : .trailing)
+        .frame(height: nodeSpacing)
+    }
+
+    // MARK: - Dashed path: arcs around nodes + connector lines
+
+    /// N arcs (one per node) + (N − 1) connector lines, interleaved so the
+    /// path flows arc 0 → line 0 → arc 1 → line 1 → … → arc N−1.
+    /// Each piece is its own `Path` so it gets its own trim slot.
+    @ViewBuilder
+    private func dashedPath(width: CGFloat) -> some View {
+        let style = StrokeStyle(
+            lineWidth: dashThick,
+            lineCap: .round,
+            dash: [dashLength, dashGap],
+            dashPhase: dashPhase
+        )
+        ForEach(0..<items.count, id: \.self) { index in
+            arcPath(index: index, width: width)
+                .trim(from: 0, to: trim(forArc: index))
+                .stroke(items[index].state.circleColor, style: style)
+            if index < items.count - 1 {
+                connectorLinePath(index: index, width: width)
+                    .trim(from: 0, to: trim(forLine: index))
+                    .stroke(items[index + 1].state.circleColor, style: style)
+            }
+        }
+    }
+
+    /// Arc center x for the given side, anchored to the corresponding screen edge.
+    private func arcCenterX(isLeft: Bool, width: CGFloat) -> CGFloat {
+        isLeft
+            ? edgePadding + arcRadius
+            : width - edgePadding - arcRadius
+    }
+
+    /// Half-circle that wraps node `index` on its outer side. 40-step polyline
+    /// (not `addArc`) so `.trim()` has linear-parameterised resolution.
+    private func arcPath(index: Int, width: CGFloat) -> Path {
+        let isLeft = index.isMultiple(of: 2)
+        let segmentY = CGFloat(index) * nodeSpacing + edgeInset
+        let cx = arcCenterX(isLeft: isLeft, width: width)
+        // -1 sweeps through 180° (left side); +1 sweeps through 0° (right side).
+        let arcDirection: Double = isLeft ? -1 : 1
+        let steps = 40
+        var p = Path()
+        p.move(to: CGPoint(x: cx, y: segmentY))
+        for s in 1...steps {
+            let t = Double(s) / Double(steps)
+            let angle = -Double.pi / 2 + arcDirection * .pi * t
+            let pt = CGPoint(
+                x: cx + arcRadius * cos(angle),
+                y: segmentY + arcRadius + arcRadius * sin(angle)
+            )
+            p.addLine(to: pt)
+        }
+        return p
+    }
+
+    /// Horizontal connector from the end of arc `index` to the start of arc
+    /// `index + 1`. Lives at row (index + 1)'s top (Y of the next arc).
+    /// `jointGap` insets the start so the round caps don't overlap the
+    /// outgoing arc's end cap. Line length stretches with screen width.
+    private func connectorLinePath(index: Int, width: CGFloat) -> Path {
+        let isLeftArc = index.isMultiple(of: 2)
+        let lineY = CGFloat(index + 1) * nodeSpacing + edgeInset
+        let leftArcX = arcCenterX(isLeft: true, width: width)
+        let rightArcX = arcCenterX(isLeft: false, width: width)
+        let lineStartX = isLeftArc ? leftArcX + jointGap : rightArcX - jointGap
+        let lineEndX   = isLeftArc ? rightArcX            : leftArcX
+        var p = Path()
+        p.move(to: CGPoint(x: lineStartX, y: lineY))
+        p.addLine(to: CGPoint(x: lineEndX, y: lineY))
+        return p
+    }
+
+    // MARK: - Animation choreography
+
+    /// `drawProgress` is split across (2N − 1) slots — arc i at slot 2i,
+    /// connector line i at slot 2i + 1. Equal time per slot so each piece
+    /// draws at the same visible speed.
+    private func trim(forArc i: Int) -> CGFloat {
+        slotTrim(at: 2 * i)
+    }
+    private func trim(forLine i: Int) -> CGFloat {
+        slotTrim(at: 2 * i + 1)
+    }
+    private func slotTrim(at slot: Int) -> CGFloat {
+        let total = max(1, 2 * items.count - 1)
+        let start = Double(slot) / Double(total)
+        let end = Double(slot + 1) / Double(total)
+        return CGFloat(((drawProgress - start) / (end - start)).clamped(to: 0...1))
+    }
+
+    private func startMarching() {
+        guard !isMarching else { return }
+        isMarching = true
+        withAnimation(.linear(duration: 1.0).repeatForever(autoreverses: false)) {
+            dashPhase = -(dashLength + dashGap)
+        }
+    }
+
+    /// Cancels the in-flight `.repeatForever` by replacing it with a zero-duration
+    /// animation on the same state. Using `Transaction.disablesAnimations` here
+    /// doesn't detach the previous animation — subsequent `startMarching` calls
+    /// would stack a second loop on top, doubling visual speed on each
+    /// background → foreground cycle.
+    private func stopMarching() {
+        guard isMarching else { return }
+        isMarching = false
+        withAnimation(.linear(duration: 0)) {
+            dashPhase = 0
+        }
+    }
+}
+
+private extension Comparable {
+    func clamped(to range: ClosedRange<Self>) -> Self {
+        min(max(self, range.lowerBound), range.upperBound)
     }
 }
 

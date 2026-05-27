@@ -5,7 +5,6 @@
 //  Created by Tran Anh Quan on 13-05-2026.
 //
 
-import AVFoundation
 import Foundation
 import Observation
 import OSLog
@@ -36,9 +35,19 @@ final class QuizViewModel: BaseViewModel {
     private(set) var lastEvaluation: QuizEvaluation?
     private(set) var remainingSeconds: Int = 0
     private(set) var hasFinishedQuestionAudio: Bool = false
-    private(set) var isHoldingMic: Bool = false
-    private(set) var isReadingQuestion: Bool = false
     private(set) var currentSpokenPrompt: String?
+
+    /// Đang đọc câu hỏi — phản chiếu trực tiếp trạng thái phát của audio controller.
+    var isReadingQuestion: Bool { questionAudio.isPlaying }
+
+    /// Đang giữ mic ghi âm — phản chiếu trạng thái của RecordingManager.
+    var isHoldingMic: Bool { recording.isRecording }
+
+    /// Transcript live khi user đang nói (READ_ALOUD / SENTENCE_BUILD).
+    var liveTranscript: String { recording.liveTranscript }
+
+    /// Hiển thị nhãn "Hold to talk" cho tới khi user đã quen thao tác giữ mic.
+    var showMicLabel: Bool { recording.showMicLabel }
 
     // MARK: - Dependencies
 
@@ -46,20 +55,18 @@ final class QuizViewModel: BaseViewModel {
     private let getQuizListUseCase: GetQuizListUseCase
     private let getQuizDetailUseCase: GetQuizDetailUseCase
     private let evaluateQuizUseCase: EvaluateQuizUseCase
-    private let audioPlayer: any AudioPlayer
+    private let questionAudio: AudioPlaybackController
+    private let recording: RecordingManager
 
     // MARK: - Tasks
 
-    private var questionAudioTask: Task<Void, Never>?
     private var loadTask: Task<Void, Never>?
     private var submitTask: Task<Void, Never>?
     private var advanceTask: Task<Void, Never>?
     private var timerTask: Task<Void, Never>?
+    private var permissionTask: Task<Void, Never>?
 
     private let autoAdvanceDelaySeconds: UInt64 = 3
-
-    private let speechSynthesizer = AVSpeechSynthesizer()
-    private let speechDelegate = QuestionSpeechDelegate()
 
     // MARK: - Init
 
@@ -68,19 +75,26 @@ final class QuizViewModel: BaseViewModel {
         getQuizListUseCase: GetQuizListUseCase,
         getQuizDetailUseCase: GetQuizDetailUseCase,
         evaluateQuizUseCase: EvaluateQuizUseCase,
-        audioPlayer: any AudioPlayer
+        audioPlayer: any AudioPlayer,
+        recordingUseCase: any RecordingUseCase
     ) {
         self.conversationId = conversationId
         self.getQuizListUseCase = getQuizListUseCase
         self.getQuizDetailUseCase = getQuizDetailUseCase
         self.evaluateQuizUseCase = evaluateQuizUseCase
-        self.audioPlayer = audioPlayer
-        self.speechSynthesizer.delegate = self.speechDelegate
-        self.speechDelegate.onFinish = { [weak self] in
-            guard let self else { return }
-            self.isReadingQuestion = false
-            self.hasFinishedQuestionAudio = true
+        self.questionAudio = AudioPlaybackController(player: audioPlayer)
+        self.recording = RecordingManager(recordingUseCase: recordingUseCase)
+
+        // Free-text: transcript thật đến từ STT (không còn gửi chuỗi rỗng).
+        recording.onRecordingFinished = { [weak self] transcript, _ in
+            self?.submitFreeText(transcript)
         }
+        // ASR không nhận ra gì → vẫn gửi rỗng để BE chấm và flow tiếp tục.
+        recording.onSpeechNotRecognized = { [weak self] in
+            self?.submitFreeText("")
+        }
+        // Giữ quá ngắn → bỏ qua, giữ answerState = .none cho user thử lại.
+        recording.onRecordingTooShort = {}
     }
 
     // MARK: - Computed (logic only — formatting thuộc về View)
@@ -106,31 +120,47 @@ final class QuizViewModel: BaseViewModel {
         return options[correctIndex]
     }
 
+    /// Câu cần đọc cho READ_ALOUD (`question.prompt` = null với loại này).
+    var readAloudTarget: String? {
+        guard case .readAloud(let promptDisplay) = currentQuestion?.payload else { return nil }
+        return promptDisplay
+    }
+
+    /// Các từ gợi ý cho SENTENCE_BUILD (hiển thị ở header).
+    var sentenceBuildWords: [String] {
+        guard case .sentenceBuild(let wordsGiven, _) = currentQuestion?.payload else { return [] }
+        return wordsGiven
+    }
+
     // MARK: - Public interface
 
     func start() {
+        permissionTask?.cancel()
+        permissionTask = Task { await recording.requestPermission() }
         loadQuizzes()
     }
 
     func stop() {
-        questionAudioTask?.cancel(); questionAudioTask = nil
         loadTask?.cancel(); loadTask = nil
         submitTask?.cancel(); submitTask = nil
         advanceTask?.cancel(); advanceTask = nil
-        audioPlayer.stop()
-        stopLocalTTS()
+        permissionTask?.cancel(); permissionTask = nil
+        stopQuestionAudio()
+        recording.cancelAndStop()
         stopTimer()
     }
 
     func micPressDown() {
-        guard !isHoldingMic else { return }
-        isHoldingMic = true
+        guard answerState == .none, !isHoldingMic else { return }
+        // Barge-in: đọc trạng thái TTS TRƯỚC khi stop (sau stop isReadingQuestion = false).
+        let wasReadingQuestion = isReadingQuestion
+        stopQuestionAudio()
+        recording.holdMic(isTTSPLaying: wasReadingQuestion)
     }
 
     func micPressUp() {
         guard isHoldingMic else { return }
-        isHoldingMic = false
-        submitMicAnswer()
+        recording.releaseMic()
     }
 
     func selectOption(_ index: Int) {
@@ -140,9 +170,7 @@ final class QuizViewModel: BaseViewModel {
         else { return }
         selectedOptionIndex = index
         stopTimer()
-        questionAudioTask?.cancel(); questionAudioTask = nil
-        audioPlayer.stop()
-        stopLocalTTS()
+        stopQuestionAudio()
 
         // MCQ: chấm UI ngay từ payload.correctIndex (quizDetail đã trả về).
         answerState = (index == correctIndex) ? .correct : .incorrect
@@ -191,6 +219,7 @@ final class QuizViewModel: BaseViewModel {
         hasFinishedQuestionAudio = false
         currentQuestion = nil
         stopTimer()
+        recording.cancelAll()   // xoá transcript/ghi âm dở của câu trước, tránh hiện text cũ trên mic
         phase = .loading
 
         let quizId = quizIds[index]
@@ -218,67 +247,61 @@ final class QuizViewModel: BaseViewModel {
 
     // MARK: - Private: answer submission
 
-    private func submitMicAnswer() {
+    /// Free-text (READ_ALOUD / SENTENCE_BUILD): gửi transcript lên BE chấm.
+    /// KHÁC MCQ — không tiết lộ đúng/sai (answerState = .submitted), chỉ hiện feedback AI trung tính.
+    private func submitFreeText(_ text: String) {
         guard let question = currentQuestion, answerState == .none else { return }
         let answer: QuizAnswer
         switch question.type {
         case .readAloud:
-            // TODO: hook STT để gửi transcript thật thay vì chuỗi rỗng.
-            answer = .readAloud(text: "")
+            answer = .readAloud(text: text)
         case .sentenceBuild:
-            // TODO: hook UI ghép từ để gửi câu thật.
-            answer = .sentenceBuild(sentence: "")
+            answer = .sentenceBuild(sentence: text)
         case .mcq:
             return
         }
+
+        stopTimer()
+        stopQuestionAudio()
+        // Đánh dấu đã gửi ngay để chặn submit lại / dừng timer (chưa lộ đúng sai).
+        answerState = .submitted
+
         submitTask?.cancel()
         submitTask = Task { @MainActor [weak self] in
-            await self?.submitFreeTextAnswer(answer, for: question)
-        }
-    }
-
-    /// Free-text (READ_ALOUD / SENTENCE_BUILD): client không có ground truth nên phải đợi BE chấm.
-    private func submitFreeTextAnswer(_ answer: QuizAnswer, for question: LessonQuestion) async {
-        stopTimer()
-        questionAudioTask?.cancel(); questionAudioTask = nil
-        audioPlayer.stop()
-        stopLocalTTS()
-        AppLogger.network.info(
-            "quizEval → quizId=\(question.id) type=\(question.type.rawValue) answer=\(String(describing: answer))"
-        )
-        do {
-            let evaluation = try await evaluateQuizUseCase.execute(
-                .init(
-                    conversationId: conversationId,
-                    quizId: question.id,
-                    answer: answer
+            guard let self else { return }
+            AppLogger.network.info(
+                "quizEval → quizId=\(question.id) type=\(question.type.rawValue) answer=\(String(describing: answer))"
+            )
+            do {
+                let evaluation = try await self.evaluateQuizUseCase.execute(
+                    .init(
+                        conversationId: self.conversationId,
+                        quizId: question.id,
+                        answer: answer
+                    )
                 )
-            )
-            guard !Task.isCancelled else { return }
-            AppLogger.network.info(
-                "quizEval ← score=\(evaluation.score) feedback=\(evaluation.feedback ?? "-") completed=\(evaluation.quizCompleted)/\(evaluation.quizTotal) allDone=\(evaluation.allQuizCompleted)"
-            )
-            lastEvaluation = evaluation
-            answerState = evaluation.score >= 0.5 ? .correct : .incorrect
-            if evaluation.allQuizCompleted {
-                scheduleFinish()
-                return
+                guard !Task.isCancelled else { return }
+                AppLogger.network.info(
+                    "quizEval ← score=\(evaluation.score) feedback=\(evaluation.feedback ?? "-") completed=\(evaluation.quizCompleted)/\(evaluation.quizTotal) allDone=\(evaluation.allQuizCompleted)"
+                )
+                self.lastEvaluation = evaluation
+                if evaluation.allQuizCompleted {
+                    self.scheduleFinish()
+                    return
+                }
+            } catch QuizEvaluationError.alreadyAnswered {
+                guard !Task.isCancelled else { return }
+                AppLogger.network.info(
+                    "quizEval already answered server-side for \(question.id) (free-text)"
+                )
+            } catch {
+                guard !Task.isCancelled else { return }
+                AppLogger.network.error(
+                    "quizEval threw: \(String(reflecting: error))"
+                )
             }
-        } catch QuizEvaluationError.alreadyAnswered {
-            guard !Task.isCancelled else { return }
-            // Không có ground truth local → mặc định coi như sai, BE sẽ trả kết quả thật ở score endpoint.
-            AppLogger.network.info(
-                "quizEval already answered server-side for \(question.id) (free-text — no local fallback)"
-            )
-            answerState = .incorrect
-        } catch {
-            guard !Task.isCancelled else { return }
-            AppLogger.network.error(
-                "quizEval threw: \(String(reflecting: error))"
-            )
-            answerState = .incorrect
+            self.scheduleAdvanceOrFinish()
         }
-        scheduleAdvanceOrFinish()
     }
 
     /// Fire-and-forget: gửi câu trả lời lên BE để record. UI đã chấm local từ trước.
@@ -336,9 +359,7 @@ final class QuizViewModel: BaseViewModel {
 
     private func handleTimeout() {
         guard answerState == .none, let question = currentQuestion else { return }
-        questionAudioTask?.cancel(); questionAudioTask = nil
-        audioPlayer.stop()
-        stopLocalTTS()
+        stopQuestionAudio()
         switch question.type {
         case .mcq:
             // Hết giờ MCQ: coi như sai (không có lựa chọn) + record sentinel để BE biết.
@@ -346,50 +367,37 @@ final class QuizViewModel: BaseViewModel {
             answerState = .incorrect
             scheduleAdvanceOrFinish()
             recordAnswerToServer(.mcq(index: -1), for: question)
-        case .readAloud:
-            submitTask?.cancel()
-            submitTask = Task { @MainActor [weak self] in
-                await self?.submitFreeTextAnswer(.readAloud(text: ""), for: question)
-            }
-        case .sentenceBuild:
-            submitTask?.cancel()
-            submitTask = Task { @MainActor [weak self] in
-                await self?.submitFreeTextAnswer(.sentenceBuild(sentence: ""), for: question)
-            }
+        case .readAloud, .sentenceBuild:
+            // Hết giờ free-text: dừng hẳn ghi âm, gửi transcript hiện có (có thể rỗng) cho BE chấm.
+            let transcript = recording.liveTranscript
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            recording.cancelAndStop()
+            submitFreeText(transcript)
         }
     }
 
     // MARK: - Private: audio
 
     private func playCurrentQuestionAudio() {
-        questionAudioTask?.cancel()
-        questionAudioTask = nil
         hasFinishedQuestionAudio = false
 
-        // Local TTS đọc prompt — chờ SDK ship audio URL thì swap sang audioPlayer.play(...).
-        guard let prompt = currentQuestion?.prompt, !prompt.isEmpty else {
-            isReadingQuestion = false
+        // READ_ALOUD có prompt = null → đọc câu mẫu (promptDisplay) để user nghe trước.
+        let textToSpeak = currentQuestion?.prompt ?? readAloudTarget
+        // Đọc qua AudioSource.tts — khi SDK ship audio URL thì đổi sang .remote(url).
+        guard let text = textToSpeak, !text.isEmpty else {
             currentSpokenPrompt = nil
+            questionAudio.stop()
             return
         }
-        speakWithLocalTTS(prompt)
-    }
-
-    private func speakWithLocalTTS(_ text: String) {
-        speechSynthesizer.stopSpeaking(at: .immediate)
-        let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
-        utterance.rate = AVSpeechUtteranceDefaultSpeechRate
         currentSpokenPrompt = text
-        isReadingQuestion = true
-        speechSynthesizer.speak(utterance)
+        questionAudio.play(.tts(text)) { [weak self] in
+            self?.hasFinishedQuestionAudio = true
+        }
     }
 
-    private func stopLocalTTS() {
-        if speechSynthesizer.isSpeaking {
-            speechSynthesizer.stopSpeaking(at: .immediate)
-        }
-        isReadingQuestion = false
+    /// Dừng phần đọc câu hỏi đang phát (gói cancel task + stop player + reset prompt).
+    private func stopQuestionAudio() {
+        questionAudio.stop()
     }
 
     // MARK: - Private: navigation
@@ -440,17 +448,5 @@ final class QuizViewModel: BaseViewModel {
                 "quizDetail loaded → quizId=\(question.id) type=SENTENCE_BUILD wordsGiven=\(wordsGiven) examples=\(examples)"
             )
         }
-    }
-}
-
-private final class QuestionSpeechDelegate: NSObject, AVSpeechSynthesizerDelegate {
-    var onFinish: (@MainActor () -> Void)?
-
-    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        Task { @MainActor in onFinish?() }
-    }
-
-    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        Task { @MainActor in onFinish?() }
     }
 }

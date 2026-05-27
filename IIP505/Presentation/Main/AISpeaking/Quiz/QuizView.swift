@@ -105,6 +105,10 @@ struct QuizView: View {
         case .incorrect:
             mascotController.heldEmotion = "sad"
             mascotController.pendingGesture = "shake_no_soft"
+        case .submitted:
+            // Trung tính — chưa biết kết quả, không phản ứng vui/buồn.
+            mascotController.heldEmotion = nil
+            mascotController.pendingGesture = nil
         }
     }
 
@@ -185,7 +189,7 @@ struct QuizView: View {
         switch viewModel.answerState {
         case .none:
             if let question = viewModel.currentQuestion,
-                let prompt = question.prompt
+                let prompt = headerPrompt(for: question)
             {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(prompt)
@@ -207,31 +211,51 @@ struct QuizView: View {
                     }
                 }
             }
-        case .correct:
+        case .correct, .incorrect:
+            // Không tiết lộ đúng/sai bằng icon ✓/✗ — chỉ hiển thị feedback từ server.
+            feedbackDetailBlock(detail: viewModel.lastEvaluation?.feedback)
+        case .submitted:
+            // Free-text: không tiết lộ đúng/sai — chỉ hiện feedback AI trung tính.
             statusBlock(
-                iconColor: AppColor.Quiz.correctAccent,
-                iconName: "checkmark.circle.fill",
-                label: "",
-                detail: feedbackDetail()
-            )
-        case .incorrect:
-            statusBlock(
-                iconColor: AppColor.Quiz.incorrectLabel,
-                iconName: "xmark.circle.fill",
-                label: "Incorrect",
-                detail: feedbackDetail()
+                iconColor: .white,
+                iconName: "waveform.circle.fill",
+                label: "Answer recorded",
+                detail: viewModel.lastEvaluation?.feedback
             )
         }
     }
 
-    private func feedbackDetail() -> String? {
-        if let server = viewModel.lastEvaluation?.feedback, !server.isEmpty {
-            return server
+    /// Câu hướng dẫn hiển thị ở header theo từng loại câu hỏi.
+    private func headerPrompt(for question: LessonQuestion) -> String? {
+        switch question.type {
+        case .mcq:
+            return question.prompt
+        case .readAloud:
+            guard let target = viewModel.readAloudTarget else { return nil }
+            return "Read aloud: \(target)"
+        case .sentenceBuild:
+            let words = viewModel.sentenceBuildWords
+            guard !words.isEmpty else { return nil }
+            return "Make a sentence using \(words.joined(separator: ", "))"
         }
-        if let answer = viewModel.correctAnswerText {
-            return "Correct answer: \(answer)"
+    }
+
+    /// Chỉ hiển thị nội dung feedback từ server — không icon, không nhãn đúng/sai.
+    @ViewBuilder
+    private func feedbackDetailBlock(detail: String?) -> some View {
+        if let detail, !detail.isEmpty {
+            Text(detail)
+                .font(
+                    AppFont.custom(
+                        size: 20,
+                        weight: .medium,
+                        relativeTo: .title3
+                    )
+                )
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .shadow(color: .black.opacity(0.35), radius: 24, y: 2)
         }
-        return nil
     }
 
     @ViewBuilder
@@ -278,7 +302,36 @@ struct QuizView: View {
         case .mcq:
             optionsGrid(for: question)
         case .readAloud, .sentenceBuild:
-            micButton
+            freeTextArea
+        }
+    }
+
+    @ViewBuilder
+    private var freeTextArea: some View {
+        VStack(spacing: 16) {
+            // Transcript live — style khớp ConversationView của Speaking (reveal từng từ + interpolate).
+            // Giữ hiển thị qua cả lúc nhả mic cho tới khi submit (answerState đổi).
+            if viewModel.answerState == .none, !viewModel.liveTranscript.isEmpty {
+                Text(viewModel.liveTranscript)
+                    .font(.system(size: 18, weight: .regular))
+                    .foregroundStyle(SpeakerType.user.color)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .contentTransition(.interpolate)
+                    .animation(.easeOut(duration: 0.2), value: viewModel.liveTranscript)
+            }
+
+            // Đã gửi → auto-advance, ẩn mic để tránh thao tác thừa.
+            if viewModel.answerState == .none {
+                HoldToTalkMicButton(
+                    showHoldLabel: viewModel.showMicLabel,
+                    // Luôn enable: block này chỉ render khi answerState == .none, và việc
+                    // giữ mic lúc TTS đang đọc đã được xử lý barge-in trong micPressDown().
+                    isDisabled: false,
+                    onPress: { viewModel.micPressDown() },
+                    onRelease: { viewModel.micPressUp() }
+                )
+            }
         }
     }
 
@@ -329,27 +382,6 @@ struct QuizView: View {
         .buttonStyle(.plain)
     }
 
-    private var micButton: some View {
-        let bg: Color =
-            viewModel.isHoldingMic
-            ? AppColor.Quiz.micActive
-            : AppColor.Quiz.micIdle
-
-        return ShadowedButton(
-            background: bg,
-            cornerRadius: 40,
-            onClick: { viewModel.micPressDown() },
-            onLongPress: {
-                viewModel.micPressDown()
-            },
-            onLongPressRelease: {
-                viewModel.micPressUp()
-            }
-        ) {
-            Image("ic_micro")
-        }
-    }
-
     @ViewBuilder
     private func optionsGrid(for question: LessonQuestion) -> some View {
         let options = viewModel.currentMCQOptions
@@ -373,7 +405,8 @@ struct QuizView: View {
     private func style(forOptionAt index: Int, in question: LessonQuestion) -> QuizItem.Style {
         guard case .mcq(_, let correctIndex) = question.payload else { return .default }
         switch viewModel.answerState {
-        case .none:
+        case .none, .submitted:
+            // .submitted chỉ xảy ra với free-text, không áp dụng cho MCQ.
             return .default
         case .correct, .incorrect:
             if index == correctIndex { return .correct }
@@ -390,3 +423,114 @@ struct QuizView: View {
             .ignoresSafeArea()
     }
 }
+
+#if DEBUG
+
+// MARK: - Preview support
+
+/// Repository giả trả về đúng một câu hỏi đã cấu hình — phục vụ preview QuizView theo từng loại.
+private struct PreviewQuizRepository: QuizRepository {
+    let question: LessonQuestion
+
+    func fetchQuizList(conversationId: String) async throws -> [LessonQuestion] {
+        [question]
+    }
+
+    func fetchQuizDetail(conversationId: String, quizId: String) async throws -> LessonQuestion {
+        question
+    }
+
+    func evaluateQuiz(
+        conversationId: String,
+        quizId: String,
+        answer: QuizAnswer
+    ) async throws -> QuizEvaluation {
+        QuizEvaluation(
+            quizId: question.id,
+            quizType: question.type,
+            score: 0.9,
+            feedback: "Good pronunciation!",
+            quizCompleted: 1,
+            quizTotal: 1,
+            allQuizCompleted: false
+        )
+    }
+}
+
+/// RecordingUseCase giả — không ghi âm, không STT (preview không chạy mic được).
+private struct PreviewRecordingUseCase: RecordingUseCase {
+    func requestPermission() async -> Bool { true }
+    func startListening() async throws -> AsyncStream<SpeakingTranscript> {
+        AsyncStream { $0.finish() }
+    }
+    func stopListening() async -> URL? { nil }
+    func saveSession(_ result: SpeakingSessionResult) async throws {}
+    func speak(_ text: String) async throws {}
+    func stopSpeaking() {}
+}
+
+@MainActor
+private func previewQuizViewModel(question: LessonQuestion) -> QuizViewModel {
+    let repository = PreviewQuizRepository(question: question)
+    return QuizViewModel(
+        conversationId: "preview",
+        getQuizListUseCase: GetQuizListUseCase(repository: repository),
+        getQuizDetailUseCase: GetQuizDetailUseCase(repository: repository),
+        evaluateQuizUseCase: EvaluateQuizUseCase(repository: repository),
+        audioPlayer: SilentAudioPlayer(),
+        recordingUseCase: PreviewRecordingUseCase()
+    )
+}
+
+#Preview("MCQ") {
+    QuizView(
+        viewModel: previewQuizViewModel(
+            question: LessonQuestion(
+                id: "quiz.001",
+                type: .mcq,
+                order: 1,
+                prompt: "Which word means a place people travel to?",
+                quizTime: 30,
+                payload: .mcq(
+                    options: ["destination", "navigation", "congestion", "heritage"],
+                    correctIndex: 0
+                )
+            )
+        )
+    )
+}
+
+#Preview("Read Aloud") {
+    QuizView(
+        viewModel: previewQuizViewModel(
+            question: LessonQuestion(
+                id: "quiz.002",
+                type: .readAloud,
+                order: 2,
+                prompt: nil,
+                quizTime: 30,
+                payload: .readAloud(promptDisplay: "I understand. Thank you very much.")
+            )
+        )
+    )
+}
+
+#Preview("Sentence Build") {
+    QuizView(
+        viewModel: previewQuizViewModel(
+            question: LessonQuestion(
+                id: "quiz.003",
+                type: .sentenceBuild,
+                order: 3,
+                prompt: nil,
+                quizTime: 45,
+                payload: .sentenceBuild(
+                    wordsGiven: ["navigate", "infrastructure", "congestion"],
+                    examples: ["Navigate is a key concept in this area."]
+                )
+            )
+        )
+    )
+}
+
+#endif

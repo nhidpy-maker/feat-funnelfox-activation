@@ -15,10 +15,14 @@
 		288AF0242FC46620005D15F0 /* FirebaseRemoteConfig in Frameworks */ = {isa = PBXBuildFile; productRef = 288AF0232FC46620005D15F0 /* FirebaseRemoteConfig */; };
 		288AF0272FC466E3005D15F0 /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = 288AF0262FC466E3005D15F0 /* RevenueCat */; };
 		288AF0292FC466E3005D15F0 /* RevenueCatUI in Frameworks */ = {isa = PBXBuildFile; productRef = 288AF0282FC466E3005D15F0 /* RevenueCatUI */; };
+		8C7969666A1E315365D875B5 /* Pods_IIP505.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7E0C3886368FCC1AB39214C9 /* Pods_IIP505.framework */; };
 		CCD1E43A2FC5B48D00D56D32 /* AperoServiceKitSwift in Frameworks */ = {isa = PBXBuildFile; productRef = CCD1E4392FC5B48D00D56D32 /* AperoServiceKitSwift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		2E662C03426DFF9D628E796F /* Pods-IIP505.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-IIP505.debug.xcconfig"; path = "Target Support Files/Pods-IIP505/Pods-IIP505.debug.xcconfig"; sourceTree = "<group>"; };
+		7E0C3886368FCC1AB39214C9 /* Pods_IIP505.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_IIP505.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		A7D93BEB217623F7F2B62205 /* Pods-IIP505.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-IIP505.release.xcconfig"; path = "Target Support Files/Pods-IIP505/Pods-IIP505.release.xcconfig"; sourceTree = "<group>"; };
 		CCF9AC912FAAE1D600BF265A /* IIP505.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = IIP505.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -57,15 +61,27 @@
 				288AF0222FC46620005D15F0 /* FirebaseCrashlytics in Frameworks */,
 				288AF01E2FC46620005D15F0 /* FirebaseAnalytics in Frameworks */,
 				043E565C2FC27D8C00024F99 /* GLTFKit2 in Frameworks */,
+				8C7969666A1E315365D875B5 /* Pods_IIP505.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		2659D728A89AF1B39C4CEB4C /* Pods */ = {
+			isa = PBXGroup;
+			children = (
+				2E662C03426DFF9D628E796F /* Pods-IIP505.debug.xcconfig */,
+				A7D93BEB217623F7F2B62205 /* Pods-IIP505.release.xcconfig */,
+			);
+			name = Pods;
+			path = Pods;
+			sourceTree = "<group>";
+		};
 		288B9A022FC0468D00779CCA /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
+				7E0C3886368FCC1AB39214C9 /* Pods_IIP505.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -76,6 +92,7 @@
 				CCF9AC932FAAE1D600BF265A /* IIP505 */,
 				288B9A022FC0468D00779CCA /* Frameworks */,
 				CCF9AC922FAAE1D600BF265A /* Products */,
+				2659D728A89AF1B39C4CEB4C /* Pods */,
 			);
 			sourceTree = "<group>";
 		};
@@ -94,9 +111,11 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = CCF9AC9C2FAAE1D700BF265A /* Build configuration list for PBXNativeTarget "IIP505" */;
 			buildPhases = (
+				D08002DF033BE7FB4B3B4988 /* [CP] Check Pods Manifest.lock */,
 				CCF9AC8D2FAAE1D600BF265A /* Sources */,
 				CCF9AC8E2FAAE1D600BF265A /* Frameworks */,
 				CCF9AC8F2FAAE1D600BF265A /* Resources */,
+				22910641B54C3EBB372A2B62 /* [CP] Embed Pods Frameworks */,
 			);
 			buildRules = (
 			);
@@ -172,6 +191,48 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		22910641B54C3EBB372A2B62 /* [CP] Embed Pods Frameworks */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+				"${PODS_ROOT}/Target Support Files/Pods-IIP505/Pods-IIP505-frameworks-${CONFIGURATION}-input-files.xcfilelist",
+			);
+			name = "[CP] Embed Pods Frameworks";
+			outputFileListPaths = (
+				"${PODS_ROOT}/Target Support Files/Pods-IIP505/Pods-IIP505-frameworks-${CONFIGURATION}-output-files.xcfilelist",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-IIP505/Pods-IIP505-frameworks.sh\"\n";
+			showEnvVarsInLog = 0;
+		};
+		D08002DF033BE7FB4B3B4988 /* [CP] Check Pods Manifest.lock */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
+				"${PODS_ROOT}/Manifest.lock",
+			);
+			name = "[CP] Check Pods Manifest.lock";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/Pods-IIP505-checkManifestLockResult.txt",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
+			showEnvVarsInLog = 0;
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		CCF9AC8D2FAAE1D600BF265A /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -220,7 +281,7 @@
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
@@ -284,7 +345,7 @@
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -305,6 +366,7 @@
 		};
 		CCF9AC9D2FAAE1D700BF265A /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 2E662C03426DFF9D628E796F /* Pods-IIP505.debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -336,6 +398,7 @@
 		};
 		CCF9AC9E2FAAE1D700BF265A /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = A7D93BEB217623F7F2B62205 /* Pods-IIP505.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;

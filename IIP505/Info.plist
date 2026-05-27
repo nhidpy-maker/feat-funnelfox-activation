@@ -28,13 +28,6 @@
 	<string>Used to capture your voice during speaking exercises.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Used to transcribe your speech on-device during speaking exercises.</string>
-	<key>UIAppFonts</key>
-	<array>
-		<string>BricolageGrotesque-Regular.ttf</string>
-		<string>BricolageGrotesque-Medium.ttf</string>
-		<string>BricolageGrotesque-SemiBold.ttf</string>
-		<string>BricolageGrotesque-Bold.ttf</string>
-	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

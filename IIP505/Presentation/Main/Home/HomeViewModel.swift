@@ -146,7 +146,7 @@ private extension AssessmentLevel {
     }
 }
 
-private extension LessonScore {
+extension LessonScore {
     func toScoreDetail() -> LessonScoreDetail {
         LessonScoreDetail(
             overallScore: Double(overallScore),

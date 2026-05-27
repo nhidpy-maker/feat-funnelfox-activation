@@ -29,7 +29,7 @@ final class SummaryViewModel: BaseViewModel {
     private(set) var missionCompleted: Int = 0
     private(set) var missionTotal: Int = 0
 
-    // MARK: – Per-item lists (build từ vocab/phrase/missionScores)
+    // MARK: – Per-item lists (build từ vocab/phrase/missionScores)
     private(set) var correctedWords: [SummaryReviewItem]
     private(set) var correctedPhrases: [SummaryReviewItem]
     private(set) var missions: [MissionChecklistItem]
@@ -38,7 +38,7 @@ final class SummaryViewModel: BaseViewModel {
     private(set) var topMistakes: [TopMistakeItem]
 
     // MARK: – Weak point (server analysis)
-    /// Hiển thị badge "cần luyện" — ưu tiên sub-dim, fallback dim.
+    /// Hiển thị badge "cần luyện" — ưu tiên sub-dim, fallback dim.
     private(set) var weakestBadge: String?
 
     // MARK: – Next lesson
@@ -56,17 +56,17 @@ final class SummaryViewModel: BaseViewModel {
     private let speakingSessionUseCase: any SpeakingSessionUseCase
 
     init(
-        conversationId: String,
-        speakingSessionUseCase: any SpeakingSessionUseCase,
-        lessonTitle: String = "",
-        lessonSubCategory: String = "",
-        lessonCategory: String = "",
-        overallScore: Double = 0,
-        skills: [SkillProgress] = [],
-        correctedWords: [SummaryReviewItem] = [],
-        correctedPhrases: [SummaryReviewItem] = [],
-        missions: [MissionChecklistItem] = [],
-        topMistakes: [TopMistakeItem] = []
+    conversationId: String,
+    speakingSessionUseCase: any SpeakingSessionUseCase,
+    lessonTitle: String = "",
+    lessonSubCategory: String = "",
+    lessonCategory: String = "",
+    overallScore: Double = 0,
+    skills: [SkillProgress] = [],
+    correctedWords: [SummaryReviewItem] = [],
+    correctedPhrases: [SummaryReviewItem] = [],
+    missions: [MissionChecklistItem] = [],
+    topMistakes: [TopMistakeItem] = []
     ) {
         self.conversationId = conversationId
         self.speakingSessionUseCase = speakingSessionUseCase
@@ -144,7 +144,7 @@ final class SummaryViewModel: BaseViewModel {
             score.d1Pronunciation, score.d2Fluency, score.d3Grammar,
             score.d4Vocabulary, score.d5Task, score.d6Register,
         ]
-        // Partial Summary fallback: BE không trả D scores → ẩn 6-Dim card.
+        // Partial Summary fallback: BE không trả D scores → ẩn 6-Dim card.
         if dimValues.allSatisfy({ $0 == 0 }) {
             skills = []
         } else {
@@ -166,21 +166,21 @@ final class SummaryViewModel: BaseViewModel {
         missionCompleted = score.missionCompleted
         missionTotal     = score.missionTotal
 
-        // --- Per-item lists từ vocab/phrase/missionScores (0…1) ---
-        // Sort theo key cho ổn định (JSON object order không guarantee).
+        // --- Per-item lists từ vocab/phrase/missionScores (0…1) ---
+        // Sort theo key cho ổn định (JSON object order không guarantee).
         correctedWords = score.vocabScores
-            .sorted { $0.key < $1.key }
-            .map { SummaryReviewItem(isCorrect: $0.value >= 0.5, title: $0.key) }
+        .sorted { $0.key < $1.key }
+        .map { SummaryReviewItem(isCorrect: $0.value >= 0.5, title: $0.key) }
 
         correctedPhrases = score.phraseScores
-            .sorted { $0.key < $1.key }
-            .map { SummaryReviewItem(isCorrect: $0.value >= 0.5, title: $0.key) }
+        .sorted { $0.key < $1.key }
+        .map { SummaryReviewItem(isCorrect: $0.value >= 0.5, title: $0.key) }
 
         missions = score.missionScores
-            .sorted { $0.key < $1.key }
-            .map { MissionChecklistItem(isCompleted: $0.value >= 0.5, title: $0.key) }
+        .sorted { $0.key < $1.key }
+        .map { MissionChecklistItem(isCompleted: $0.value >= 0.5, title: $0.key) }
 
-        // --- Top Mistakes (chỉ wrong/correct) ---
+        // --- Top Mistakes (chỉ wrong/correct) ---
         topMistakes = score.topMistakes.map {
             let correction = $0.correct.isEmpty ? "Correction unavailable" : $0.correct
             return TopMistakeItem(mistakeText: $0.wrong, correctionText: correction)
@@ -204,7 +204,7 @@ final class SummaryViewModel: BaseViewModel {
     }
 }
 
-// MARK: – Mock extensions (dùng cho Preview / DEBUG)
+// MARK: – Mock extensions (dùng cho Preview / DEBUG)
 
 extension SkillProgress {
     nonisolated static let mockSkills: [SkillProgress] = [

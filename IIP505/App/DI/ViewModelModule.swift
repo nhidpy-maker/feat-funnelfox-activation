@@ -19,7 +19,13 @@ extension Container {
     }
     
     var reportViewModel: Factory<ReportViewModel> {
-        self { ReportViewModel() }
+        self {
+            ReportViewModel(
+                getDashboardUseCase:   self.getDashboardUseCase(),
+                getCurrentUserUseCase: self.getCurrentUserUseCase(),
+                reTargetUseCase:       self.reTargetUseCase()
+            )
+        }.shared
     }
 
     var speakingViewModel: ParameterFactory<String, SpeakingViewModel> {
@@ -62,6 +68,16 @@ extension Container {
                 conversationId: conversationId,
                 speakingSessionUseCase: self.speakingSessionUseCase()
             )
+        }
+    }
+
+    var settingViewModel: Factory<SettingViewModel> {
+        self { SettingViewModel() }.shared
+    }
+
+    var languageSettingViewModel: ParameterFactory<(LanguageType, String), LanguageSettingViewModel> {
+        self { (type, selectedId) in
+            LanguageSettingViewModel(languageType: type, selectedId: selectedId)
         }
     }
 }

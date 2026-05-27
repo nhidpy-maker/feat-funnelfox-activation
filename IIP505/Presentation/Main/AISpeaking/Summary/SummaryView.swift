@@ -15,11 +15,11 @@ struct SummaryView: View {
     var onBackToHome: () -> Void
 
     init(
-        viewModel: SummaryViewModel,
-        onClose: @escaping () -> Void = {},
-        onTapNextLessonCard: @escaping (String) -> Void = { _ in },
-        onStartNextLesson: @escaping (String) -> Void = { _ in },
-        onBackToHome: @escaping () -> Void = {}
+    viewModel: SummaryViewModel,
+    onClose: @escaping () -> Void = {},
+    onTapNextLessonCard: @escaping (String) -> Void = { _ in },
+    onStartNextLesson: @escaping (String) -> Void = { _ in },
+    onBackToHome: @escaping () -> Void = {}
     ) {
         _viewModel = State(initialValue: viewModel)
         self.onClose = onClose
@@ -31,9 +31,9 @@ struct SummaryView: View {
     var body: some View {
         ZStack {
             Image("home_bg")
-                .resizable()
-                .scaledToFill()
-                .ignoresSafeArea()
+            .resizable()
+            .scaledToFill()
+            .ignoresSafeArea()
 
             VStack(spacing: 12) {
                 HStack {
@@ -123,8 +123,8 @@ struct SummaryView: View {
                         } content: {
                             HStack(spacing: 8) {
                                 Text(viewModel.nextLessonCtaTitle)
-                                    .font(AppFont.custom(size: 16, weight: .semibold, relativeTo: .title2))
-                                    .foregroundStyle(.white)
+                                .font(AppFont.custom(size: 16, weight: .semibold, relativeTo: .title2))
+                                .foregroundStyle(.white)
                             }
                             .frame(maxWidth: .infinity)
                         }
@@ -147,16 +147,16 @@ struct SummaryView: View {
             if let toast = viewModel.errorToast {
                 VStack {
                     Text(toast)
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 10)
-                        .background(
-                            RoundedRectangle(cornerRadius: 12)
-                                .fill(Color.black.opacity(0.75))
-                        )
-                        .padding(.top, 12)
-                        .padding(.horizontal, 20)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(
+                        RoundedRectangle(cornerRadius: 12)
+                        .fill(Color.black.opacity(0.75))
+                    )
+                    .padding(.top, 12)
+                    .padding(.horizontal, 20)
                     Spacer()
                 }
                 .transition(.opacity)
@@ -174,14 +174,14 @@ struct SummaryView: View {
 private struct PreviewSpeakingSessionUseCase: SpeakingSessionUseCase {
     func createConversation(lessonId: String) async throws -> String { "" }
     func streamOpeningTurn(
-        conversationId: String
+    conversationId: String
     ) -> AsyncThrowingStream<SpeakingSessionEvent, Error> {
         AsyncThrowingStream { $0.finish() }
     }
     func streamUserTurn(
-        conversationId: String,
-        transcript: String,
-        audioFileURL: URL?
+    conversationId: String,
+    transcript: String,
+    audioFileURL: URL?
     ) -> AsyncThrowingStream<SpeakingSessionEvent, Error> {
         AsyncThrowingStream { $0.finish() }
     }

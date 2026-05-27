@@ -32,6 +32,10 @@ extension Container {
     var quizRepository: Factory<any QuizRepository> {
         self { QuizRepositoryImpl(sdk: self.apeClient()) }
     }
+
+    var dashboardRepository: Factory<any DashboardRepository> {
+        self { DashboardRepositoryImpl(sdk: self.apeClient()) }
+    }
 }
 
 @MainActor

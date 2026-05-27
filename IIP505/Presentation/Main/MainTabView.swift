@@ -26,6 +26,7 @@ struct MainTabView: View {
     @State private var homeRouter = Container.shared.homeRouter()
     @State private var exploreRouter = Container.shared.exploreRouter()
     @State private var reportRouter = Container.shared.reportRouter()
+    @State private var reportViewModel = Container.shared.reportViewModel()
 
     private var isTabBarHidden: Bool {
         switch selectedTab {
@@ -90,6 +91,13 @@ struct MainTabView: View {
     private var reportTab: some View {
         ReportCoordinatorView()
             .modifier(LegacyTabBarHost(selectedTab: $selectedTab, isHidden: isTabBarHidden))
+            .overlay {
+                if reportViewModel.isUpdatingTarget {
+                    RetargetLoadingOverlay()
+                        .transition(.opacity)
+                }
+            }
+            .animation(.easeInOut(duration: 0.25), value: reportViewModel.isUpdatingTarget)
     }
 }
 

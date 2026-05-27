@@ -86,16 +86,6 @@ struct ReportView: View {
             toast.show(.init(message: msg, type: .error))
             viewModel.clearUpdateTargetError()
         }
-        .overlay {
-            if viewModel.isUpdatingTarget {
-                RetargetLoadingOverlay()
-                    .transition(.opacity)
-            }
-        }
-        .animation(
-            .easeInOut(duration: 0.25),
-            value: viewModel.isUpdatingTarget
-        )
     }
 
     private var weeklyActivityCard: some View {

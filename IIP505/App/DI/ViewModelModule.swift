@@ -25,7 +25,7 @@ extension Container {
                 getCurrentUserUseCase: self.getCurrentUserUseCase(),
                 reTargetUseCase:       self.reTargetUseCase()
             )
-        }
+        }.shared
     }
 
     var speakingViewModel: ParameterFactory<String, SpeakingViewModel> {

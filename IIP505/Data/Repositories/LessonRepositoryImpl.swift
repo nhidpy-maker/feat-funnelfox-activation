@@ -11,12 +11,15 @@ nonisolated struct LessonRepositoryImpl: LessonRepository {
 
     private let sdk: ApeClient
 
+    /// Lấy đủ bài trong 1 page để UseCase dựng được window quanh bài đang học.
+    private let fetchLimit = 50
+
     init(sdk: ApeClient) {
         self.sdk = sdk
     }
 
     func fetchLessons() async throws -> [Lesson] {
-        let dtos = try await sdk.learning.listLessons(page: 1, limit: 10)
+        let dtos = try await sdk.learning.listLessons(page: 1, limit: fetchLimit)
         return dtos.data.map(LessonMapper.toDomain)
     }
 

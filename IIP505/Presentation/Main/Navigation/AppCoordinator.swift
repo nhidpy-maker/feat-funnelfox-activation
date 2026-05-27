@@ -9,7 +9,7 @@ import os
 final class AppCoordinator: BaseViewModel {
     enum Stage {
         case splash
-        // case onboarding
+        case onboarding
         case main
     }
 
@@ -18,23 +18,17 @@ final class AppCoordinator: BaseViewModel {
     var sheet: AppModal?
     var cover: AppModal?
 
-    // private let onboardingStore: any OnboardingResultStore
-    //
-    // init(onboardingStore: any OnboardingResultStore) {
-    //     self.onboardingStore = onboardingStore
-    // }
-    //
-    // func completeOnboarding(_ result: OnboardingResult) {
-    //     onboardingStore.save(result)
-    //     stage = .main
-    // }
+    let onboardingProfile = UserProfile.shared
 
     func start() async {
         async let minDelay: Void =
             (try? await Task.sleep(for: .seconds(1.5))) ?? ()
         await silentLogin()
         _ = await minDelay
-        // stage = onboardingStore.hasCompleted ? .main : .onboarding
+        stage = onboardingProfile.onboarded ? .main : .onboarding
+    }
+
+    func finishOnboarding() {
         stage = .main
     }
 

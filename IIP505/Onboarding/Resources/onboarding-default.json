@@ -1,0 +1,1074 @@
+{
+  "schema_version": 1,
+  "published_at": "2026-05-21T00:00:00Z",
+  "published_by": "bundled-default",
+  "fallback_flow_id": "flow_bundled_default",
+  "flows": [
+    {
+      "flow_id": "flow_bundled_default",
+      "weight": 100,
+      "spec": {
+        "flow_id": "flow_bundled_default",
+        "name": "Bundled default",
+        "section_count": 4,
+        "screens": [
+          {
+            "type": "story",
+            "id": "OB01",
+            "enabled": true,
+            "spec": {
+              "image_url": "OB01",
+              "title": "Years of study,\nbut still silent?",
+              "subtitle": "You've learned English for years, but can't order a simple coffee.",
+              "cta_text": "Continue",
+              "show_back_button": false
+            }
+          },
+          {
+            "type": "story",
+            "id": "OB02",
+            "enabled": true,
+            "spec": {
+              "image_url": "OB02",
+              "title": "Break the silence\nwith us",
+              "subtitle": "From \"textbook English\" to \"real-world speaking.\"",
+              "cta_text": "Continue",
+              "show_back_button": true
+            }
+          },
+          {
+            "type": "story",
+            "id": "OB03",
+            "enabled": true,
+            "spec": {
+              "image_url": "OB03",
+              "title": "Master any\nreal-life situation",
+              "subtitle": "Roleplay 1000+ daily scenarios with your patient AI tutor.",
+              "cta_text": "Continue",
+              "show_back_button": true
+            }
+          },
+          {
+            "type": "story",
+            "id": "OB04",
+            "enabled": true,
+            "spec": {
+              "image_url": "OB04",
+              "title": "Instant feedback\n& correction",
+              "subtitle": "Smart insights to help you stay natural, fluent, and grammatically accurate.",
+              "cta_text": "Continue",
+              "show_back_button": true
+            }
+          },
+          {
+            "type": "story",
+            "id": "OB05",
+            "enabled": true,
+            "spec": {
+              "image_url": "OB05",
+              "title": "A path built\njust for you",
+              "subtitle": "No more random lessons. Follow a learning path tailored to your goals.",
+              "cta_text": "Continue",
+              "show_back_button": true
+            }
+          },
+          {
+            "type": "story",
+            "id": "OB06",
+            "enabled": true,
+            "spec": {
+              "image_url": "OB06",
+              "title": "The last English app\nyou'll ever need",
+              "subtitle": "Join millions who finally broke their silence.",
+              "cta_text": "Continue",
+              "show_back_button": true
+            }
+          },
+          {
+            "type": "paywall",
+            "id": "Paywall 4",
+            "enabled": true,
+            "spec": {
+              "offering_id": "default"
+            }
+          },
+          {
+            "type": "question",
+            "id": "OB-question_01",
+            "enabled": true,
+            "spec": {
+              "field_key": "user_name",
+              "section": 1,
+              "section_position": 1,
+              "title": "Hello, I am ____,\nyour personal AI tutor.\nWhat is your name?",
+              "subtitle": null,
+              "input": {
+                "type": "text",
+                "placeholder": "Enter your name",
+                "max_length": 64,
+                "hint": null,
+                "keyboard": "default"
+              },
+              "cta_text": "Continue",
+              "skippable": false
+            }
+          },
+          {
+            "type": "question",
+            "id": "OB-question_02",
+            "enabled": true,
+            "spec": {
+              "field_key": "gender",
+              "section": 1,
+              "section_position": 2,
+              "title": "What is your gender?",
+              "subtitle": null,
+              "input": {
+                "type": "grid_tiles",
+                "columns": 2,
+                "options": [
+                  {
+                    "value": "male",
+                    "label": "Male",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "female",
+                    "label": "Female",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "other",
+                    "label": "Prefer not to say",
+                    "icon_url": ""
+                  }
+                ]
+              },
+              "cta_text": "Continue",
+              "skippable": false
+            }
+          },
+          {
+            "type": "question",
+            "id": "OB-question_03",
+            "enabled": true,
+            "spec": {
+              "field_key": "age_range",
+              "section": 1,
+              "section_position": 3,
+              "title": "How old are you?",
+              "subtitle": null,
+              "input": {
+                "type": "grid_tiles",
+                "columns": 2,
+                "options": [
+                  {
+                    "value": "under_18",
+                    "label": "Under 18",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "18_24",
+                    "label": "18-24",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "25_34",
+                    "label": "25-34",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "35_44",
+                    "label": "35-44",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "45_plus",
+                    "label": "45+",
+                    "icon_url": ""
+                  }
+                ]
+              },
+              "cta_text": "Continue",
+              "skippable": false
+            }
+          },
+          {
+            "type": "question",
+            "id": "OB-question_04",
+            "enabled": true,
+            "spec": {
+              "field_key": "mother_tongue",
+              "section": 1,
+              "section_position": 4,
+              "title": "What is your\nmother tongue?",
+              "subtitle": null,
+              "input": {
+                "type": "single_select_list",
+                "searchable": true,
+                "options": [
+                  {
+                    "value": "ja",
+                    "label": "日本語",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "en",
+                    "label": "English",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "pt_pt",
+                    "label": "Português (Portugal)",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "pt_br",
+                    "label": "Português (Brazil)",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "zh",
+                    "label": "Chinese",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "tr",
+                    "label": "Turkish",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "ar",
+                    "label": "العربية",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "ms",
+                    "label": "Melayu",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "hi",
+                    "label": "हिन्दी",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "vi",
+                    "label": "Tiếng Việt",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "ko",
+                    "label": "한국어",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "es",
+                    "label": "Español",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "fr",
+                    "label": "Français",
+                    "icon_url": ""
+                  }
+                ]
+              },
+              "cta_text": "Continue",
+              "skippable": false
+            }
+          },
+          {
+            "type": "question",
+            "id": "OB-question_05",
+            "enabled": true,
+            "spec": {
+              "field_key": "learning_language",
+              "section": 1,
+              "section_position": 5,
+              "title": "Which language would\nyou like to learn?",
+              "subtitle": null,
+              "input": {
+                "type": "single_select_list",
+                "searchable": true,
+                "options": [
+                  {
+                    "value": "en",
+                    "label": "English",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "ja",
+                    "label": "日本語",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "pt_pt",
+                    "label": "Português (Portugal)",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "pt_br",
+                    "label": "Português (Brazil)",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "zh",
+                    "label": "Chinese",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "es",
+                    "label": "Español",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "fr",
+                    "label": "Français",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "ko",
+                    "label": "한국어",
+                    "icon_url": ""
+                  }
+                ]
+              },
+              "cta_text": "Continue",
+              "skippable": false
+            }
+          },
+          {
+            "type": "question",
+            "id": "OB-question_06",
+            "enabled": true,
+            "spec": {
+              "field_key": "topics",
+              "section": 2,
+              "section_position": 1,
+              "title": "Personalize your lessons\nby picking 3 topics.",
+              "subtitle": null,
+              "input": {
+                "type": "grid_tiles",
+                "columns": 2,
+                "max_selections": 3,
+                "options": [
+                  {
+                    "value": "work",
+                    "label": "Work",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "daily_life",
+                    "label": "Daily Life",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "hobby",
+                    "label": "Hobby",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "learning",
+                    "label": "Learning",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "cooking",
+                    "label": "Cooking",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "social_media",
+                    "label": "Social Media",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "travel",
+                    "label": "Travel",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "shopping",
+                    "label": "Shopping",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "cinema",
+                    "label": "Cinema",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "gaming",
+                    "label": "Gaming",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "technology",
+                    "label": "Technology",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "sports",
+                    "label": "Sports",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "music",
+                    "label": "Music",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "health",
+                    "label": "Health",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "fashion",
+                    "label": "Fashion",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "culture",
+                    "label": "Culture",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "history",
+                    "label": "History",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "arts",
+                    "label": "Arts",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "finance",
+                    "label": "Finance",
+                    "icon_url": ""
+                  }
+                ]
+              },
+              "cta_text": "Continue",
+              "skippable": false
+            }
+          },
+          {
+            "type": "question",
+            "id": "OB-question_07",
+            "enabled": true,
+            "spec": {
+              "field_key": "starting_point_ack",
+              "section": 2,
+              "section_position": 2,
+              "title": "Let's find your perfect\nstarting point!",
+              "subtitle": null,
+              "input": {
+                "type": "single_select_cards",
+                "options": [
+                  {
+                    "value": "ack",
+                    "label": "Continue",
+                    "rows": []
+                  }
+                ]
+              },
+              "hero_image_url": "Mascot",
+              "cta_text": "Continue",
+              "skippable": false
+            }
+          },
+          {
+            "type": "question",
+            "id": "OB-question_08",
+            "enabled": true,
+            "spec": {
+              "field_key": "current_level",
+              "section": 2,
+              "section_position": 3,
+              "title": "How would you rate\nyour current level?",
+              "subtitle": null,
+              "input": {
+                "type": "grid_tiles",
+                "columns": 2,
+                "options": [
+                  {
+                    "value": "a0",
+                    "label": "A0\nStarting from zero",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "a1",
+                    "label": "A1\nSimple greetings",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "a2",
+                    "label": "A2\nShort conversation",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "b1",
+                    "label": "B1\nDetailed speaking",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "b2",
+                    "label": "B2\nFluent & Natural",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "c1",
+                    "label": "C1\nExpert in any topic",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "c2",
+                    "label": "C2\nNative-like",
+                    "icon_url": ""
+                  }
+                ]
+              },
+              "cta_text": "Continue",
+              "skippable": false
+            }
+          },
+          {
+            "type": "question",
+            "id": "OB-question_09",
+            "enabled": true,
+            "spec": {
+              "field_key": "target_level",
+              "section": 2,
+              "section_position": 4,
+              "title": "What is your\ntarget level?",
+              "subtitle": null,
+              "input": {
+                "type": "grid_tiles",
+                "columns": 2,
+                "options": [
+                  {
+                    "value": "a1",
+                    "label": "A1\nSimple greetings",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "a2",
+                    "label": "A2\nShort conversation",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "b1",
+                    "label": "B1\nDetailed speaking",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "b2",
+                    "label": "B2\nFluent & Natural",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "c1",
+                    "label": "C1\nExpert in any topic",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "c2",
+                    "label": "C2\nNative-like",
+                    "icon_url": ""
+                  }
+                ]
+              },
+              "cta_text": "Continue",
+              "skippable": false
+            }
+          },
+          {
+            "type": "question",
+            "id": "OB-question_10",
+            "enabled": true,
+            "spec": {
+              "field_key": "learning_goal",
+              "section": 2,
+              "section_position": 5,
+              "title": "What is your goal for\nlearning English?",
+              "subtitle": "The more specific, the better.",
+              "input": {
+                "type": "text",
+                "placeholder": "Your purpose",
+                "max_length": 240,
+                "hint": "I need to pass a job interview with a tech company.",
+                "hint_options": [
+                  "I need to pass a job interview with a tech company.",
+                  "I want to talk with my foreign partner.",
+                  "I want to travel around the world.",
+                  "I want to study abroad next year.",
+                  "I want to watch movies without subtitles.",
+                  "I want to negotiate a higher salary at work.",
+                  "I want to make friends from other countries.",
+                  "I want to feel confident in international meetings."
+                ],
+                "keyboard": "default"
+              },
+              "cta_text": "Continue",
+              "skippable": false
+            }
+          },
+          {
+            "type": "question",
+            "id": "OB-question_11",
+            "enabled": true,
+            "spec": {
+              "field_key": "goal_timeline",
+              "section": 3,
+              "section_position": 1,
+              "title": "How soon do you want\nto reach this goal?",
+              "subtitle": null,
+              "input": {
+                "type": "grid_tiles",
+                "columns": 2,
+                "options": [
+                  {
+                    "value": "1_month",
+                    "label": "1 month",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "3_months",
+                    "label": "3 months",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "6_months",
+                    "label": "6 months",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "1_year",
+                    "label": "1 year",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "help",
+                    "label": "Help me decide",
+                    "icon_url": ""
+                  }
+                ]
+              },
+              "cta_text": "Continue",
+              "skippable": false
+            }
+          },
+          {
+            "type": "question",
+            "id": "OB-question_12",
+            "enabled": true,
+            "spec": {
+              "field_key": "self_intro_comfort",
+              "section": 3,
+              "section_position": 2,
+              "title": "Can you introduce\nyourself in English\ncomfortably?",
+              "subtitle": null,
+              "input": {
+                "type": "grid_tiles",
+                "columns": 2,
+                "options": [
+                  {
+                    "value": "yes",
+                    "label": "Yes",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "no",
+                    "label": "No",
+                    "icon_url": ""
+                  }
+                ]
+              },
+              "cta_text": "Continue",
+              "skippable": false
+            }
+          },
+          {
+            "type": "question",
+            "id": "OB-question_13",
+            "enabled": true,
+            "spec": {
+              "field_key": "five_min_conversation",
+              "section": 3,
+              "section_position": 3,
+              "title": "Can you maintain a\n5-minute conversation?",
+              "subtitle": null,
+              "input": {
+                "type": "grid_tiles",
+                "columns": 2,
+                "options": [
+                  {
+                    "value": "yes",
+                    "label": "Yes",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "no",
+                    "label": "No",
+                    "icon_url": ""
+                  }
+                ]
+              },
+              "cta_text": "Continue",
+              "skippable": false
+            }
+          },
+          {
+            "type": "question",
+            "id": "OB-question_14",
+            "enabled": true,
+            "spec": {
+              "field_key": "understand_natives",
+              "section": 3,
+              "section_position": 4,
+              "title": "Can you understand\nnative English\nspeakers?",
+              "subtitle": null,
+              "input": {
+                "type": "grid_tiles",
+                "columns": 2,
+                "options": [
+                  {
+                    "value": "yes",
+                    "label": "Yes",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "no",
+                    "label": "No",
+                    "icon_url": ""
+                  }
+                ]
+              },
+              "cta_text": "Continue",
+              "skippable": false
+            }
+          },
+          {
+            "type": "question",
+            "id": "OB-question_15",
+            "enabled": true,
+            "spec": {
+              "field_key": "has_english_cert",
+              "section": 3,
+              "section_position": 5,
+              "title": "Do you have any\nEnglish certificates?",
+              "subtitle": null,
+              "input": {
+                "type": "grid_tiles",
+                "columns": 2,
+                "options": [
+                  {
+                    "value": "yes",
+                    "label": "Yes",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "no",
+                    "label": "No",
+                    "icon_url": ""
+                  }
+                ]
+              },
+              "cta_text": "Continue",
+              "skippable": false
+            }
+          },
+          {
+            "type": "question",
+            "id": "OB-question_16",
+            "enabled": true,
+            "spec": {
+              "field_key": "cert_result",
+              "section": 4,
+              "section_position": 1,
+              "title": "What was your\nlatest result?",
+              "subtitle": null,
+              "input": {
+                "type": "single_select_cards",
+                "options": [
+                  {
+                    "value": "none",
+                    "label": "None",
+                    "rows": []
+                  },
+                  {
+                    "value": "a1",
+                    "label": "A1",
+                    "rows": [
+                      {
+                        "left": "IELTS",
+                        "right": "2.0-3.0"
+                      },
+                      {
+                        "left": "TOEIC",
+                        "right": "0-225"
+                      },
+                      {
+                        "left": "TOEFL",
+                        "right": "10-18"
+                      }
+                    ]
+                  },
+                  {
+                    "value": "a2",
+                    "label": "A2",
+                    "rows": [
+                      {
+                        "left": "IELTS",
+                        "right": "3.0-3.5"
+                      },
+                      {
+                        "left": "TOEIC",
+                        "right": "225-545"
+                      },
+                      {
+                        "left": "TOEFL",
+                        "right": "19-41"
+                      }
+                    ]
+                  },
+                  {
+                    "value": "b1",
+                    "label": "B1",
+                    "rows": [
+                      {
+                        "left": "IELTS",
+                        "right": "4.0-5.0"
+                      },
+                      {
+                        "left": "TOEIC",
+                        "right": "550-780"
+                      },
+                      {
+                        "left": "TOEFL",
+                        "right": "42-71"
+                      }
+                    ]
+                  },
+                  {
+                    "value": "b2",
+                    "label": "B2",
+                    "rows": [
+                      {
+                        "left": "IELTS",
+                        "right": "5.5-6.5"
+                      },
+                      {
+                        "left": "TOEIC",
+                        "right": "785-940"
+                      },
+                      {
+                        "left": "TOEFL",
+                        "right": "72-94"
+                      }
+                    ]
+                  },
+                  {
+                    "value": "c1",
+                    "label": "C1",
+                    "rows": [
+                      {
+                        "left": "IELTS",
+                        "right": "7.0-8.0"
+                      },
+                      {
+                        "left": "TOEIC",
+                        "right": "945-990"
+                      },
+                      {
+                        "left": "TOEFL",
+                        "right": "95-120"
+                      }
+                    ]
+                  },
+                  {
+                    "value": "c2",
+                    "label": "C2",
+                    "rows": [
+                      {
+                        "left": "IELTS",
+                        "right": "8.5-9.0"
+                      },
+                      {
+                        "left": "TOEIC",
+                        "right": "990"
+                      },
+                      {
+                        "left": "TOEFL",
+                        "right": "120"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "cta_text": "Continue",
+              "skippable": false
+            }
+          },
+          {
+            "type": "question",
+            "id": "OB-question_17",
+            "enabled": true,
+            "spec": {
+              "field_key": "speaking_confidence",
+              "section": 4,
+              "section_position": 2,
+              "title": "How confident do you\nfeel speaking out loud?",
+              "subtitle": null,
+              "input": {
+                "type": "grid_tiles",
+                "columns": 2,
+                "options": [
+                  {
+                    "value": "not_at_all",
+                    "label": "Not at all",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "very_nervous",
+                    "label": "Very nervous",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "nervous",
+                    "label": "Nervous",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "somewhat_confident",
+                    "label": "Somewhat confident",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "very_confident",
+                    "label": "Very confident",
+                    "icon_url": ""
+                  }
+                ]
+              },
+              "cta_text": "Continue",
+              "skippable": false
+            }
+          },
+          {
+            "type": "question",
+            "id": "OB-question_18",
+            "enabled": true,
+            "spec": {
+              "field_key": "ai_attitude",
+              "section": 4,
+              "section_position": 3,
+              "title": "How do you feel about\ntalking to an AI?",
+              "subtitle": null,
+              "input": {
+                "type": "grid_tiles",
+                "columns": 2,
+                "options": [
+                  {
+                    "value": "excited",
+                    "label": "Excited",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "curious",
+                    "label": "Curious",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "cautious",
+                    "label": "Cautious",
+                    "icon_url": ""
+                  }
+                ]
+              },
+              "cta_text": "Continue",
+              "skippable": false
+            }
+          },
+          {
+            "type": "question",
+            "id": "OB-question_19",
+            "enabled": true,
+            "spec": {
+              "field_key": "feedback_style",
+              "section": 4,
+              "section_position": 4,
+              "title": "How should our AI tutor\ngive feedback?",
+              "subtitle": null,
+              "input": {
+                "type": "grid_tiles",
+                "columns": 2,
+                "options": [
+                  {
+                    "value": "gentle",
+                    "label": "Gentle",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "direct",
+                    "label": "Direct",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "strict",
+                    "label": "Strict",
+                    "icon_url": ""
+                  }
+                ]
+              },
+              "cta_text": "Continue",
+              "skippable": false
+            }
+          },
+          {
+            "type": "question",
+            "id": "OB-question_20",
+            "enabled": true,
+            "spec": {
+              "field_key": "practice_time",
+              "section": 4,
+              "section_position": 5,
+              "title": "When should\nwe practice?",
+              "subtitle": null,
+              "input": {
+                "type": "grid_tiles",
+                "columns": 2,
+                "options": [
+                  {
+                    "value": "morning",
+                    "label": "Morning",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "afternoon",
+                    "label": "Afternoon",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "evening",
+                    "label": "Evening",
+                    "icon_url": ""
+                  },
+                  {
+                    "value": "flexible",
+                    "label": "I am flexible",
+                    "icon_url": ""
+                  }
+                ]
+              },
+              "cta_text": "Continue",
+              "skippable": false
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

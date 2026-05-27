@@ -41,7 +41,7 @@ struct HomeCoordinatorView: View {
                 SpeakingView(
                     viewModel: viewModel,
                     onBack: {
-                        router.pop()
+                        router.popToRoot()
                     },
                     onNavigateToQuiz: { conversationId in
                         router.push(.toQuiz(conversationId: conversationId))

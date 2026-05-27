@@ -1,7 +1,10 @@
+import FactoryKit
 import SwiftUI
 
 struct ScenarioDetailView: View {
     @State private var viewModel: ScenarioDetailViewModel
+    @StateObject private var mascotController = Container.shared
+        .mascotController()
     @Environment(\.scenePhase) private var scenePhase
     private let onBack: () -> Void
     private let onStartConversation: () -> Void
@@ -36,14 +39,16 @@ struct ScenarioDetailView: View {
                 .ignoresSafeArea()
 
             GeometryReader { proxy in
-                Image("img_robot")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: proxy.size.width * 0.70)
+                MascotGLBView(controller: mascotController)
+                    .frame(
+                        width: proxy.size.width,
+                        height: proxy.size.height,
+                    )
                     .position(
                         x: proxy.size.width / 2,
                         y: proxy.size.height * 0.65
                     )
+                    .allowsHitTesting(false)
             }
 
             if let detail = viewModel.detail {
@@ -67,7 +72,13 @@ struct ScenarioDetailView: View {
                     ) {
                         HStack(spacing: 10) {
                             Text(continueButtonTitle)
-                                .font(AppFont.custom(size: 16, weight: .bold, relativeTo: .headline))
+                                .font(
+                                    AppFont.custom(
+                                        size: 16,
+                                        weight: .bold,
+                                        relativeTo: .headline
+                                    )
+                                )
                                 .foregroundStyle(Color.white)
 
                             if viewModel.step != .summary {
@@ -120,8 +131,42 @@ struct ScenarioDetailView: View {
                 .safeAreaPadding(.top)
             }
         }
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { _ in viewModel.resetIdleTimer() }
+        )
         .task { await viewModel.loadDetail() }
         .onDisappear { viewModel.onScreenDisappear() }
+        .onChange(of: viewModel.isSpeaking) { _, speaking in
+            mascotController.chatState = speaking ? "speaking" : "idle"
+            if speaking {
+                mascotController.startLipsync(
+                    text: viewModel.currentSpeakingText,
+                    audioPlayer: viewModel.audioPlayer
+                )
+            } else {
+                mascotController.stopLipsync()
+            }
+        }
+        .onChange(of: viewModel.currentSpeakingText) { _, text in
+            guard viewModel.isSpeaking, !text.isEmpty else { return }
+            mascotController.startLipsync(
+                text: text,
+                audioPlayer: viewModel.audioPlayer
+            )
+        }
+        .onChange(of: viewModel.step) { _, newStep in
+            switch newStep {
+            case .mission: mascotController.pendingGesture = "nod_yes"
+            case .quickLook:
+                mascotController.pendingGesture = "head_tilt_curious"
+            case .summary: mascotController.pendingGesture = "wave_greeting"
+            case .situation: break
+            }
+        }
+        .onChange(of: viewModel.isStartingLesson) { _, isStarting in
+            if isStarting { mascotController.pendingGesture = "nod_yes" }
+        }
         .onChange(of: scenePhase) { _, newPhase in
             switch newPhase {
             case .background:
@@ -146,13 +191,19 @@ struct ScenarioDetailView: View {
             Group {
                 switch viewModel.activeSheet {
                 case .wordDetail(let word):
-                    WordDetailSheetView(word: word, onSpeakerTap: {
-                        viewModel.playWordAudio(word)
-                    })
+                    WordDetailSheetView(
+                        word: word,
+                        onSpeakerTap: {
+                            viewModel.playWordAudio(word)
+                        }
+                    )
                 case .phraseDetail(let phrase):
-                    PhraseDetailSheetView(phrase: phrase, onSpeakerTap: {
-                        viewModel.playPhraseAudio(phrase)
-                    })
+                    PhraseDetailSheetView(
+                        phrase: phrase,
+                        onSpeakerTap: {
+                            viewModel.playPhraseAudio(phrase)
+                        }
+                    )
                 case .none:
                     EmptyView()
                 }
@@ -186,14 +237,22 @@ struct ScenarioDetailView: View {
             ScrollView(.vertical) {
                 VStack(spacing: 24) {
                     Text(detail.scenario.title)
-                        .font(AppFont.custom(size: 28, weight: .bold, relativeTo: .largeTitle))
+                        .font(
+                            AppFont.custom(
+                                size: 28,
+                                weight: .bold,
+                                relativeTo: .largeTitle
+                            )
+                        )
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .padding(.top, 100)
 
-                    SituationSectionView(text: detail.intro ?? detail.scenario.description ?? "")
-                        .id(ScenarioStep.situation)
+                    SituationSectionView(
+                        text: detail.intro ?? detail.scenario.description ?? ""
+                    )
+                    .id(ScenarioStep.situation)
 
                     if viewModel.step != .situation {
                         MissionSectionView(missions: detail.missions)
@@ -201,12 +260,20 @@ struct ScenarioDetailView: View {
                     }
 
                     if viewModel.step == .quickLook {
-                        Text("Almost ready! Want a quick look at this lesson's words and phrases first?")
-                            .font(AppFont.custom(size: 20, weight: .medium, relativeTo: .largeTitle))
-                            .foregroundStyle(.white)
-                            .multilineTextAlignment(.center)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .id(ScenarioStep.quickLook)
+                        Text(
+                            "Almost ready! Want a quick look at this lesson's words and phrases first?"
+                        )
+                        .font(
+                            AppFont.custom(
+                                size: 20,
+                                weight: .medium,
+                                relativeTo: .largeTitle
+                            )
+                        )
+                        .foregroundStyle(.white)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .id(ScenarioStep.quickLook)
                     }
                 }
                 .padding(.horizontal, 20)
@@ -238,7 +305,13 @@ struct ScenarioDetailView: View {
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Good call! Here are your words and phrases today:")
-                    .font(AppFont.custom(size: 20, weight: .medium, relativeTo: .title))
+                    .font(
+                        AppFont.custom(
+                            size: 20,
+                            weight: .medium,
+                            relativeTo: .title
+                        )
+                    )
                     .foregroundStyle(.white)
 
                 WordsToPracticeSectionView(
@@ -290,11 +363,15 @@ extension View {
 }
 
 #Preview {
-    ScenarioDetailView(viewModel: ScenarioDetailViewModel(
-        id: "preview",
-        getLessonDetailUseCase: GetLessonDetailUseCase(repository: PreviewLessonRepository()),
-        audioPlayer: SilentAudioPlayer()
-    ))
+    ScenarioDetailView(
+        viewModel: ScenarioDetailViewModel(
+            id: "preview",
+            getLessonDetailUseCase: GetLessonDetailUseCase(
+                repository: PreviewLessonRepository()
+            ),
+            audioPlayer: SilentAudioPlayer()
+        )
+    )
 }
 
 private struct PreviewLessonRepository: LessonRepository {
@@ -303,23 +380,72 @@ private struct PreviewLessonRepository: LessonRepository {
         LessonDetail(
             id: id,
             lessonRef: "lesson.001",
-            intro: "You're starting a new job at a tech company. It's 9am, Monday. You're standing by the coffee machine when your colleague — Jamie, a product manager — walks over.",
+            intro:
+                "You're starting a new job at a tech company. It's 9am, Monday. You're standing by the coffee machine when your colleague — Jamie, a product manager — walks over.",
             timeTalk: 300,
             timeQuiz: 150,
-            scenario: LessonScenario(id: "scn-1", title: "First Day at the Office", description: "Your first day at a new company.", backgroundImageUrl: nil),
+            scenario: LessonScenario(
+                id: "scn-1",
+                title: "First Day at the Office",
+                description: "Your first day at a new company.",
+                backgroundImageUrl: nil
+            ),
             level: .a1,
             missions: [
-                LessonMission(id: "m1", title: "Introduce your name and your role", intro: nil, order: 1),
-                LessonMission(id: "m2", title: "Say one thing about where you're from", intro: nil, order: 2),
-                LessonMission(id: "m3", title: "Ask Jamie at least one question back", intro: nil, order: 3)
+                LessonMission(
+                    id: "m1",
+                    title: "Introduce your name and your role",
+                    intro: nil,
+                    order: 1
+                ),
+                LessonMission(
+                    id: "m2",
+                    title: "Say one thing about where you're from",
+                    intro: nil,
+                    order: 2
+                ),
+                LessonMission(
+                    id: "m3",
+                    title: "Ask Jamie at least one question back",
+                    intro: nil,
+                    order: 3
+                ),
             ],
             vocabulary: [
-                LessonVocabulary(id: "v1", display: "share", wordType: "verb", definition: "to have or use something at the same time as someone else", phonetic: "/ʃer/", order: 1),
-                LessonVocabulary(id: "v2", display: "catch up", wordType: "phrasal verb", definition: "to reach the same level as someone", phonetic: "/kætʃ ʌp/", order: 2)
+                LessonVocabulary(
+                    id: "v1",
+                    display: "share",
+                    wordType: "verb",
+                    definition:
+                        "to have or use something at the same time as someone else",
+                    phonetic: "/ʃer/",
+                    order: 1
+                ),
+                LessonVocabulary(
+                    id: "v2",
+                    display: "catch up",
+                    wordType: "phrasal verb",
+                    definition: "to reach the same level as someone",
+                    phonetic: "/kætʃ ʌp/",
+                    order: 2
+                ),
             ],
             phrases: [
-                LessonPhrase(id: "p1", text: "Hi, I'm [name] — nice to meet you!", meaningNative: "Chào bạn, mình là [tên] — rất vui được gặp bạn!", audioUrl: nil, order: 1),
-                LessonPhrase(id: "p2", text: "I'm originally from [place].", meaningNative: "Mình đến từ [nơi].", audioUrl: nil, order: 2)
+                LessonPhrase(
+                    id: "p1",
+                    text: "Hi, I'm [name] — nice to meet you!",
+                    meaningNative:
+                        "Chào bạn, mình là [tên] — rất vui được gặp bạn!",
+                    audioUrl: nil,
+                    order: 1
+                ),
+                LessonPhrase(
+                    id: "p2",
+                    text: "I'm originally from [place].",
+                    meaningNative: "Mình đến từ [nơi].",
+                    audioUrl: nil,
+                    order: 2
+                ),
             ],
             questions: []
         )

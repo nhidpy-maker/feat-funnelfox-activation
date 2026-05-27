@@ -11,6 +11,11 @@ import SwiftUI
 struct ExploreView: View {
     @State private var viewModel = Container.shared.exploreViewModel()
     @State private var selectedContext: ContextConversation?
+    let onStartLesson: (_ lessonId: String) -> Void
+
+    init(onStartLesson: @escaping (_ lessonId: String) -> Void = { _ in }) {
+        self.onStartLesson = onStartLesson
+    }
 
     var body: some View {
         ZStack {
@@ -47,11 +52,17 @@ struct ExploreView: View {
                         )
 
                         if let context = selectedContext {
-                            ConversationTopicList(context: context)
-                                .animation(
-                                    .easeInOut(duration: 0.2),
-                                    value: context.id
-                                )
+                            ConversationTopicList(
+                                context: context,
+                                onScenarioTap: { scenario in
+                                    guard let lessonId = scenario.lessonId else { return }
+                                    onStartLesson(lessonId)
+                                }
+                            )
+                            .animation(
+                                .easeInOut(duration: 0.2),
+                                value: context.id
+                            )
                         }
                     }
                 }

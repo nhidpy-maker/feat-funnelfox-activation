@@ -64,6 +64,18 @@ extension Container {
     var submitOnboardingUseCase: Factory<SubmitOnboardingUseCase> {
         self { SubmitOnboardingUseCase(repository: self.onboardingRepository()) }
     }
+
+    var listExploreContextsUseCase: Factory<ListExploreContextsUseCase> {
+        self { ListExploreContextsUseCase(repository: self.exploreRepository()) }
+    }
+
+    var listExploreTopicsUseCase: Factory<ListExploreTopicsUseCase> {
+        self { ListExploreTopicsUseCase(repository: self.exploreRepository()) }
+    }
+
+    var resetExploreScenarioUseCase: Factory<ResetExploreScenarioUseCase> {
+        self { ResetExploreScenarioUseCase(repository: self.exploreRepository()) }
+    }
 }
 
 @MainActor

@@ -28,6 +28,7 @@ final class SpeakingViewModel: BaseViewModel {
 
     let level: CEFRLevel
     private let lessionId: String
+    private let source: ConversationSource
     private let recordingUseCase: any RecordingUseCase
     private let speakingSessionUseCase: any SpeakingSessionUseCase
     private let lessionDetailUseCase: GetLessonDetailUseCase
@@ -48,6 +49,7 @@ final class SpeakingViewModel: BaseViewModel {
 
     init(
         lessionId: String,
+        source: ConversationSource = .lp,
         level: CEFRLevel = .a1,
         recordingUseCase: any RecordingUseCase,
         speakingSessionUseCase: any SpeakingSessionUseCase,
@@ -55,6 +57,7 @@ final class SpeakingViewModel: BaseViewModel {
         audioPLayer: any AudioPlayer
     ) {
         self.lessionId = lessionId
+        self.source = source
         self.level = level
         self.recordingUseCase = recordingUseCase
         self.speakingSessionUseCase = speakingSessionUseCase
@@ -165,7 +168,8 @@ final class SpeakingViewModel: BaseViewModel {
         do {
             let conversationId =
                 try await speakingSessionUseCase.createConversation(
-                    lessonId: lessionId
+                    lessonId: lessionId,
+                    source: source
                 )
             sessionManager.startSession(conversationId: conversationId)
             timerManager.start()
@@ -370,7 +374,9 @@ final class SpeakingViewModel: BaseViewModel {
 
     private func fetchLessionDetail() async {
         do {
-            lessonDetail = try await lessionDetailUseCase.execute(lessionId)
+            lessonDetail = try await lessionDetailUseCase.execute(
+                .init(id: lessionId, source: source)
+            )
         } catch {
             AppLogger.app.error("Error fetching lesson detail: \(error)")
         }

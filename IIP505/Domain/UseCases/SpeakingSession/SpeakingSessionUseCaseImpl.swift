@@ -14,8 +14,8 @@ nonisolated final class SpeakingSessionUseCaseImpl: SpeakingSessionUseCase {
         self.repo = repo
     }
 
-    func createConversation(lessonId: String) async throws -> String {
-        try await repo.createConversation(lessonID: lessonId)
+    func createConversation(lessonId: String, source: ConversationSource) async throws -> String {
+        try await repo.createConversation(lessonID: lessonId, source: source)
     }
 
     func streamOpeningTurn(

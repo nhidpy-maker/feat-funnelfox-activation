@@ -171,86 +171,86 @@ struct SummaryView: View {
 }
 
 #if DEBUG
-private struct PreviewSpeakingSessionUseCase: SpeakingSessionUseCase {
-    func createConversation(lessonId: String) async throws -> String { "" }
-    func streamOpeningTurn(
-    conversationId: String
-    ) -> AsyncThrowingStream<SpeakingSessionEvent, Error> {
-        AsyncThrowingStream { $0.finish() }
-    }
-    func streamUserTurn(
-    conversationId: String,
-    transcript: String,
-    audioFileURL: URL?
-    ) -> AsyncThrowingStream<SpeakingSessionEvent, Error> {
-        AsyncThrowingStream { $0.finish() }
-    }
-    func scoreLesson(conversationId: String) async throws -> SessionScore {
-        SessionScore(
-            lessonId:        "lesson.001",
-            overallScore:    96.0,
-            vScore:          70.0,
-            pScore:          33.33,
-            mScore:          66.67,
-            d1Pronunciation: 90.0,
-            d2Fluency:       80.0,
-            d3Grammar:       100.0,
-            d4Vocabulary:    70.0,
-            d5Task:          85.0,
-            d6Register:      75.0,
-            subDims: [
-                "D1": ["D1a": 90, "D1b": 90, "D1c": 90],
-                "D3": ["D3a": 100, "D3b": 100],
-            ],
-            vocabCompleted:   4,
-            vocabTotal:       5,
-            phraseCompleted:  1,
-            phraseTotal:      3,
-            missionCompleted: 2,
-            missionTotal:     3,
-            topMistakesTotal: 2,
-            vocabScores: [
-                "hello": 1, "name": 1, "job": 0.5, "good": 0, "thank": 1,
-            ],
-            phraseScores: [
-                "Hello, nice to meet you": 1,
-                "Thank you, goodbye": 0,
-            ],
-            missionScores: [
-                "Introduce yourself": 1,
-                "Ask the interviewer a question": 0,
-            ],
-            weakestDim:    "D5",
-            weakestSubDim: "D5a",
-            summary:       ["Good use of polite greetings.", "Try to vary your sentence starters."],
-            topTip:        "Use more connectors like 'however' and 'therefore' to sound more fluent.",
-            topMistakes: [
-                SessionScoreMistake(wrong: "I am work in accounting", correct: "I work in accounting"),
-                SessionScoreMistake(wrong: "She don't like coffee",   correct: "She doesn't like coffee"),
-            ],
-            lessonInfo: SessionScoreLessonInfo(
-                scenarioTitle: "First Day at the Office",
-                contextName:   "HR Phone Screen",
-                topicName:     "Introduction",
-                level:         "B1"
-            ),
-            nextLesson: SessionScoreNextLesson(
-                lessonId:      "lesson-42",
-                scenarioTitle: "Meeting the Team",
-                contextName:   "Team Standup",
-                topicName:     "Workplace",
-                level:         "B1"
-            )
-        )
-    }
-}
+//private struct PreviewSpeakingSessionUseCase: SpeakingSessionUseCase {
+//    func createConversation(lessonId: String) async throws -> String { "" }
+//    func streamOpeningTurn(
+//    conversationId: String
+//    ) -> AsyncThrowingStream<SpeakingSessionEvent, Error> {
+//        AsyncThrowingStream { $0.finish() }
+//    }
+//    func streamUserTurn(
+//    conversationId: String,
+//    transcript: String,
+//    audioFileURL: URL?
+//    ) -> AsyncThrowingStream<SpeakingSessionEvent, Error> {
+//        AsyncThrowingStream { $0.finish() }
+//    }
+//    func scoreLesson(conversationId: String) async throws -> SessionScore {
+//        SessionScore(
+//            lessonId:        "lesson.001",
+//            overallScore:    96.0,
+//            vScore:          70.0,
+//            pScore:          33.33,
+//            mScore:          66.67,
+//            d1Pronunciation: 90.0,
+//            d2Fluency:       80.0,
+//            d3Grammar:       100.0,
+//            d4Vocabulary:    70.0,
+//            d5Task:          85.0,
+//            d6Register:      75.0,
+//            subDims: [
+//                "D1": ["D1a": 90, "D1b": 90, "D1c": 90],
+//                "D3": ["D3a": 100, "D3b": 100],
+//            ],
+//            vocabCompleted:   4,
+//            vocabTotal:       5,
+//            phraseCompleted:  1,
+//            phraseTotal:      3,
+//            missionCompleted: 2,
+//            missionTotal:     3,
+//            topMistakesTotal: 2,
+//            vocabScores: [
+//                "hello": 1, "name": 1, "job": 0.5, "good": 0, "thank": 1,
+//            ],
+//            phraseScores: [
+//                "Hello, nice to meet you": 1,
+//                "Thank you, goodbye": 0,
+//            ],
+//            missionScores: [
+//                "Introduce yourself": 1,
+//                "Ask the interviewer a question": 0,
+//            ],
+//            weakestDim:    "D5",
+//            weakestSubDim: "D5a",
+//            summary:       ["Good use of polite greetings.", "Try to vary your sentence starters."],
+//            topTip:        "Use more connectors like 'however' and 'therefore' to sound more fluent.",
+//            topMistakes: [
+//                SessionScoreMistake(wrong: "I am work in accounting", correct: "I work in accounting"),
+//                SessionScoreMistake(wrong: "She don't like coffee",   correct: "She doesn't like coffee"),
+//            ],
+//            lessonInfo: SessionScoreLessonInfo(
+//                scenarioTitle: "First Day at the Office",
+//                contextName:   "HR Phone Screen",
+//                topicName:     "Introduction",
+//                level:         "B1"
+//            ),
+//            nextLesson: SessionScoreNextLesson(
+//                lessonId:      "lesson-42",
+//                scenarioTitle: "Meeting the Team",
+//                contextName:   "Team Standup",
+//                topicName:     "Workplace",
+//                level:         "B1"
+//            )
+//        )
+//    }
+//}
 
-#Preview {
-    SummaryView(
-        viewModel: SummaryViewModel(
-            conversationId: "preview",
-            speakingSessionUseCase: PreviewSpeakingSessionUseCase()
-        )
-    )
-}
+//#Preview {
+//    SummaryView(
+//        viewModel: SummaryViewModel(
+//            conversationId: "preview",
+//            speakingSessionUseCase: PreviewSpeakingSessionUseCase()
+//        )
+//    )
+//}
 #endif

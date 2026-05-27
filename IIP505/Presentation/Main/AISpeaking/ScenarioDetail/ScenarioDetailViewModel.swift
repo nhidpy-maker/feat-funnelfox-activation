@@ -26,6 +26,7 @@ enum ScenarioStep {
 final class ScenarioDetailViewModel: BaseViewModel {
 
     private(set) var lessonId: String
+    private(set) var source: ConversationSource
     private(set) var state: ViewState<LessonDetail> = .idle
     private(set) var step: ScenarioStep = .situation
     private(set) var isStartingLesson: Bool = false
@@ -49,10 +50,12 @@ final class ScenarioDetailViewModel: BaseViewModel {
 
     init(
         id: String,
+        source: ConversationSource = .lp,
         getLessonDetailUseCase: GetLessonDetailUseCase,
         audioPlayer: AudioPlayer
     ) {
         self.lessonId = id
+        self.source = source
         self.getLessonDetailUseCase = getLessonDetailUseCase
         self.audioPlayer = audioPlayer
     }
@@ -60,7 +63,9 @@ final class ScenarioDetailViewModel: BaseViewModel {
     func loadDetail() async {
         state = .loading
         do {
-            let detail = try await getLessonDetailUseCase.execute(lessonId)
+            let detail = try await getLessonDetailUseCase.execute(
+                .init(id: lessonId, source: source)
+            )
             state = .loaded(detail)
             playSectionAudio(for: step, detail: detail)
         } catch {

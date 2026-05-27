@@ -45,7 +45,10 @@ nonisolated struct AuthRepositoryImpl: AuthRepository {
         let ob = user.onboardingData
         let req = AperoServiceKitSwift.OnboardingRequest(
             currentCEFR: AperoServiceKitSwift.CEFRLevel(rawValue: ob?.currentCEFR ?? "") ?? .A0,
-            l1Language:  ob?.l1Language ?? "",
+            // SDK 0.1.3 siết `l1Language` thành strict enum `L1Language`
+            // (vi/ja/ko/th/pt/es/fr/de/hi — không có `en` vì English là target).
+            // Fallback `.vi` để khớp locale mặc định của app.
+            l1Language: AperoServiceKitSwift.L1Language(rawValue: ob?.l1Language ?? "") ?? .vi,
             // todo: tạm thời fix cứng do v1 chỉ hỗ trợ tiếng anh
             targetLanguage: "en",
             userName: user.displayName ?? "Learner",

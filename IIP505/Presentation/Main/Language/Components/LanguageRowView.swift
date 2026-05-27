@@ -74,41 +74,41 @@ struct LanguageRowView: View {
     }
 }
 
-#Preview {
-    ZStack {
-        Color.blue.opacity(0.3).ignoresSafeArea()
-        VStack(spacing: 8) {
-            LanguageRowView(
-                item: LanguageItem(
-                    id: "US",
-                    name: "English",
-                    englishName: "English",
-                    countryCode: "US"
-                ),
-                isSelected: true,
-                onTap: {}
-            )
-            LanguageRowView(
-                item: LanguageItem(
-                    id: "VN",
-                    name: "Vietnamese",
-                    englishName: "Vietnamese",
-                    countryCode: "VN"
-                ),
-                isSelected: false,
-                onTap: {}
-            )
-            LanguageRowView(
-                item: LanguageItem(
-                    id: "JP",
-                    name: "日本語",
-                    englishName: "Japanese",
-                    countryCode: "JP"
-                ),
-                isSelected: false,
-                onTap: {}
-            )
-        }
-        .padding()
-    }
-}
+//#Preview {
+//    ZStack {
+//        Color.blue.opacity(0.3).ignoresSafeArea()
+//        VStack(spacing: 8) {
+//            LanguageRowView(
+//                item: LanguageItem(
+//                    id: "US",
+//                    name: "English",
+//                    englishName: "English",
+//                    countryCode: "US"
+//                ),
+//                isSelected: true,
+//                onTap: {}
+//            )
+//            LanguageRowView(
+//                item: LanguageItem(
+//                    id: "VN",
+//                    name: "Vietnamese",
+//                    englishName: "Vietnamese",
+//                    countryCode: "VN"
+//                ),
+//                isSelected: false,
+//                onTap: {}
+//            )
+//            LanguageRowView(
+//                item: LanguageItem(
+//                    id: "JP",
+//                    name: "日本語",
+//                    englishName: "Japanese",
+//                    countryCode: "JP"
+//                ),
+//                isSelected: false,
+//                onTap: {}
+//            )
+//        }
+//        .padding()
+//    }
+//}

@@ -12,7 +12,10 @@ struct ReportView: View {
     @State private var viewModel = Container.shared.reportViewModel()
     let onSetting: () -> Void
     @Environment(ToastManager.self) private var toast
-    
+
+    @State private var showQualityPeriodPicker = false
+    @State private var showWeeklyPeriodPicker  = false
+
     private let screenHeight = windowHeight()
 
     var body: some View {
@@ -67,7 +70,46 @@ struct ReportView: View {
                                 )
                             )
 
-                        QualityScoreChart(data: viewModel.qualityChartData)
+                        QualityScoreChart(
+                            data: viewModel.qualityChartHolder.data,
+                            onPeriodTap: {
+                                withAnimation(.easeInOut(duration: 0.18)) {
+                                    showWeeklyPeriodPicker = false
+                                    showQualityPeriodPicker.toggle()
+                                }
+                            }
+                        )
+                        .overlay {
+                            if viewModel.qualityChartHolder.isLoading {
+                                ChartLoadingOverlay()
+                                    .transition(.opacity)
+                            }
+                        }
+                        .animation(
+                            .easeInOut(duration: 0.2),
+                            value: viewModel.qualityChartHolder.isLoading
+                        )
+                        .overlay(alignment: .topTrailing) {
+                            if showQualityPeriodPicker {
+                                ChartPeriodDropdown(
+                                    selected: viewModel.qualityChartHolder.period,
+                                    onSelect: { period in
+                                        withAnimation(.easeInOut(duration: 0.18)) {
+                                            showQualityPeriodPicker = false
+                                        }
+                                        Task {
+                                            await viewModel.qualityChartHolder.selectPeriod(period)
+                                        }
+                                    }
+                                )
+                                .padding(.top, 36)
+                                .padding(.trailing, 12)
+                                .transition(
+                                    .opacity.combined(with: .scale(scale: 0.95, anchor: .topTrailing))
+                                )
+                                .zIndex(1)
+                            }
+                        }
 
                         weeklyActivityCard
 
@@ -102,18 +144,31 @@ struct ReportView: View {
                     .foregroundStyle(Color(hex: "#202020"))
                     .kerning(-0.4)
                 Spacer(minLength: 8)
-                Text("This week")
-                    .font(
-                        AppFont.custom(
-                            size: 12,
-                            weight: .regular,
-                            relativeTo: .caption
-                        )
-                    )
-                    .foregroundStyle(Color(hex: "#878787"))
-                    .kerning(-0.4)
+                Button {
+                    withAnimation(.easeInOut(duration: 0.18)) {
+                        showQualityPeriodPicker = false
+                        showWeeklyPeriodPicker.toggle()
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(viewModel.weeklyChartHolder.period.rawValue)
+                            .font(
+                                AppFont.custom(
+                                    size: 12,
+                                    weight: .regular,
+                                    relativeTo: .caption
+                                )
+                            )
+                            .foregroundStyle(Color(hex: "#878787"))
+                            .kerning(-0.4)
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundStyle(Color(hex: "#878787"))
+                    }
+                }
+                .buttonStyle(.plain)
             }
-            WeeklyBarChart(data: viewModel.weeklyChartData)
+            WeeklyBarChart(data: viewModel.weeklyChartHolder.data)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
@@ -145,6 +200,37 @@ struct ReportView: View {
                     y: 4
                 )
         )
+        .overlay {
+            if viewModel.weeklyChartHolder.isLoading {
+                ChartLoadingOverlay()
+                    .transition(.opacity)
+            }
+        }
+        .animation(
+            .easeInOut(duration: 0.2),
+            value: viewModel.weeklyChartHolder.isLoading
+        )
+        .overlay(alignment: .topTrailing) {
+            if showWeeklyPeriodPicker {
+                ChartPeriodDropdown(
+                    selected: viewModel.weeklyChartHolder.period,
+                    onSelect: { period in
+                        withAnimation(.easeInOut(duration: 0.18)) {
+                            showWeeklyPeriodPicker = false
+                        }
+                        Task {
+                            await viewModel.weeklyChartHolder.selectPeriod(period)
+                        }
+                    }
+                )
+                .padding(.top, 36)
+                .padding(.trailing, 12)
+                .transition(
+                    .opacity.combined(with: .scale(scale: 0.95, anchor: .topTrailing))
+                )
+                .zIndex(1)
+            }
+        }
     }
 }
 

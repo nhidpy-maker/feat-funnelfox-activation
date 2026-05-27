@@ -22,6 +22,10 @@ final class ReportViewModel: BaseViewModel {
     private(set) var isUpdatingTarget = false
     private(set) var updateTargetError: String?
 
+    // Each chart owns its period state and API lifecycle
+    let qualityChartHolder: QualityChartHolder
+    let weeklyChartHolder:  WeeklyChartHolder
+
     init(
         getDashboardUseCase: GetDashboardUseCase,
         getCurrentUserUseCase: GetCurrentUserUseCase,
@@ -30,18 +34,26 @@ final class ReportViewModel: BaseViewModel {
         self.getDashboardUseCase   = getDashboardUseCase
         self.getCurrentUserUseCase = getCurrentUserUseCase
         self.reTargetUseCase       = reTargetUseCase
+        self.qualityChartHolder    = QualityChartHolder(useCase: getDashboardUseCase)
+        self.weeklyChartHolder     = WeeklyChartHolder(useCase: getDashboardUseCase)
     }
 
     func loadReport() async {
-        async let d = getDashboardUseCase.execute(.init())
-        async let u = getCurrentUserUseCase.execute(())
+        // Overview stats (lScore / skills / cardType) use a single default dashboard call
         do {
-            let (dash, usr) = try await (d, u)
-            dashboard = dash
-            user = usr
+            async let dash = getDashboardUseCase.execute(.init())
+            async let usr  = getCurrentUserUseCase.execute(())
+            let (d, u) = try await (dash, usr)
+            dashboard = d
+            user = u
         } catch {
             AppLogger.app.error("Report load failed: \(error)")
         }
+        // Both chart holders load concurrently, each defaulting to week / 7 days
+        async let qLoad: Void = qualityChartHolder.load()
+        async let wLoad: Void = weeklyChartHolder.load()
+        await qLoad
+        await wLoad
     }
 
     func updateTarget(goal: String, targetCEFR: String, deadlineWeeks: Int) async {
@@ -86,59 +98,6 @@ final class ReportViewModel: BaseViewModel {
         return dims.toSkillProgress()
     }
 
-    var qualityChartData: QualityScoreChartData {
-        guard let entries = dashboard?.qualityScore else { return .preview }
-        let points =
-            entries
-            .compactMap(\.avgScore)
-            .enumerated()
-            .map {
-                QualityScorePoint(day: $0.offset + 1, score: Double($0.element))
-            }
-        guard !points.isEmpty else { return .preview }
-        return QualityScoreChartData(
-            title: "Quality Score",
-            periodLabel: "Last 30 days",
-            points: points,
-            legendItems: [
-                .init(title: "Your score", color: Color(hex: "#3ea5ef"))
-            ]
-        )
-    }
-
-    var weeklyChartData: WeeklyBarChartData {
-        guard let time = dashboard?.learningTime, !time.entries.isEmpty else {
-            return .preview
-        }
-        let todayStr: String = {
-            let f = DateFormatter()
-            f.dateFormat = "yyyy-MM-dd"
-            return f.string(from: Date())
-        }()
-        let maxMins = max(time.entries.map(\.durationMinutes).max() ?? 0, 60)
-        let bars = time.entries.map { entry -> WeeklyBarChartData.DayBar in
-            let style: WeeklyBarChartData.BarStyle
-            if entry.date == todayStr {
-                style = .highlight
-            } else if entry.durationMinutes == 0 {
-                style = .empty
-            } else {
-                style = .normal
-            }
-            return .init(
-                id: entry.label,
-                label: entry.label,
-                minutes: entry.durationMinutes,
-                style: style
-            )
-        }
-        return WeeklyBarChartData(
-            bars: bars,
-            maxMinutes: maxMins,
-            selectedDayId: time.entries.first(where: { $0.date == todayStr })?
-                .label
-        )
-    }
 }
 
 // MARK: - Dims → SkillProgress

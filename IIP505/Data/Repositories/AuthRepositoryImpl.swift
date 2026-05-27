@@ -56,4 +56,22 @@ nonisolated struct AuthRepositoryImpl: AuthRepository {
         )
         _ = try await sdk.learning.onboarding(req)
     }
+
+    func updateProfile(
+        displayName: String?,
+        avatar: String?,
+        nativeLocale: String?,
+        timezone: String?,
+        email: String?
+    ) async throws -> User {
+        let req = AperoServiceKitSwift.UpdateProfileRequest(
+            displayName:  displayName,
+            avatar:       avatar,
+            nativeLocale: nativeLocale,
+            timezone:     timezone,
+            email:        email
+        )
+        let dto = try await sdk.auth.updateProfile(req)
+        return UserMapper.toDomain(dto)
+    }
 }

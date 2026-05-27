@@ -33,8 +33,12 @@ final class ScenarioDetailViewModel: BaseViewModel {
     private(set) var autoStartCountdown: Int?
 
     private let getLessonDetailUseCase: GetLessonDetailUseCase
-    private let audioPlayer: AudioPlayer
-    private let autoStartDuration: Int = 5
+    let audioPlayer: AudioPlayer
+    private(set) var isSpeaking: Bool = false
+    private(set) var currentSpeakingText: String = ""
+    private let idleThreshold: Int = 5       // seconds of inactivity before countdown appears
+    private let autoStartDuration: Int = 5   // countdown length once idle is detected
+    private var lastInteractionTime: Date = .distantPast
     private var countdownTask: Task<Void, Never>?
     private var playTask: Task<Void, Never>?
 
@@ -149,12 +153,17 @@ final class ScenarioDetailViewModel: BaseViewModel {
 
         playTask?.cancel()
         audioPlayer.stop()
-        playTask = Task { [audioPlayer] in
+        currentSpeakingText = fallbackText
+        isSpeaking = true
+        playTask = Task { [weak self, audioPlayer] in
             do {
                 try await audioPlayer.play(source)
+                self?.isSpeaking = false
+                self?.currentSpeakingText = ""
             } catch is CancellationError {
-                // ignore: superseded by a newer playback
+                // superseded by a newer play call — next playAudio sets isSpeaking again
             } catch {
+                self?.isSpeaking = false
                 AppLogger.app.error("Failed to play scenario audio: \(error.localizedDescription, privacy: .public)")
             }
         }
@@ -175,17 +184,21 @@ final class ScenarioDetailViewModel: BaseViewModel {
     }
 
     private func playSequentialAudio(_ items: [(urlString: String?, fallbackText: String)]) {
-        let sources = items.compactMap { audioSource(urlString: $0.urlString, fallbackText: $0.fallbackText) }
-        guard !sources.isEmpty else {
-            stopAudio()
-            return
+        let validPairs: [(String, AudioSource)] = items.compactMap { item in
+            guard let src = audioSource(urlString: item.urlString, fallbackText: item.fallbackText)
+            else { return nil }
+            return (item.fallbackText, src)
         }
+        guard !validPairs.isEmpty else { stopAudio(); return }
 
         playTask?.cancel()
         audioPlayer.stop()
-        playTask = Task { [audioPlayer] in
-            for source in sources {
+        currentSpeakingText = validPairs[0].0
+        isSpeaking = true
+        playTask = Task { [weak self, audioPlayer] in
+            for (text, source) in validPairs {
                 if Task.isCancelled { return }
+                self?.currentSpeakingText = text
                 do {
                     try await audioPlayer.play(source)
                 } catch is CancellationError {
@@ -194,6 +207,8 @@ final class ScenarioDetailViewModel: BaseViewModel {
                     AppLogger.app.error("Failed to play scenario audio: \(error.localizedDescription, privacy: .public)")
                 }
             }
+            self?.isSpeaking = false
+            self?.currentSpeakingText = ""
         }
     }
 
@@ -201,23 +216,37 @@ final class ScenarioDetailViewModel: BaseViewModel {
         playTask?.cancel()
         playTask = nil
         audioPlayer.stop()
+        isSpeaking = false
+        currentSpeakingText = ""
+    }
+
+    func resetIdleTimer() {
+        guard step == .summary, !isStartingLesson, activeSheet == nil else { return }
+        lastInteractionTime = Date()
     }
 
     private func startAutoStartCountdown() {
         countdownTask?.cancel()
-        autoStartCountdown = autoStartDuration
-        let total = autoStartDuration
+        lastInteractionTime = Date()
+        autoStartCountdown = nil
         countdownTask = Task { [weak self] in
-            for tick in 1...total {
+            while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
-                guard !Task.isCancelled, let self else { return }
-                let remaining = total - tick
-                if remaining > 0 {
-                    self.autoStartCountdown = remaining
-                } else {
+                guard let self, !Task.isCancelled else { return }
+                let elapsed = Int(Date().timeIntervalSince(self.lastInteractionTime))
+                if elapsed < self.idleThreshold {
+                    // still in the idle-wait phase — hide the countdown
                     self.autoStartCountdown = nil
-                    self.beginStartingLesson()
-                    return
+                } else {
+                    // idle threshold crossed — run the visible countdown
+                    let remaining = max(0, self.autoStartDuration - (elapsed - self.idleThreshold))
+                    if remaining > 0 {
+                        self.autoStartCountdown = remaining
+                    } else {
+                        self.autoStartCountdown = nil
+                        self.beginStartingLesson()
+                        return
+                    }
                 }
             }
         }

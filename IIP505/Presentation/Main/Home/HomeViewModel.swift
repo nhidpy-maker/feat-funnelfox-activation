@@ -24,6 +24,7 @@ struct LearningPathItem: Identifiable {
     let subcategory: String
     let state: LearningPathItemState
     let scoreDetail: LessonScoreDetail?
+    let checkpoint: LessonCheckpoint?
 }
 
 enum AssessmentLevel {
@@ -120,7 +121,8 @@ private extension Lesson {
             category: context.name,
             subcategory: topic.name,
             state: status.toLearningPathItemState(score: lastScore?.overallScore),
-            scoreDetail: lastScore?.toScoreDetail()
+            scoreDetail: lastScore?.toScoreDetail(),
+            checkpoint: checkpoint
         )
     }
 }

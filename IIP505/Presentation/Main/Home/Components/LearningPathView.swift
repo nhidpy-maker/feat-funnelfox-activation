@@ -80,6 +80,10 @@ struct LearningPathView: View {
     /// Tracks whether the marching animation is currently attached so we don't
     /// stack a second `.repeatForever` on top of an already-running one.
     @State private var isMarching: Bool = false
+    /// Number of nodes that have already popped in. Incremented every 60 ms
+    /// during the entry animation so each `LearningPathNodeView` reveals in
+    /// sequence (`isRevealed` flips when `index < revealedCount`).
+    @State private var revealedCount: Int = 0
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -87,9 +91,24 @@ struct LearningPathView: View {
             .frame(height: CGFloat(items.count) * nodeSpacing + 2 * edgeInset)
             .task(id: items.map(\.id)) {
                 drawProgress = 0
+                revealedCount = 0
                 stopMarching()
                 withAnimation(.easeOut(duration: 1.0)) { drawProgress = 1 }
                 startMarching()
+                // Stagger the per-node pop-in. Current node uses a slightly
+                // bouncier spring than completed/locked nodes (mirrors the
+                // demo's active-node treatment).
+                for i in 0..<items.count {
+                    try? await Task.sleep(nanoseconds: 60_000_000)
+                    let isActive: Bool = {
+                        if case .current = items[i].state { return true }
+                        return false
+                    }()
+                    let spring: Animation = isActive
+                        ? .spring(response: 0.5,  dampingFraction: 0.42)
+                        : .spring(response: 0.35, dampingFraction: 0.55)
+                    withAnimation(spring) { revealedCount = i + 1 }
+                }
             }
             .onChange(of: scenePhase) { _, phase in
                 phase == .active ? startMarching() : stopMarching()
@@ -110,8 +129,48 @@ struct LearningPathView: View {
                     }
                 }
                 .padding(.top, edgeInset)
+
+                checkpointOverlay(width: width)
             }
         }
+    }
+
+    // MARK: - Checkpoint overlay
+
+    /// Pins a `CheckPoint` at the midpoint of each connector line for lessons
+    /// that carry a non-nil checkpoint. The last item is skipped because no
+    /// segment follows it.
+    @ViewBuilder
+    private func checkpointOverlay(width: CGFloat) -> some View {
+        ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+            if let checkpoint = item.checkpoint, index < items.count - 1 {
+                let lessonIsLeft = index.isMultiple(of: 2)
+                let leftArcX = arcCenterX(isLeft: true, width: width)
+                let rightArcX = arcCenterX(isLeft: false, width: width)
+                // Mirror the geometry from `connectorLinePath(index:width:)`.
+                let lineStartX = lessonIsLeft ? leftArcX + jointGap : rightArcX - jointGap
+                let lineEndX = lessonIsLeft ? rightArcX : leftArcX
+                let midX = (lineStartX + lineEndX) / 2
+                let lineY = CGFloat(index + 1) * nodeSpacing + edgeInset
+                // Bubble extends toward the next arc so the badge reads
+                // forward along the path's direction of travel.
+                let pinIsLeftAligned = lessonIsLeft
+
+                // 32×32 anchor matches CheckPoint's pin so the pin lands on
+                // (midX, lineY) regardless of bubble text length.
+                Color.clear
+                    .frame(width: 32, height: 32)
+                    .overlay(alignment: pinIsLeftAligned ? .leading : .trailing) {
+                        CheckPoint(
+                            isLeftAligned: pinIsLeftAligned,
+                            message: checkpoint.message,
+                            type: checkpoint.type
+                        )
+                    }
+                    .position(x: midX, y: lineY - 15)
+            }
+        }
+        .allowsHitTesting(false)
     }
 
     @ViewBuilder
@@ -126,6 +185,7 @@ struct LearningPathView: View {
         LearningPathNodeView(
             item: item,
             isLeftAligned: isLeft,
+            isRevealed: index < revealedCount,
             onTap: { onItemTap?(item) }
         )
         .id(item.id)
@@ -267,12 +327,12 @@ private extension Comparable {
     ScrollView {
         LearningPathView(
             items: [
-                LearningPathItem(id: "1", title: "First Day at the Office", category: "JOB HUNTING", subcategory: "HR Phone Screen", state: .completed(.good), scoreDetail: nil),
-                LearningPathItem(id: "2", title: "First Day at the Office", category: "JOB HUNTING", subcategory: "HR Phone Screen", state: .completed(.medium), scoreDetail: nil),
-                LearningPathItem(id: "3", title: "First Day at the Office", category: "JOB HUNTING", subcategory: "HR Phone Screen", state: .completed(.bad), scoreDetail: nil),
-                LearningPathItem(id: "4", title: "First Day at the Office", category: "JOB HUNTING", subcategory: "HR Phone Screen", state: .current, scoreDetail: nil),
-                LearningPathItem(id: "5", title: "First Day at the Office", category: "JOB HUNTING", subcategory: "HR Phone Screen", state: .locked, scoreDetail: nil),
-                LearningPathItem(id: "6", title: "First Day at the Office", category: "JOB HUNTING", subcategory: "HR Phone Screen", state: .locked, scoreDetail: nil),
+                LearningPathItem(id: "1", title: "First Day at the Office", category: "JOB HUNTING", subcategory: "HR Phone Screen", state: .completed(.good), scoreDetail: nil, checkpoint: LessonCheckpoint(type: .pathProgress, message: "Quarter of the Way There")),
+                LearningPathItem(id: "2", title: "First Day at the Office", category: "JOB HUNTING", subcategory: "HR Phone Screen", state: .completed(.medium), scoreDetail: nil, checkpoint: nil),
+                LearningPathItem(id: "3", title: "First Day at the Office", category: "JOB HUNTING", subcategory: "HR Phone Screen", state: .completed(.bad), scoreDetail: nil, checkpoint: LessonCheckpoint(type: .quality, message: "Built a Solid Foundation")),
+                LearningPathItem(id: "4", title: "First Day at the Office", category: "JOB HUNTING", subcategory: "HR Phone Screen", state: .current, scoreDetail: nil, checkpoint: nil),
+                LearningPathItem(id: "5", title: "First Day at the Office", category: "JOB HUNTING", subcategory: "HR Phone Screen", state: .locked, scoreDetail: nil, checkpoint: nil),
+                LearningPathItem(id: "6", title: "First Day at the Office", category: "JOB HUNTING", subcategory: "HR Phone Screen", state: .locked, scoreDetail: nil, checkpoint: nil),
             ]
         ) { item in
             print("Tapped: \(item.title)")

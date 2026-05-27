@@ -54,6 +54,11 @@ struct OnboardingLearningPathView: View {
     @State private var drawProgress: Double = 0
     @State private var dashPhase: CGFloat = 0
     @State private var isMarching: Bool = false
+    /// Number of lesson nodes that have popped in. Drives the staggered
+    /// pop-in for both the nodes (`isRevealed = index < revealedCount`)
+    /// and their associated checkpoints (deferred so a checkpoint never
+    /// renders before its lesson).
+    @State private var revealedCount: Int = 0
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -122,9 +127,18 @@ struct OnboardingLearningPathView: View {
         .padding(.vertical, -cardRowHeight)
         .task(id: lessons.map(\.lessonId)) {
             drawProgress = 0
+            revealedCount = 0
             stopMarching()
             withAnimation(.easeOut(duration: 1.0)) { drawProgress = 1 }
             startMarching()
+            // 60 ms-spaced spring reveals; checkpoints gated by `revealedCount`
+            // light up alongside their lesson.
+            for i in 0..<lessons.count {
+                try? await Task.sleep(nanoseconds: 60_000_000)
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.55)) {
+                    revealedCount = i + 1
+                }
+            }
         }
         .onChange(of: scenePhase) { _, phase in
             phase == .active ? startMarching() : stopMarching()
@@ -197,13 +211,24 @@ struct OnboardingLearningPathView: View {
     private func nodeRow(index: Int, lesson: LearningPathLesson) -> some View {
         let isLeft = index.isMultiple(of: 2)
         let circlePadding = edgePadding + arcRadius - nodeOffsetFromArc - nodeSize / 2
+        let isRevealed = index < revealedCount
         HStack(spacing: 20) {
             if isLeft {
                 nodeButton(lesson: lesson)
+                    .scaleEffect(isRevealed ? 1.0 : 0.3)
+                    .opacity(isRevealed ? 1 : 0)
+                    .offset(y: isRevealed ? 0 : 20)
                 nodeLabel(lesson: lesson, alignment: .leading)
+                    .opacity(isRevealed ? 1 : 0)
+                    .offset(x: isRevealed ? 0 : -12, y: isRevealed ? 0 : 8)
             } else {
                 nodeLabel(lesson: lesson, alignment: .trailing)
+                    .opacity(isRevealed ? 1 : 0)
+                    .offset(x: isRevealed ? 0 : 12, y: isRevealed ? 0 : 8)
                 nodeButton(lesson: lesson)
+                    .scaleEffect(isRevealed ? 1.0 : 0.3)
+                    .opacity(isRevealed ? 1 : 0)
+                    .offset(y: isRevealed ? 0 : 20)
             }
         }
         .padding(isLeft ? .leading : .trailing, circlePadding)
@@ -465,7 +490,8 @@ struct OnboardingLearningPathView: View {
     private func checkpointOverlay(width: CGFloat) -> some View {
         ForEach(Array(checkpoints.enumerated()), id: \.offset) { index, checkpoint in
             if let lessonIndex = lessons.firstIndex(where: { $0.order == checkpoint.atLesson }),
-               lessonIndex < lessons.count - 1 {
+               lessonIndex < lessons.count - 1,
+               lessonIndex < revealedCount {
                 let isLeftLesson = lessonIndex.isMultiple(of: 2)
                 // Midpoint of the horizontal connector. Since the arc centers
                 // are mirrored around `width / 2`, the connector's midpoint is

@@ -19,6 +19,7 @@ public actor RevenueCatPurchaseRepository: PurchaseRepository {
     /// Subsequent `paywallOffering(for:)` calls return instantly from the SDK cache.
     public func preloadAllPlacements() async {
         do {
+            print("[Paywall] preloadAllPlacements — start")
             _ = try await Purchases.shared.offerings()
         } catch {
             print("[Paywall] preloadAllPlacements — error: \(error)")

@@ -35,8 +35,17 @@ public final class RevenueCatManager {
     /// Configure the SDK, fetch subscription status, and preload all placements concurrently.
     /// Call once at app launch — safe to `await` from `App.init` or `applicationDidFinishLaunching`.
     public func configure(apiKey: String) async {
+        let bundleId = Bundle.main.bundleIdentifier ?? "unknown"
+        let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
         print("[Paywall] configure — SDK init started")
+        print("[Paywall] configure — app bundleId=\(bundleId), version=\(appVersion) (\(build))")
+        print("[Paywall] configure — apiKey=\(String(apiKey.prefix(12)))…")
         await _repo.configure(apiKey: apiKey)
+        let sdkVersion = Purchases.frameworkVersion
+        let rcAppUserId = await (try? Purchases.shared.customerInfo())?.originalAppUserId ?? "unknown"
+        print("[Paywall] configure — RC SDK version=\(sdkVersion)")
+        print("[Paywall] configure — RC originalAppUserId=\(rcAppUserId)")
         async let user: Bool = fetchUserInfo()
         async let preload: Void = _repo.preloadAllPlacements()
         _ = await (user, preload)
@@ -46,8 +55,18 @@ public final class RevenueCatManager {
     /// Fetches current entitlement status and updates `isPremium`. Returns the new value.
     @discardableResult
     public func fetchUserInfo() async -> Bool {
-        isPremium = await _repo.isEntitlementActive(entitlementIdentifier)
-        print("[Paywall] fetchUserInfo — isPremium=\(self.isPremium)")
+        guard let info = try? await Purchases.shared.customerInfo() else {
+            print("[Paywall] fetchUserInfo — failed to fetch customerInfo")
+            isPremium = false
+            return false
+        }
+        let allEntitlements = info.entitlements.all
+        print("[Paywall] fetchUserInfo — entitlements count=\(allEntitlements.count)")
+        allEntitlements.forEach { id, e in
+            print("[Paywall] fetchUserInfo — entitlement id=\(id), isActive=\(e.isActive), product=\(e.productIdentifier), expiration=\(e.expirationDate?.description ?? "nil")")
+        }
+        isPremium = info.entitlements[entitlementIdentifier]?.isActive == true
+        print("[Paywall] fetchUserInfo — checking '\(entitlementIdentifier)' → isPremium=\(isPremium)")
         return isPremium
     }
 

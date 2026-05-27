@@ -5,6 +5,14 @@ public enum CEFRLevel: String, Codable, Sendable {
     case A0, A1, A2, B1, B2, C1, C2
 }
 
+/// Ngôn ngữ mẹ đẻ (`l1_language`) — v2 siết thành strict enum.
+///
+/// Không có `en`: tiếng Anh là target language, không phải native language.
+/// Gửi `"en"` sẽ bị server trả `400 ERR16`.
+public enum L1Language: String, Codable, Sendable {
+    case vi, ja, ko, th, pt, es, fr, de, hi
+}
+
 /// Body của `POST /learning/onboarding`.
 ///
 /// API v2 yêu cầu bắt buộc 4 field: `currentCEFR`, `l1Language`, `targetLanguage`.
@@ -22,12 +30,12 @@ public struct OnboardingRequest: Codable, Sendable, Equatable {
     public let persona: String?
     public let accent: String?
     public let feedbackStyle: String?
-    public let l1Language: String
+    public let l1Language: L1Language
     public let targetLanguage: String
 
     public init(
         currentCEFR: CEFRLevel,
-        l1Language: String,
+        l1Language: L1Language,
         targetLanguage: String,
         userName: String? = nil,
         age: Int? = nil,

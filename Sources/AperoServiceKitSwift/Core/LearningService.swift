@@ -148,8 +148,15 @@ public final class LearningService: @unchecked Sendable {
     ///
     /// Lưu ý flow v2: trước khi `streamSession` kết thúc, `questions` rỗng;
     /// sau khi SSE phát `stream_end` với `isFinished: true`, gọi lại sẽ thấy `questions` populate.
-    public func lessonDetail(id: String) async throws -> LessonDetail {
-        let endpoint = Endpoint(path: "learning/lessons/\(id)", method: .get)
+    ///
+    /// - Parameter source: truyền `.explore` cho Explore flow (§5.3 / §11) để bypass LP
+    ///   lock check. Thiếu param này sẽ nhận `403 ERR107` nếu lesson đang LOCKED trong LP.
+    public func lessonDetail(id: String, source: LessonSource? = nil) async throws -> LessonDetail {
+        var query: [URLQueryItem] = []
+        if let source {
+            query.append(URLQueryItem(name: "source", value: source.rawValue))
+        }
+        let endpoint = Endpoint(path: "learning/lessons/\(id)", method: .get, queryItems: query)
         return try await http.sendUnwrapped(endpoint, decode: LessonDetail.self)
     }
 

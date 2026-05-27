@@ -391,7 +391,7 @@ final class ServiceTests: XCTestCase {
             http: makeHTTP(tokenStore: TokenStore(accessToken: "a1", refreshToken: "r1"))
         )
         let path = try await learning.onboarding(
-            .init(currentCEFR: .A1, l1Language: "vi", targetLanguage: "en", userName: "Minh")
+            .init(currentCEFR: .A1, l1Language: .vi, targetLanguage: "en", userName: "Minh")
         )
         XCTAssertEqual(path.user.name, "Minh")
         XCTAssertEqual(path.user.targetLanguage, "en")
@@ -451,6 +451,28 @@ final class ServiceTests: XCTestCase {
         }
         XCTAssertEqual(options, ["Hello", "Bye", "Thanks", "Sorry"])
         XCTAssertEqual(correctIndex, 0)
+    }
+
+    func testLessonDetailExploreSource() async throws {
+        MockURLProtocol.responder = { req in
+            XCTAssertEqual(req.url?.path, "/v1/learning/lessons/lesson-001")
+            let comps = URLComponents(url: req.url!, resolvingAgainstBaseURL: false)
+            XCTAssertEqual(comps?.queryItems?.first { $0.name == "source" }?.value, "explore")
+            let body = #"""
+            {"statusCode":200,"data":{
+              "id":"lesson-001","lessonRef":"lesson.001","intro":"Welcome",
+              "introAudioUrl":null,"timeTalk":null,"timeQuiz":null,
+              "scenario":{"id":"s1","title":"Cafe","description":"Order coffee","backgroundImg":null},
+              "level":{"code":"A1","label":"Beginner"},
+              "missions":[],"vocabulary":[],"phrases":[],"questions":[]
+            }}
+            """#
+            let resp = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (resp, Data(body.utf8))
+        }
+        let learning = LearningService(http: makeHTTP(tokenStore: TokenStore(accessToken: "a1", refreshToken: "r1")))
+        let detail = try await learning.lessonDetail(id: "lesson-001", source: .explore)
+        XCTAssertEqual(detail.id, "lesson-001")
     }
 
     // MARK: - LearningService: lessonScoreHistory

@@ -31,7 +31,7 @@ import Foundation
 ///
 /// // 3. Onboarding (lần đầu — khi `user.onboardingCompletedAt == nil`)
 /// let path = try await client.learning.onboarding(
-///     .init(currentCEFR: .A1, l1Language: "vi", targetLanguage: "en", userName: "Minh")
+///     .init(currentCEFR: .A1, l1Language: .vi, targetLanguage: "en", userName: "Minh")
 /// )
 ///
 /// // 4. List + chọn lesson

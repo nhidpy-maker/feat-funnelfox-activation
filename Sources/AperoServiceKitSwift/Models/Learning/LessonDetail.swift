@@ -1,5 +1,13 @@
 import Foundation
 
+/// Nguồn fetch lesson detail (`?source=`).
+///
+/// Truyền `.explore` để bypass LP lock check khi fetch lesson trong Explore flow
+/// (§5.3 / §11). Mặc định (nil) là LP — không gửi query param.
+public enum LessonSource: String, Sendable {
+    case explore
+}
+
 /// CEFR level info đính kèm `LessonDetail.level`.
 public struct LevelInfo: Codable, Sendable, Equatable {
     public let code: String

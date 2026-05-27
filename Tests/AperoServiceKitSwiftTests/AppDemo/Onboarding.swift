@@ -39,7 +39,7 @@ final class OnboardingIntegrationTests: XCTestCase {
     private func makeRequestBody() -> OnboardingRequest {
         OnboardingRequest(
             currentCEFR: .A1,
-            l1Language: "vi",
+            l1Language: .vi,
             targetLanguage: "en",
             userName: "Minh",
             age: 25,

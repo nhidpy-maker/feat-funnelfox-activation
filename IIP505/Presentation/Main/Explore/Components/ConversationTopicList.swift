@@ -9,6 +9,10 @@ import SwiftUI
 
 struct ConversationTopicList: View {
     let context: ContextConversation
+    /// Optional tap handler for individual scenario rows. When `nil`, rows
+    /// stay non-interactive (matches the previous mock-data behaviour).
+    var onScenarioTap: ((ConversationScenario) -> Void)? = nil
+
     @State private var expandedTopicIds: Set<String> = []
 
     var body: some View {
@@ -26,7 +30,8 @@ struct ConversationTopicList: View {
                                 expandedTopicIds.insert(topic.id)
                             }
                         }
-                    }
+                    },
+                    onScenarioTap: onScenarioTap
                 )
             }
         }
@@ -41,6 +46,7 @@ private struct ConversationTopicRow: View {
     let color: Color
     let isExpanded: Bool
     let onTap: () -> Void
+    let onScenarioTap: ((ConversationScenario) -> Void)?
 
     var body: some View {
         VStack(spacing: 4) {
@@ -96,7 +102,14 @@ private struct ConversationTopicRow: View {
                             )
                             .frame(width: 24)
 
-                            ConversationScenarioRow(scenario: scenario, color: color, index: index)
+                            ConversationScenarioRow(
+                                scenario: scenario,
+                                color: color,
+                                index: index,
+                                onTap: onScenarioTap.map { handler in
+                                    { handler(scenario) }
+                                }
+                            )
                         }
                     }
                 }
@@ -112,39 +125,47 @@ private struct ConversationScenarioRow: View {
     let scenario: ConversationScenario
     let color: Color
     let index: Int
+    /// Optional. When provided, the row becomes tappable (no visual change).
+    let onTap: (() -> Void)?
 
     @State private var isVisible = false
 
     var body: some View {
-        HStack {
-            Text(scenario.title)
-                .font(AppFont.custom(size: 14, weight: .semibold, relativeTo: .subheadline))
-                .foregroundStyle(color)
-                .frame(maxWidth: .infinity, alignment: .leading)
+        Button {
+            onTap?()
+        } label: {
+            HStack {
+                Text(scenario.title)
+                    .font(AppFont.custom(size: 14, weight: .semibold, relativeTo: .subheadline))
+                    .foregroundStyle(color)
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
-            Image("ic_explore_chat")
-                .resizable()
-                .scaledToFill()
-                .frame(width: 15, height: 15)
-                .foregroundStyle(.white)
-                .padding(8)
-                .background(Circle().fill(color))
+                Image("ic_explore_chat")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 15, height: 15)
+                    .foregroundStyle(.white)
+                    .padding(8)
+                    .background(Circle().fill(color))
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .background(.white.opacity(0.6))
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .overlay(
+                RoundedRectangle(cornerRadius: 16)
+                    .stroke(
+                        LinearGradient(
+                            colors: [.white, .white.opacity(0), .white.opacity(0.5)],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        ),
+                        lineWidth: 1
+                    )
+            )
+            .contentShape(Rectangle())
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .background(.white.opacity(0.6))
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-        .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .stroke(
-                    LinearGradient(
-                        colors: [.white, .white.opacity(0), .white.opacity(0.5)],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    ),
-                    lineWidth: 1
-                )
-        )
+        .buttonStyle(.plain)
         .opacity(isVisible ? 1 : 0)
         .offset(y: isVisible ? 0 : -8)
         .onAppear {

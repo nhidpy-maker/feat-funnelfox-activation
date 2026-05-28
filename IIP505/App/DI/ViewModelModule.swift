@@ -15,7 +15,12 @@ extension Container {
     }
 
     var exploreViewModel: Factory<ExploreView.ExploreViewModel> {
-        self { ExploreView.ExploreViewModel(getContextConversationsUseCase: self.getContextConversationUseCase()) }
+        self {
+            ExploreView.ExploreViewModel(
+                listContextsUseCase: self.listExploreContextsUseCase(),
+                listTopicsUseCase:   self.listExploreTopicsUseCase()
+            )
+        }.shared
     }
     
     var reportViewModel: Factory<ReportViewModel> {
@@ -28,10 +33,11 @@ extension Container {
         }.shared
     }
 
-    var speakingViewModel: ParameterFactory<String, SpeakingViewModel> {
-        self { lessonId in
+    var speakingViewModel: ParameterFactory<(String, ConversationSource), SpeakingViewModel> {
+        self { (lessonId, source) in
             SpeakingViewModel(
                 lessionId: lessonId,
+                source: source,
                 recordingUseCase: self.recordingUseCase(),
                 speakingSessionUseCase: self.speakingSessionUseCase(),
                 lessionDetailUseCase: self.getLessonDetailUseCase(),
@@ -40,10 +46,11 @@ extension Container {
         }
     }
 
-    var scenarioDetailViewModel: ParameterFactory<String, ScenarioDetailViewModel> {
-        self { id in
+    var scenarioDetailViewModel: ParameterFactory<(String, ConversationSource), ScenarioDetailViewModel> {
+        self { (id, source) in
             ScenarioDetailViewModel(
                 id: id,
+                source: source,
                 getLessonDetailUseCase: self.getLessonDetailUseCase(),
                 audioPlayer: self.audioPlayer()
             )

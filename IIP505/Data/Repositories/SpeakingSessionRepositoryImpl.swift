@@ -18,9 +18,16 @@ nonisolated final class SpeakingSessionRepositoryImpl: SpeakingSessionRepository
         self.sdk = sdk
     }
 
-    func createConversation(lessonID: String) async throws -> String {
+    func createConversation(lessonID: String, source: ConversationSource) async throws -> String {
+        let sdkSource: AperoServiceKitSwift.ConversationSource = {
+            switch source {
+            case .lp:      return .lp
+            case .explore: return .explore
+            }
+        }()
         let conversation = try await sdk.learning.createConversation(
-            lessonId: lessonID
+            lessonId: lessonID,
+            source: sdkSource
         )
         return conversation.id
     }

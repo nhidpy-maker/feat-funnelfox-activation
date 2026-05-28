@@ -21,7 +21,7 @@ struct HomeCoordinatorView: View {
     private func destination(for route: HomeRoute) -> AnyView {
         switch route {
         case .toScenarioDetail(let id):
-            let viewModel = Container.shared.scenarioDetailViewModel(id)
+            let viewModel = Container.shared.scenarioDetailViewModel((id, .lp))
             return AnyView(
                 ScenarioDetailView(
                     viewModel: viewModel,
@@ -36,7 +36,7 @@ struct HomeCoordinatorView: View {
 
         case .toSpeaking(let id):
             AppLogger.app.info("Lesson id: \(id)")
-            let viewModel = Container.shared.speakingViewModel(id)
+            let viewModel = Container.shared.speakingViewModel((id, .lp))
             return AnyView(
                 SpeakingView(
                     viewModel: viewModel,

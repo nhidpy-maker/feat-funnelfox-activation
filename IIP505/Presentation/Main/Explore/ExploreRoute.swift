@@ -8,5 +8,8 @@
 import Foundation
 
 enum ExploreRoute: Routable {
-    case toChildScreen
+    case toScenarioDetail(lessonId: String)
+    case toSpeaking(lessonId: String)
+    case toQuiz(conversationId: String)
+    case toSummary(conversationId: String)
 }

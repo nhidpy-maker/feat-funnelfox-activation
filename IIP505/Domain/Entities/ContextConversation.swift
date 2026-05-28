@@ -25,4 +25,20 @@ nonisolated struct ConversationScenario: Identifiable, Sendable, Hashable {
     let id: String
     let title: String
     let levels: [CEFRLevel]
+    /// Lesson the row should start when tapped. Populated by the Explore VM
+    /// from the API's `availableLessons[].lessonId` (recommended first, else
+    /// first available). `nil` keeps the row visually identical but inert.
+    let lessonId: String?
+
+    init(
+        id: String,
+        title: String,
+        levels: [CEFRLevel],
+        lessonId: String? = nil
+    ) {
+        self.id = id
+        self.title = title
+        self.levels = levels
+        self.lessonId = lessonId
+    }
 }

@@ -8,7 +8,7 @@
 import Foundation
 
 protocol SpeakingSessionRepository: Sendable {
-    func createConversation(lessonID: String) async throws -> String
+    func createConversation(lessonID: String, source: ConversationSource) async throws -> String
     func streamOpeningTurn(conversationId: String) -> AsyncThrowingStream<SpeakingSessionEvent, Error>
     func streamUserTurn(conversationId: String, transcript: String, audioFileUrl: URL?) -> AsyncThrowingStream<SpeakingSessionEvent, Error>
     func scoreLesson(conversationId: String) async throws -> SessionScore

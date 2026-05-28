@@ -6,6 +6,9 @@ nonisolated enum OnboardingMapper {
     static func toSDKRequest(_ submission: OnboardingSubmission) -> OnboardingRequest {
         OnboardingRequest(
             currentCEFR: AperoServiceKitSwift.CEFRLevel(rawValue: submission.currentCEFR.rawValue) ?? .A1,
+            // SDK 0.1.3: `l1Language` đã siết thành enum `L1Language`. Domain
+            // vẫn giữ `String` để không leak SDK type vào layer cao hơn —
+            // parse ở mapper, fallback `.vi` nếu submission gửi value lạ.
             l1Language: AperoServiceKitSwift.L1Language(rawValue: submission.l1Language) ?? .vi,
             targetLanguage: submission.targetLanguage,
             userName: submission.userName,

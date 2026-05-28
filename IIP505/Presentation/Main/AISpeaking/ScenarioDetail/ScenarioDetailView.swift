@@ -376,7 +376,7 @@ extension View {
 
 private struct PreviewLessonRepository: LessonRepository {
     func fetchLessons() async throws -> [Lesson] { Lesson.previewSamples }
-    func fetchLessonDetail(id: String) async throws -> LessonDetail {
+    func fetchLessonDetail(id: String, source: ConversationSource) async throws -> LessonDetail {
         LessonDetail(
             id: id,
             lessonRef: "lesson.001",

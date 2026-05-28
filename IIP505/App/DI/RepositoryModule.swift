@@ -40,6 +40,10 @@ extension Container {
     var onboardingRepository: Factory<any OnboardingRepository> {
         self { OnboardingRepositoryImpl(sdk: self.apeClient()) }
     }
+
+    var exploreRepository: Factory<any ExploreRepository> {
+        self { ExploreRepositoryImpl(sdk: self.apeClient()) }
+    }
 }
 
 @MainActor

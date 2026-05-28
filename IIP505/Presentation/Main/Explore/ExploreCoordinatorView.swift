@@ -65,7 +65,6 @@ struct ExploreCoordinatorView: View {
                 SummaryView(
                     viewModel: vm,
                     onClose: { router.popToRoot() },
-                    onTapNextLessonCard: { _ in router.popToRoot() },
                     onStartNextLesson: { _ in router.popToRoot() },
                     onBackToHome: { router.popToRoot() }
                 ).toolbar(.hidden, for: .navigationBar)

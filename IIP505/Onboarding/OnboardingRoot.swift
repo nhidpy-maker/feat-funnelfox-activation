@@ -163,22 +163,7 @@ private struct DebugOnboardingEndScreen: View {
             AppTheme.Color.appBg.ignoresSafeArea()
             VStack(spacing: 24) {
                 Spacer()
-                Text("Onboarding complete")
-                    .font(AppTheme.Font.display(28, .bold))
-                    .multilineTextAlignment(.center)
-                Text("DEBUG: choose what to do next")
-                    .font(AppTheme.Font.body(14))
-                    .foregroundStyle(.secondary)
-                Spacer()
                 VStack(spacing: 12) {
-                    Button(action: onRestart) {
-                        Text("Restart onboarding")
-                            .font(AppTheme.Font.body(17, .semibold))
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 56)
-                            .background(AppTheme.Color.brandBlueActive, in: Capsule())
-                    }
                     Button(action: onContinue) {
                         Text("Continue to app")
                             .font(AppTheme.Font.body(17, .semibold))

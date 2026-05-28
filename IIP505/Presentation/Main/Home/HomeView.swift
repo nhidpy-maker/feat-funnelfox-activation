@@ -44,11 +44,6 @@ struct HomeView: View {
                     .padding(.top, 40)
             }
 
-            Button("Start lesson") {
-                router.push(.toScenarioDetail(id: "id"))
-            }
-            .padding(.top, 12)
-
             PersonalizingBannerView(
                 onLearnMore: { showAdaptivePath.toggle() }
             )

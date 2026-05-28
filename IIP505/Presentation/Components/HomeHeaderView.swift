@@ -19,11 +19,6 @@ struct HomeHeaderView: View {
                 .foregroundStyle(AppColor.textPrimary)
 
             Spacer()
-
-            HStack(spacing: 12) {
-                StreakBadgeView(count: streak)
-                if isPro { ProBadgeView() }
-            }
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 8)

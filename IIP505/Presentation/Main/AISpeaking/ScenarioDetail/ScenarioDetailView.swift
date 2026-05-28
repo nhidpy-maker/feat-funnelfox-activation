@@ -125,9 +125,8 @@ struct ScenarioDetailView: View {
                         .foregroundStyle(.white)
                         .frame(width: 28, height: 28)
                 }
-                .ios26Button()
                 .padding(.horizontal, 20)
-                .padding(.top, 10)
+                .padding(.top, 20)
                 .safeAreaPadding(.top)
             }
         }

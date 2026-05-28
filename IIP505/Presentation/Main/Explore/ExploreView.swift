@@ -66,7 +66,7 @@ struct ExploreView: View {
                         }
                     }
                 }
-                .padding(.top)
+                .padding(.top, 80)
             }
             .task {
                 await viewModel.loadContextConversations()

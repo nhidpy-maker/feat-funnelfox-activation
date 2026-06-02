@@ -21,9 +21,7 @@ struct AppCoordinatorView: View {
             }
         }
         .environment(coordinator)
-        // The app's single global paywall presentation site. Sits above every navigation
-        // context (onboarding + all tab stacks); feature views trigger it via
-        // `@Injected(\.paywallCoordinator).show(_:)` rather than declaring their own cover.
+        // Global paywall presentation, hiển thị trên tất cả các route
         .fullScreenCover(item: Binding(
             get: { paywall.presentedPlacement },
             set: { if $0 == nil { paywall.dismiss() } }

@@ -1,35 +1,44 @@
-import Combine
 import Foundation
-import SwiftUI
 
-/// Lightweight coordinator for imperative paywall presentation flows (UIKit bridges,
-/// programmatic navigation, deep links, etc.).
-///
-/// For pure-SwiftUI call sites, prefer `AppCoordinator.present(_:as:onDismiss:)` instead.
+/// Ví dụ sử dụng:
+/// ```swift
+/// @Injected(\.paywallCoordinator) private var paywall
+/// // ...
+/// paywall.show(.lessonHomeClick) { isPremium, _ in
+///     if isPremium { /* unlock the lesson */ }
+/// }
+/// ```
 @MainActor
-public final class PaywallCoordinator: ObservableObject {
+@Observable
+final class PaywallCoordinator {
+    private(set) var presentedPlacement: PaywallPlacement?
 
-    @Published public var presentedPlacement: PaywallPlacement?
+    private var onComplete: ((_ isPremium: Bool, _ placement: PaywallPlacement) -> Void)?
 
-    private let repository: PurchaseRepository
-
-    public init(repository: PurchaseRepository) {
-        self.repository = repository
-    }
-
-    /// Triggers presentation for a placement. The owning view should observe
-    /// `presentedPlacement` and present `PaywallPresenter` when non-nil.
-    public func present(_ placement: PaywallPlacement) {
+    func show(
+        _ placement: PaywallPlacement,
+        onComplete: ((_ isPremium: Bool, _ placement: PaywallPlacement) -> Void)? = nil
+    ) {
+        guard !RevenueCatManager.shared.isPremium else {
+            onComplete?(true, placement)
+            return
+        }
+        self.onComplete = onComplete
         presentedPlacement = placement
     }
 
-    public func dismiss() {
+    func dismiss() {
+        guard let placement = presentedPlacement else { return }
         presentedPlacement = nil
+        let completion = onComplete
+        onComplete = nil
+        RevenueCatManager.shared.notifyDismiss(placement: placement) { isPremium, placement in
+            completion?(isPremium, placement)
+        }
     }
 
-    /// Convenience: restore purchases, dismiss on success, and return whether premium is active.
     @discardableResult
-    public func restore() async -> Bool {
+    func restore() async -> Bool {
         let isActive = await RevenueCatManager.shared.restore()
         if isActive { dismiss() }
         return isActive

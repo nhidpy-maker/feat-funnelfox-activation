@@ -3,11 +3,10 @@ import SwiftUI
 
 struct AppCoordinatorView: View {
     @State private var coordinator = Container.shared.appCoordinator()
+    @State private var paywall = Container.shared.paywallCoordinator()
     @Injected(\.networkMonitor) private var networkMonitor
 
     var body: some View {
-        @Bindable var bindable = coordinator
-
         Group {
             switch coordinator.stage {
             case .splash:
@@ -22,11 +21,12 @@ struct AppCoordinatorView: View {
             }
         }
         .environment(coordinator)
-        .sheet(item: $bindable.sheet) { modal in
-            modalDestination(for: modal)
-        }
-        .fullScreenCover(item: $bindable.cover) { modal in
-            modalDestination(for: modal)
+        // Global paywall presentation, hiển thị trên tất cả các route
+        .fullScreenCover(item: Binding(
+            get: { paywall.presentedPlacement },
+            set: { if $0 == nil { paywall.dismiss() } }
+        )) { placement in
+            PaywallPresenter(placement: placement) { paywall.dismiss() }
         }
         .baseBottomSheet(
             isPresented: Binding(
@@ -38,16 +38,5 @@ struct AppCoordinatorView: View {
             NoInternetSheetContent(onTryAgain: {})
         }
         .task { await coordinator.start() }
-    }
-
-    private func modalDestination(for modal: AppModal) -> AnyView {
-        switch modal {
-        case .paywall(let placement):
-            return AnyView(
-                PaywallPresenter(placement: placement) {
-                    coordinator.dismiss()
-                }
-            )
-        }
     }
 }

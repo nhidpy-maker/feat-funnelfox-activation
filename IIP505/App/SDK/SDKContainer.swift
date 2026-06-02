@@ -6,6 +6,7 @@
 //
 import Foundation
 import AperoServiceKitSwift
+import FactoryKit
 import OSLog
 
 // Khởi tạo ApeClient singleton với baseURL DEV + bundleId.
@@ -19,7 +20,7 @@ nonisolated enum SDKContainer {
             baseURL: baseURL,
             bundleId: Bundle.main.bundleIdentifier,
             tokenStore: tokenStore,
-            tokenRefresher: makeTokenRefresher()
+            tokenRefresher: makeTokenRefresher(tokenStore: tokenStore)
         )
         return ApeClient(config: config)
     }
@@ -27,7 +28,12 @@ nonisolated enum SDKContainer {
     // SDK gọi closure này khi ERR108 (access token expired).
     // Tự gọi /auth/refresh và persist token mới vào Keychain để giữ đồng bộ
     // giữa TokenStore (RAM) và TokenStorage (Keychain) qua các lần launch.
-    private static func makeTokenRefresher() -> TokenRefresher {
+    //
+    // Nếu refresh token cũng đã hết hạn / bị revoke (refresh trả 401/403) thì
+    // fallback đăng nhập ẩn danh lại theo deviceId (login không cần user thao tác)
+    // để phục hồi ngay trong phiên — SDK sẽ tự retry request gốc với token mới.
+    // Chỉ khi cả re-login cũng fail mới clear token (RAM + Keychain) và bubble lỗi.
+    private static func makeTokenRefresher(tokenStore: TokenStore) -> TokenRefresher {
         let refreshURL = baseURL.appendingPathComponent("auth/refresh")
         let bundleId = Bundle.main.bundleIdentifier
 
@@ -45,27 +51,49 @@ nonisolated enum SDKContainer {
                 throw URLError(.badServerResponse)
             }
 
-            guard (200..<300).contains(http.statusCode) else {
-                // Refresh token đã hết hạn / bị revoke → clear Keychain để
-                // launch sau không hydrate token chết.
-                if http.statusCode == 401 || http.statusCode == 403 {
-                    TokenStorage.clear()
+            // (1) Refresh thành công → persist token mới, đồng bộ Keychain.
+            if (200..<300).contains(http.statusCode) {
+                struct Wrapper: Decodable {
+                    let data: Inner
+                    struct Inner: Decodable {
+                        let accessToken: String
+                        let refreshToken: String
+                    }
                 }
+                let parsed = try JSONDecoder().decode(Wrapper.self, from: data)
+                TokenStorage.save(access: parsed.data.accessToken, refresh: parsed.data.refreshToken)
+                return (accessToken: parsed.data.accessToken, refreshToken: parsed.data.refreshToken)
+            }
+
+            // (2) Lỗi tạm thời (5xx / mạng…) — refresh token có thể vẫn còn sống.
+            // KHÔNG xóa token, bubble lỗi để request gốc fail và thử lại sau.
+            guard http.statusCode == 401 || http.statusCode == 403 else {
+                throw URLError(.badServerResponse)
+            }
+
+            // (3) Refresh token đã hết hạn / bị revoke → fallback re-login ẩn danh.
+            AppLogger.network.info(
+                "Refresh token rejected (\(http.statusCode, privacy: .public)) — re-logging in anonymously"
+            )
+            TokenStorage.clear()
+
+            do {
+                let sdk = Container.shared.apeClient()
+                let deviceId = DeviceIdProvider.getDeviceId()
+                // login(deviceId:) chạy qua sendUnwrappedNoAuthRetry → không đệ quy
+                // với closure này, và tự cập nhật TokenStore (RAM) khi thành công.
+                let resp = try await sdk.auth.login(deviceId: deviceId)
+                TokenStorage.save(access: resp.accessToken, refresh: resp.refreshToken)
+                return (accessToken: resp.accessToken, refreshToken: resp.refreshToken)
+            } catch {
+                // (4) Re-login cũng thất bại → clear token RAM để không lặp 401 vô ích
+                // trong phiên; lần mở app sau silentLogin sẽ tự login lại từ đầu.
+                await tokenStore.clear()
+                AppLogger.network.error(
+                    "Anonymous re-login failed: \(String(describing: error), privacy: .public)"
+                )
                 throw URLError(.userAuthenticationRequired)
             }
-
-            struct Wrapper: Decodable {
-                let data: Inner
-                struct Inner: Decodable {
-                    let accessToken: String
-                    let refreshToken: String
-                }
-            }
-
-            let parsed = try JSONDecoder().decode(Wrapper.self, from: data)
-            TokenStorage.save(access: parsed.data.accessToken, refresh: parsed.data.refreshToken)
-
-            return (accessToken: parsed.data.accessToken, refreshToken: parsed.data.refreshToken)
         }
     }
 }

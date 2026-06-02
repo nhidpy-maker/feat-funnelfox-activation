@@ -85,6 +85,14 @@
             }
           },
           {
+            "type": "paywall",
+            "id": "onboarding_paywall_201",
+            "enabled": true,
+            "spec": {
+              "offering_id": "default"
+            }
+          },
+          {
             "type": "question",
             "id": "OB-question_01",
             "enabled": true,
@@ -1057,6 +1065,14 @@
               },
               "cta_text": "Continue",
               "skippable": false
+            }
+          },
+          {
+            "type": "paywall",
+            "id": "Paywall 202",
+            "enabled": true,
+            "spec": {
+              "offering_id": "default"
             }
           }
         ]

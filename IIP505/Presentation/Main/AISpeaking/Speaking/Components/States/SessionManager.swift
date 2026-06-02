@@ -18,6 +18,7 @@ final class SessionManager {
     private(set) var userTranscript: String = ""
     private(set) var conversationId: String?
     private(set) var completedQuizIds: [String] = []
+    private(set) var navigateToQuiz: Bool = false
     private(set) var collectedRecordingOutputs: [RecordingOutput] = []
     
     private var sessionStartTime: Date?
@@ -46,6 +47,12 @@ final class SessionManager {
     func increaseTurnCount() { turnCount += 1 }
     
     func setCompletedQuizIds(_ ids: [String]) { completedQuizIds = ids }
+
+    /// Yêu cầu navigate sang Quiz. Idempotent — tránh trigger 2 lần.
+    func requestQuizNavigation() {
+        guard !navigateToQuiz else { return }
+        navigateToQuiz = true
+    }
     
     func addRecordingOutput(audioUrl: URL?, transcript: String) {
         let output = RecordingOutput(audioFileUrl: audioUrl, transcript: transcript)

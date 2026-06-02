@@ -85,8 +85,8 @@ struct SpeakingView: View {
                 viewModel.resumeSession()
             }
         }
-        .onChange(of: viewModel.sessionManager.completedQuizIds) { _, ids in
-            guard !ids.isEmpty,
+        .onChange(of: viewModel.sessionManager.navigateToQuiz) { _, shouldNavigate in
+            guard shouldNavigate,
                   let conversationId = viewModel.sessionManager.conversationId
             else { return }
             onNavigateToQuiz(conversationId)

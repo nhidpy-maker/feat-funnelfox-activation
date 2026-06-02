@@ -1,4 +1,5 @@
 // EnglishTutor/Onboarding/OnboardingEngine.swift
+import FactoryKit
 import SwiftUI
 import UIKit
 import Observation
@@ -246,7 +247,9 @@ final class OnboardingEngine {
     private static func previousEnabledIndex(in screens: [ScreenEntry], before end: Int, isPremium: Bool = false) -> Int? {
         var i = end - 1
         while i >= 0 {
-            if isBlockAEligible(screens[i], isPremium: isPremium) { return i }
+            let entry = screens[i]
+            if case .paywall = entry.spec { return nil }
+            if isBlockAEligible(entry, isPremium: isPremium) { return i }
             i -= 1
         }
         return nil
@@ -288,6 +291,7 @@ final class OnboardingEngine {
 
 struct OnboardingEngineView: View {
     @Bindable var engine: OnboardingEngine
+    @Injected(\.paywallGate) private var paywallGate
 
     var body: some View {
         // Cross-screen transitions: forward = new screen slides in
@@ -330,9 +334,16 @@ struct OnboardingEngineView: View {
                           progressTotal: progress?.total,
                           onAdvance: { engine.advance() },
                           onBack: s.showBackButton ? backHandler : nil)
-        case .paywall(let spec):
-            PaywallPresenter(placement: .onboardingPaywall201) {
-                engine.advance()
+        case .paywall(_):
+            Color.clear.onAppear {
+                switch entry.id {
+                case PaywallPlacement.onboardingPaywall201.id:
+                    paywallGate.show(.onboardingPaywall201) { _, _ in engine.advance() }
+                case PaywallPlacement.onboardingPaywall202.id:
+                    paywallGate.show(.onboardingPaywall202) { _, _ in engine.advance() }
+                default:
+                    engine.advance()
+                }
             }
         case .question(let q):
             QuestionRenderer(spec: q,

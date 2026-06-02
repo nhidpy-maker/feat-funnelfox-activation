@@ -62,7 +62,9 @@ struct HomeCoordinatorView: View {
                     viewModel: viewModel,
                     onClose: { router.popToRoot() },
                     onStartNextLesson: { id in
-                        router.push(.toScenarioDetail(id: id))
+                        // Thay cả stack bằng ScenarioDetail mới để back/close quay về Home,
+                        // không lùi lại màn Summary cũ.
+                        router.replace(with: .toScenarioDetail(id: id))
                     },
                     onBackToHome: { router.popToRoot() }
                 )

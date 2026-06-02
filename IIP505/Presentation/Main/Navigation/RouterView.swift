@@ -33,7 +33,5 @@ struct RouterView<R: Routable, Root: View>: View {
                         .toolbar(.hidden, for: .tabBar)
                 }
         }
-        .sheet(item: $bindable.sheet) { destination($0) }
-        .fullScreenCover(item: $bindable.cover) { destination($0) }
     }
 }

@@ -25,6 +25,7 @@ final class SpeakingViewModel: BaseViewModel {
 
     private(set) var lessonDetail: LessonDetail?
     private var audioPlaybackTask: Task<Void, Never>?
+    private var quizResolutionTask: Task<Void, Never>?
 
     let level: CEFRLevel
     private let lessionId: String
@@ -205,6 +206,53 @@ final class SpeakingViewModel: BaseViewModel {
         Task.detached { [weak self] in
             await self?.sessionManager.saveSession(usecase: useCase)
         }
+
+        // AC: Hết giờ talk -> re-fetch lesson detail để lấy quiz IDs rồi navigate sang Quiz.
+        if reason == .timeout {
+            resolveQuizIdsAfterTimeout()
+        }
+    }
+
+    /// Khi hết giờ, BE chưa chắc đã finalize session (BE finalize reactively khi nhận
+    /// turn POST). Poll GET lesson detail tối đa 3 lần để lấy quiz IDs; nếu vẫn rỗng thì
+    /// vẫn navigate sang Quiz (QuizViewModel tự xử lý list rỗng).
+    private func resolveQuizIdsAfterTimeout() {
+        quizResolutionTask?.cancel()
+        quizResolutionTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            let delays: [UInt64] = [1, 2]  // giữa các lần retry; tổng 3 lần thử
+            do {
+                for attempt in 0...delays.count {
+                    try Task.checkCancellation()
+                    do {
+                        let detail = try await lessionDetailUseCase.execute(
+                            .init(id: lessionId, source: source)
+                        )
+                        let ids = detail.questions.map(\.id)
+                        if !ids.isEmpty {
+                            sessionManager.setCompletedQuizIds(ids)
+                            sessionManager.requestQuizNavigation()
+                            return
+                        }
+                    } catch is CancellationError {
+                        throw CancellationError()
+                    } catch {
+                        AppLogger.app.error("Timeout quiz fetch failed: \(error)")
+                    }
+                    if attempt < delays.count {
+                        try await Task.sleep(for: .seconds(delays[attempt]))
+                    }
+                }
+            } catch {
+                // Bị cancel (vd: user "Leave anyway") -> không navigate.
+                return
+            }
+            // Hết retry vẫn rỗng -> navigate anyway.
+            AppLogger.app.warning(
+                "Quiz empty after timeout retries; navigating anyway"
+            )
+            sessionManager.requestQuizNavigation()
+        }
     }
 
     private func sendUserTurn(transcript: String, audioFileUrl: URL?) {
@@ -314,6 +362,7 @@ final class SpeakingViewModel: BaseViewModel {
         case .sessionFinished(let quizIds):
             AppLogger.app.info("Received sessionFinished event")
             sessionManager.setCompletedQuizIds(quizIds)
+            sessionManager.requestQuizNavigation()
             handleSessionEnd(reason: .streamFinished)
         case .error(let msg):
             AppLogger.app.error("SSE error: \(msg)")
@@ -354,7 +403,11 @@ final class SpeakingViewModel: BaseViewModel {
     func tapFinishEarly() { handleSessionEnd(reason: .userFinishedEarly) }
 
     // AC4.3: Tap "Leave anyway" -> Navigate back (KHÔNG về Home, KHÔNG vào Quiz)
-    func confirmExit() { handleSessionEnd(reason: .userExited) }
+    func confirmExit() {
+        // Hủy poll quiz (nếu timeout đã kích hoạt trước đó) để không navigate vào Quiz.
+        quizResolutionTask?.cancel()
+        handleSessionEnd(reason: .userExited)
+    }
 
     func mascotDidStartSpeaking() {
         sessionManager.setMascotSpeaking(true)

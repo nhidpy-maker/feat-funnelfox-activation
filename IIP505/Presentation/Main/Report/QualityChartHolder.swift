@@ -2,8 +2,12 @@ import Foundation
 import SwiftUI
 import os
 
-/// Independent data holder for the Quality Score chart.
-/// Owns its own period selection and dashboard API call.
+enum LoadPhase: Equatable {
+    case initial
+    case loaded
+    case failed(String)
+}
+
 @MainActor
 @Observable
 final class QualityChartHolder {
@@ -12,6 +16,7 @@ final class QualityChartHolder {
     private(set) var period: ChartPeriod = .week
     private(set) var data: QualityScoreChartData = .preview
     private(set) var isLoading: Bool = false
+    private(set) var loadPhase: LoadPhase = .initial
 
     init(useCase: GetDashboardUseCase) {
         self.useCase = useCase
@@ -25,9 +30,18 @@ final class QualityChartHolder {
                 .init(days: period.days, period: period.apiPeriod)
             )
             data = Self.map(dashboard: dashboard, period: period)
+            loadPhase = .loaded
         } catch {
             AppLogger.app.error("QualityChartHolder load failed: \(error)")
+            if loadPhase == .initial {
+                loadPhase = .failed(error.localizedDescription)
+            }
         }
+    }
+    
+    func retry() async {
+        loadPhase = .initial
+        await load()
     }
 
     func selectPeriod(_ newPeriod: ChartPeriod) async {

@@ -13,8 +13,8 @@ struct ReportView: View {
     let onSetting: () -> Void
     @Environment(ToastManager.self) private var toast
 
-    @State private var showQualityPeriodPicker = false
-    @State private var showWeeklyPeriodPicker  = false
+    @State private var isQualityPeriodDropdownExpanded = false
+    @State private var isWeeklyPeriodDropdownExpanded = false
 
     private let screenHeight = windowHeight()
 
@@ -50,39 +50,27 @@ struct ReportView: View {
 
                         LearningCardView(card: viewModel.cardType, onTap: {})
 
-                        SkillProgressListView(skills: viewModel.skills)
-                            .padding(20)
-                            .background(
-                                RoundedRectangle(cornerRadius: 30)
-                                    .fill(Color(hex: "EFEFEF").opacity(0.5))
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 30).stroke(
-                                    LinearGradient(
-                                        colors: [
-                                            .white, .white.opacity(0),
-                                            .white.opacity(0.5),
-                                        ],
-                                        startPoint: .leading,
-                                        endPoint: .trailing
-                                    ),
-                                    lineWidth: 2
-                                )
-                            )
+                        skillsSection
 
-                        QualityScoreChart(
-                            data: viewModel.qualityChartHolder.data,
-                            onPeriodTap: {
-                                withAnimation(.easeInOut(duration: 0.18)) {
-                                    showWeeklyPeriodPicker = false
-                                    showQualityPeriodPicker.toggle()
+                        Group {
+                            switch viewModel.qualityChartHolder.loadPhase {
+                            case .initial:
+                                ChartLoadingView()
+                            case .loaded:
+                                if viewModel.qualityChartHolder.isLoading {
+                                    ChartLoadingView()
+                                } else {
+                                    QualityScoreChart(
+                                        data: viewModel.qualityChartHolder.data
+                                    )
                                 }
-                            }
-                        )
-                        .overlay {
-                            if viewModel.qualityChartHolder.isLoading {
-                                ChartLoadingOverlay()
-                                    .transition(.opacity)
+                            case .failed(let msg):
+                                ChartErrorView(message: msg) {
+                                    Task {
+                                        await viewModel.qualityChartHolder
+                                            .retry()
+                                    }
+                                }
                             }
                         }
                         .animation(
@@ -90,28 +78,125 @@ struct ReportView: View {
                             value: viewModel.qualityChartHolder.isLoading
                         )
                         .overlay(alignment: .topTrailing) {
-                            if showQualityPeriodPicker {
-                                ChartPeriodDropdown(
-                                    selected: viewModel.qualityChartHolder.period,
-                                    onSelect: { period in
-                                        withAnimation(.easeInOut(duration: 0.18)) {
-                                            showQualityPeriodPicker = false
-                                        }
-                                        Task {
-                                            await viewModel.qualityChartHolder.selectPeriod(period)
-                                        }
+                            VStack(alignment: .trailing, spacing: 4) {
+                                PeriodPickerButton(
+                                    title: viewModel.qualityChartHolder.period
+                                        .rawValue,
+                                    isEnabled: viewModel.qualityChartHolder
+                                        .loadPhase == .loaded
+                                        && !viewModel.qualityChartHolder
+                                            .isLoading
+                                ) {
+                                    withAnimation(.easeInOut(duration: 0.18)) {
+                                        isWeeklyPeriodDropdownExpanded = false
+                                        isQualityPeriodDropdownExpanded.toggle()
                                     }
-                                )
-                                .padding(.top, 36)
-                                .padding(.trailing, 12)
-                                .transition(
-                                    .opacity.combined(with: .scale(scale: 0.95, anchor: .topTrailing))
-                                )
-                                .zIndex(1)
+                                }
+
+                                if isQualityPeriodDropdownExpanded {
+                                    ChartPeriodDropdown(
+                                        selected: viewModel.qualityChartHolder
+                                            .period,
+                                        onSelect: { period in
+                                            withAnimation(
+                                                .easeInOut(duration: 0.18)
+                                            ) {
+                                                isQualityPeriodDropdownExpanded =
+                                                    false
+                                            }
+                                            Task {
+                                                await viewModel
+                                                    .qualityChartHolder
+                                                    .selectPeriod(period)
+                                            }
+                                        }
+                                    )
+                                    .transition(
+                                        .opacity.combined(
+                                            with: .scale(
+                                                scale: 0.95,
+                                                anchor: .topTrailing
+                                            )
+                                        )
+                                    )
+                                }
                             }
+                            .padding(.top, 12)
+                            .padding(.trailing, 12)
+                            .zIndex(1)
                         }
 
-                        weeklyActivityCard
+                        Group {
+                            switch viewModel.weeklyChartHolder.loadPhase {
+                            case .initial:
+                                ChartLoadingView()
+                            case .loaded:
+                                if viewModel.weeklyChartHolder.isLoading {
+                                    ChartLoadingView()
+                                } else {
+                                    weeklyActivityCard
+                                }
+                            case .failed(let msg):
+                                ChartErrorView(message: msg) {
+                                    Task {
+                                        await viewModel.weeklyChartHolder
+                                            .retry()
+                                    }
+                                }
+                            }
+                        }
+                        .animation(
+                            .easeInOut(duration: 0.25),
+                            value: viewModel.weeklyChartHolder.isLoading
+                        )
+                        .overlay(alignment: .topTrailing) {
+                            VStack(alignment: .trailing, spacing: 4) {
+                                PeriodPickerButton(
+                                    title: viewModel.weeklyChartHolder.period
+                                        .rawValue,
+                                    isEnabled: viewModel.weeklyChartHolder
+                                        .loadPhase == .loaded
+                                        && !viewModel.weeklyChartHolder
+                                            .isLoading
+                                ) {
+                                    withAnimation(.easeInOut(duration: 0.18)) {
+                                        isQualityPeriodDropdownExpanded = false
+                                        isWeeklyPeriodDropdownExpanded.toggle()
+                                    }
+                                }
+
+                                if isWeeklyPeriodDropdownExpanded {
+                                    ChartPeriodDropdown(
+                                        selected: viewModel.weeklyChartHolder
+                                            .period,
+                                        onSelect: { period in
+                                            withAnimation(
+                                                .easeInOut(duration: 0.18)
+                                            ) {
+                                                isWeeklyPeriodDropdownExpanded =
+                                                    false
+                                            }
+                                            Task {
+                                                await viewModel
+                                                    .weeklyChartHolder
+                                                    .selectPeriod(period)
+                                            }
+                                        }
+                                    )
+                                    .transition(
+                                        .opacity.combined(
+                                            with: .scale(
+                                                scale: 0.95,
+                                                anchor: .topTrailing
+                                            )
+                                        )
+                                    )
+                                }
+                            }
+                            .padding(.top, 12)
+                            .padding(.trailing, 12)
+                            .zIndex(1)
+                        }
 
                         Spacer().frame(height: screenHeight * 0.2)
                     }
@@ -130,6 +215,43 @@ struct ReportView: View {
         }
     }
 
+    @ViewBuilder
+    private func skillsCard<Content: View>(@ViewBuilder content: () -> Content)
+        -> some View
+    {
+        content()
+            .padding(20)
+            .background(
+                RoundedRectangle(cornerRadius: 30)
+                    .fill(Color(hex: "EFEFEF").opacity(0.5))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 30).stroke(
+                    LinearGradient(
+                        colors: [
+                            .white, .white.opacity(0), .white.opacity(0.5),
+                        ],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    ),
+                    lineWidth: 2
+                )
+            )
+    }
+
+    @ViewBuilder
+    private var skillsSection: some View {
+        if viewModel.isDashboardLoading {
+            ChartLoadingView()
+        } else if viewModel.dashboardError != nil {
+            ChartErrorView(message: "Couldn't load skill data") {
+                Task { await viewModel.loadReport() }
+            }
+        } else {
+            skillsCard { SkillProgressListView(skills: viewModel.skills) }
+        }
+    }
+
     private var weeklyActivityCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
@@ -144,29 +266,6 @@ struct ReportView: View {
                     .foregroundStyle(Color(hex: "#202020"))
                     .kerning(-0.4)
                 Spacer(minLength: 8)
-                Button {
-                    withAnimation(.easeInOut(duration: 0.18)) {
-                        showQualityPeriodPicker = false
-                        showWeeklyPeriodPicker.toggle()
-                    }
-                } label: {
-                    HStack(spacing: 4) {
-                        Text(viewModel.weeklyChartHolder.period.rawValue)
-                            .font(
-                                AppFont.custom(
-                                    size: 12,
-                                    weight: .regular,
-                                    relativeTo: .caption
-                                )
-                            )
-                            .foregroundStyle(Color(hex: "#878787"))
-                            .kerning(-0.4)
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 9, weight: .semibold))
-                            .foregroundStyle(Color(hex: "#878787"))
-                    }
-                }
-                .buttonStyle(.plain)
             }
             WeeklyBarChart(data: viewModel.weeklyChartHolder.data)
         }
@@ -200,37 +299,6 @@ struct ReportView: View {
                     y: 4
                 )
         )
-        .overlay {
-            if viewModel.weeklyChartHolder.isLoading {
-                ChartLoadingOverlay()
-                    .transition(.opacity)
-            }
-        }
-        .animation(
-            .easeInOut(duration: 0.2),
-            value: viewModel.weeklyChartHolder.isLoading
-        )
-        .overlay(alignment: .topTrailing) {
-            if showWeeklyPeriodPicker {
-                ChartPeriodDropdown(
-                    selected: viewModel.weeklyChartHolder.period,
-                    onSelect: { period in
-                        withAnimation(.easeInOut(duration: 0.18)) {
-                            showWeeklyPeriodPicker = false
-                        }
-                        Task {
-                            await viewModel.weeklyChartHolder.selectPeriod(period)
-                        }
-                    }
-                )
-                .padding(.top, 36)
-                .padding(.trailing, 12)
-                .transition(
-                    .opacity.combined(with: .scale(scale: 0.95, anchor: .topTrailing))
-                )
-                .zIndex(1)
-            }
-        }
     }
 }
 

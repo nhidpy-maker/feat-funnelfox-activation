@@ -10,16 +10,20 @@ import SwiftUI
 
 struct ExploreCoordinatorView: View {
     @Injected(\.exploreRouter) private var router
+    @Injected(\.paywallGate) private var paywallGate
 
     var body: some View {
         RouterView(router: router, destination: destination) {
             ExploreView(
                 onStartLesson: { lessonId in
-                    // Full Home-style flow: ScenarioDetail → Speaking → Quiz → Summary.
-                    // `source: .explore` is threaded all the way to:
-                    //   * GET /v1/learning/lessons/:id?source=explore (after SDK update lands)
-                    //   * POST /v1/conversations { source: "EXPLORE", lessonId }
-                    router.push(.toScenarioDetail(lessonId: lessonId))
+                    paywallGate.show(.lessonExploreClick) { isPremium, _ in
+                        guard isPremium else { return }
+                        // Full Home-style flow: ScenarioDetail → Speaking → Quiz → Summary.
+                        // `source: .explore` is threaded all the way to:
+                        //   * GET /v1/learning/lessons/:id?source=explore (after SDK update lands)
+                        //   * POST /v1/conversations { source: "EXPLORE", lessonId }
+                        router.push(.toScenarioDetail(lessonId: lessonId))
+                    }
                 }
             )
         }

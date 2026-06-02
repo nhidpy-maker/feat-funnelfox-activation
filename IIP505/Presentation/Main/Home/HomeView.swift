@@ -9,6 +9,7 @@ import SwiftUI
 import FactoryKit
 
 struct HomeView: View {
+    @Injected(\.paywallGate) private var paywallGate
     @State private var viewModel = Container.shared.homeViewModel()
     @State private var showWelcomeBack = false
     @State private var showAdaptivePath = false
@@ -34,8 +35,10 @@ struct HomeView: View {
                     case .current:
                         selectedLessonId = item.id
                         showWelcomeBack = true
-                    case .completed, .locked:
+                    case .completed:
                         return
+                    case .locked:
+                        paywallGate.show(.lessonHomeClick)
                     }
                 }
             case .error(let message):

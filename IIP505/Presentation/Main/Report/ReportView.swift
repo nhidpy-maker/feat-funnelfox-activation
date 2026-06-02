@@ -9,6 +9,7 @@ import FactoryKit
 import SwiftUI
 
 struct ReportView: View {
+    @Injected(\.paywallGate) private var paywallGate
     @State private var viewModel = Container.shared.reportViewModel()
     let onSetting: () -> Void
     @Environment(ToastManager.self) private var toast
@@ -38,17 +39,22 @@ struct ReportView: View {
                             user: viewModel.user,
                             lScore: viewModel.lScore,
                             onTargetUpdate: { goal, cefr, weeks in
-                                Task {
-                                    await viewModel.updateTarget(
-                                        goal: goal,
-                                        targetCEFR: cefr,
-                                        deadlineWeeks: weeks
-                                    )
+                                paywallGate.show(.retargetReportClick) { isPremium, _ in
+                                    guard isPremium else { return }
+                                    Task {
+                                        await viewModel.updateTarget(
+                                            goal: goal,
+                                            targetCEFR: cefr,
+                                            deadlineWeeks: weeks
+                                        )
+                                    }
                                 }
                             }
                         )
 
-                        LearningCardView(card: viewModel.cardType, onTap: {})
+                        LearningCardView(card: viewModel.cardType, onTap: {
+                            paywallGate.show(.bannerReportClick)
+                        })
 
                         SkillProgressListView(skills: viewModel.skills)
                             .padding(20)

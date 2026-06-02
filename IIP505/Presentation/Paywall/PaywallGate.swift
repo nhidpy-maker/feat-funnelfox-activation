@@ -36,11 +36,4 @@ final class PaywallGate {
             completion?(isPremium, placement)
         }
     }
-
-    @discardableResult
-    func restore() async -> Bool {
-        let isActive = await RevenueCatManager.shared.restore()
-        if isActive { dismiss() }
-        return isActive
-    }
 }

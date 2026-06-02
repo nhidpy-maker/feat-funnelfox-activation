@@ -1,3 +1,4 @@
+
 import RevenueCat
 import RevenueCatUI
 import SwiftUI
@@ -48,14 +49,14 @@ struct PaywallPresenter: View {
             onDismiss()
             return
         }
-        print("[Paywall] load — start, placement=\(placement.identifier), offeringId=\(offeringId ?? "nil")")
+        print("[Paywall] load — start, placement=\(placement.id), offeringId=\(offeringId ?? "nil")")
         let offering: Offering?
         if let offeringId {
             offering = await RevenueCatManager.shared.offering(byId: offeringId)
             print("[Paywall] load — loaded by offeringId=\(offeringId): \(offering?.identifier ?? "nil")")
         } else {
             offering = await RevenueCatManager.shared.paywallOffering(for: placement)
-            print("[Paywall] load — loaded by placement=\(placement.identifier): \(offering?.identifier ?? "nil")")
+            print("[Paywall] load — loaded by placement=\(placement.id): \(offering?.identifier ?? "nil")")
         }
         guard let offering else {
             print("[Paywall] load — no offering → .failed")

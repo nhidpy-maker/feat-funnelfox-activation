@@ -2,7 +2,7 @@ import Foundation
 
 /// Ví dụ sử dụng:
 /// ```swift
-/// @Injected(\.paywallCoordinator) private var paywall
+/// @Injected(\.paywallGate) private var paywall
 /// // ...
 /// paywall.show(.lessonHomeClick) { isPremium, _ in
 ///     if isPremium { /* unlock the lesson */ }
@@ -10,7 +10,7 @@ import Foundation
 /// ```
 @MainActor
 @Observable
-final class PaywallCoordinator {
+final class PaywallGate {
     private(set) var presentedPlacement: PaywallPlacement?
 
     private var onComplete: ((_ isPremium: Bool, _ placement: PaywallPlacement) -> Void)?

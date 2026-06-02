@@ -13,17 +13,16 @@ import RevenueCat
 /// ```
 @Observable
 @MainActor
-public final class RevenueCatManager {
+final class RevenueCatManager {
 
-    public static let shared = RevenueCatManager()
+    static let shared = RevenueCatManager()
 
     private let _repo: RevenueCatPurchaseRepository
 
-    /// Entitlement identifier to check for premium status. Override before calling `configure`.
-    public private(set) var entitlementIdentifier: String = "premium"
+    private var entitlementIdentifier: String = "premium"
 
     // TODO: duypd — set false & uncomment isPremium assignments to restore real entitlement check
-    public private(set) var isPremium: Bool = true
+    private(set) var isPremium: Bool = true
 
     weak var toastManager: ToastManager?
 
@@ -35,7 +34,7 @@ public final class RevenueCatManager {
 
     /// Configure the SDK, fetch subscription status, and preload all placements concurrently.
     /// Call once at app launch — safe to `await` from `App.init` or `applicationDidFinishLaunching`.
-    public func configure(apiKey: String, entitlementIdentifier: String = "premium") async {
+    func configure(apiKey: String, entitlementIdentifier: String = "premium") async {
         self.entitlementIdentifier = entitlementIdentifier
         let bundleId = Bundle.main.bundleIdentifier ?? "unknown"
         let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
@@ -54,7 +53,7 @@ public final class RevenueCatManager {
         print("[Paywall] configure — done, isPremium=\(self.isPremium)")
     }
 
-    public func fetchUserInfo() async {
+    private func fetchUserInfo() async {
         guard let info = try? await Purchases.shared.customerInfo() else {
             print("[Paywall] fetchUserInfo — failed to fetch customerInfo")
             // isPremium = false
@@ -71,7 +70,7 @@ public final class RevenueCatManager {
     }
 
     /// Preloads offerings cache and refreshes user info concurrently for a placement.
-    public func fetchPlacement(_ placement: PaywallPlacement) async {
+    func fetchPlacement(_ placement: PaywallPlacement) async {
         print("[Paywall] fetchPlacement — \(placement.identifier)")
         async let preload: Void = _repo.preloadAllPlacements()
         async let user: Void = fetchUserInfo()
@@ -83,7 +82,7 @@ public final class RevenueCatManager {
 
     /// Purchases by placement (primary path — RC offering resolved via placement).
     @discardableResult
-    public func purchase(productID: String, placement: PaywallPlacement) async -> Bool {
+    func purchase(productID: String, placement: PaywallPlacement) async -> Bool {
         do {
             let active = try await _repo.purchase(productID: productID, placement: placement, entitlementIdentifier: entitlementIdentifier)
             // isPremium = active
@@ -96,7 +95,7 @@ public final class RevenueCatManager {
 
     /// Purchases by offeringId (default paywall path — used when no placement offering is configured).
     @discardableResult
-    public func purchase(productID: String, offeringId: String) async -> Bool {
+    func purchase(productID: String, offeringId: String) async -> Bool {
         do {
             let active = try await _repo.purchase(productID: productID, offeringId: offeringId, entitlementIdentifier: entitlementIdentifier)
             // isPremium = active
@@ -109,7 +108,7 @@ public final class RevenueCatManager {
 
     /// Restores past purchases. Uses the CustomerInfo returned by RC directly — no second API call.
     @discardableResult
-    public func restore(fallbackPlacement: PaywallPlacement? = nil) async -> Bool {
+    func restore(fallbackPlacement: PaywallPlacement? = nil) async -> Bool {
         do {
             let active = try await _repo.restore(entitlementIdentifier: entitlementIdentifier)
             // isPremium = active

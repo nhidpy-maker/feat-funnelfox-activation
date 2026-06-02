@@ -3,7 +3,7 @@ import SwiftUI
 
 struct AppCoordinatorView: View {
     @State private var coordinator = Container.shared.appCoordinator()
-    @State private var paywall = Container.shared.paywallCoordinator()
+    @State private var paywall = Container.shared.paywallGate()
     @Injected(\.networkMonitor) private var networkMonitor
 
     var body: some View {

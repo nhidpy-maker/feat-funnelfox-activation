@@ -9,6 +9,7 @@ import FactoryKit
 import SwiftUI
 
 struct SettingView: View {
+    @Injected(\.paywallGate) private var paywallGate
     @State private var viewModel = Container.shared.settingViewModel()
 
     let onBack: () -> Void
@@ -38,7 +39,9 @@ struct SettingView: View {
 
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(spacing: 16) {
-                        ProPlanCardView(onGoPro: {})
+                        ProPlanCardView(onGoPro: {
+                            paywallGate.show(.settings)
+                        })
 
                         SettingGroupView(
                             targetLanguage: viewModel.targetLanguage,

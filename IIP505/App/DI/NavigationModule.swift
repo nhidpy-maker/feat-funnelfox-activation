@@ -10,7 +10,7 @@ import FactoryKit
 @MainActor
 extension Container {
     var appCoordinator: Factory<AppCoordinator> { self { AppCoordinator() }.shared }
-    var paywallCoordinator: Factory<PaywallCoordinator> { self { PaywallCoordinator() }.shared }
+    var paywallGate: Factory<PaywallGate> { self { PaywallGate() }.shared }
     var homeRouter: Factory<Router<HomeRoute>> { self { Router() }.shared }
     var exploreRouter: Factory<Router<ExploreRoute>> { self { Router() }.shared }
     var reportRouter: Factory<Router<ReportRoute>> { self { Router() }.shared }

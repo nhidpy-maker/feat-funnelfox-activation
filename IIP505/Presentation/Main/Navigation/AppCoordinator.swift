@@ -15,9 +15,6 @@ final class AppCoordinator: BaseViewModel {
 
     private(set) var stage: Stage = .splash
 
-    var sheet: AppModal?
-    var cover: AppModal?
-
     let onboardingProfile = UserProfile.shared
 
     func start() async {
@@ -60,15 +57,4 @@ final class AppCoordinator: BaseViewModel {
         }
     }
 
-    func present(_ modal: AppModal, as style: PresentationStyle = .cover) {
-        switch style {
-        case .sheet: sheet = modal
-        case .cover: cover = modal
-        }
-    }
-
-    func dismiss() {
-        sheet = nil
-        cover = nil
-    }
 }

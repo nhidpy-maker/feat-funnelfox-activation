@@ -7,7 +7,7 @@ import Foundation
 /// configured in the RevenueCat dashboard.
 ///
 /// Re-run the skill to add or rename placements — only the marker block below is touched.
-public enum PaywallPlacement: String, CaseIterable, Sendable {
+public enum PaywallPlacement: String, CaseIterable, Sendable, Identifiable {
 
     // MARK: - revcat-skill:auto-generated:start
     //
@@ -24,4 +24,6 @@ public enum PaywallPlacement: String, CaseIterable, Sendable {
 
     /// The raw placement identifier sent to RevenueCat.
     public var identifier: String { rawValue }
+
+    public var id: String { rawValue }
 }

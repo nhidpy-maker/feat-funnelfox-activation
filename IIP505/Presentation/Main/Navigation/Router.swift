@@ -17,6 +17,9 @@ final class Router<R: Routable> {
     func pop() { if !path.isEmpty { path.removeLast() } }
     func popToRoot() { path.removeAll() }
 
+    /// Thay toàn bộ stack bằng một route duy nhất — back từ route đó sẽ về root.
+    func replace(with route: R) { path = [route] }
+
     @_optimize(none)
     deinit {}
 }

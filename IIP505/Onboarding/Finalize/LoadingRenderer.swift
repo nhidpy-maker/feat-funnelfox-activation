@@ -114,11 +114,12 @@ struct LoadingRenderer: View {
         try? await Task.sleep(nanoseconds: 60_000_000)
         withAnimation(.easeInOut(duration: 0.4)) { revealed = true }
 
-        let totalMs = max(2400, spec.minDurationMs)
-        // Phase budget: spread across 4 milestones. The first 3 get a
-        // shorter "active" beat before completing; phase 4 enters active
-        // (hourglass) and just sits there until `phase4Complete` flips.
-        let perPhase = totalMs / 4
+        let totalMs = max(spec.minDurationMs / 2, spec.minDurationMs)
+        // Phase budget: only 3 transitions are animated (1→2, 2→3, 3→4);
+        // phase 4 enters its hourglass hold and waits on `phase4Complete`,
+        // so dividing by 3 makes the visible animation consume the full
+        // `totalMs` budget instead of under-running it by ~25%.
+        let perPhase = totalMs / 3
         let activeMs = max(220, perPhase / 3)
         let snakeMs  = perPhase - activeMs
 

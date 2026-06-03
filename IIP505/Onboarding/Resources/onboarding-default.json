@@ -21,7 +21,7 @@
               "title": "Years of study,\nbut still silent?",
               "subtitle": "You've learned English for years, but can't order a simple coffee.",
               "cta_text": "Continue",
-              "show_back_button": false
+              "show_back_button": true
             }
           },
           {
@@ -54,7 +54,7 @@
             "enabled": true,
             "spec": {
               "image_url": "OB04",
-              "title": "Instant feedback\n& correction",
+              "title": "Instant feedback\n",
               "subtitle": "Smart insights to help you stay natural, fluent, and grammatically accurate.",
               "cta_text": "Continue",
               "show_back_button": true
@@ -86,7 +86,7 @@
           },
           {
             "type": "paywall",
-            "id": "onboarding_paywall_201",
+            "id": "Paywall 4",
             "enabled": true,
             "spec": {
               "offering_id": "default"
@@ -110,7 +110,8 @@
                 "keyboard": "default"
               },
               "cta_text": "Continue",
-              "skippable": false
+              "skippable": false,
+              "hero_image_url": "ContextHealth"
             }
           },
           {
@@ -213,11 +214,6 @@
                     "icon_url": ""
                   },
                   {
-                    "value": "en",
-                    "label": "English",
-                    "icon_url": ""
-                  },
-                  {
                     "value": "pt_pt",
                     "label": "Português (Portugal)",
                     "icon_url": ""
@@ -295,41 +291,6 @@
                   {
                     "value": "en",
                     "label": "English",
-                    "icon_url": ""
-                  },
-                  {
-                    "value": "ja",
-                    "label": "日本語",
-                    "icon_url": ""
-                  },
-                  {
-                    "value": "pt_pt",
-                    "label": "Português (Portugal)",
-                    "icon_url": ""
-                  },
-                  {
-                    "value": "pt_br",
-                    "label": "Português (Brazil)",
-                    "icon_url": ""
-                  },
-                  {
-                    "value": "zh",
-                    "label": "Chinese",
-                    "icon_url": ""
-                  },
-                  {
-                    "value": "es",
-                    "label": "Español",
-                    "icon_url": ""
-                  },
-                  {
-                    "value": "fr",
-                    "label": "Français",
-                    "icon_url": ""
-                  },
-                  {
-                    "value": "ko",
-                    "label": "한국어",
                     "icon_url": ""
                   }
                 ]
@@ -493,11 +454,6 @@
                 "type": "grid_tiles",
                 "columns": 2,
                 "options": [
-                  {
-                    "value": "a0",
-                    "label": "A0\nStarting from zero",
-                    "icon_url": ""
-                  },
                   {
                     "value": "a1",
                     "label": "A1\nSimple greetings",
@@ -1065,14 +1021,6 @@
               },
               "cta_text": "Continue",
               "skippable": false
-            }
-          },
-          {
-            "type": "paywall",
-            "id": "Paywall 202",
-            "enabled": true,
-            "spec": {
-              "offering_id": "default"
             }
           }
         ]

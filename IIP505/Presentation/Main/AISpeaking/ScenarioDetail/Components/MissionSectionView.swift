@@ -25,6 +25,7 @@ struct MissionSectionView: View {
                     }
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

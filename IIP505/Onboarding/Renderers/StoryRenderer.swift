@@ -168,8 +168,8 @@ struct StoryRenderer: View {
                     ForEach(0..<total, id: \.self) { idx in
                         Capsule()
                             .fill(idx < pos
-                                  ? Color.white
-                                  : Color.white.opacity(0.35))
+                                  ? Color(hex: "3EA5EF")
+                                  : Color(hex: "A3B3BE"))
                             .frame(height: 6)
                     }
                 }

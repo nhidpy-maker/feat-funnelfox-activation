@@ -22,9 +22,17 @@ struct SingleSelectListRenderer: View {
     /// so the pulse fires on every distinct selection.
     @State private var pulseScale: CGFloat = 1.0
 
-    init(input: SingleSelectListInput, onCommit: @escaping (AnswerValue) -> Void) {
+    init(input: SingleSelectListInput,
+         onCommit: @escaping (AnswerValue) -> Void,
+         initialAnswer: AnswerValue? = nil) {
         self.input = input
         self.onCommit = onCommit
+        // Seed selection from a previously committed answer so navigating
+        // back to this screen restores the user's prior pick instead of
+        // showing an empty radio list.
+        let seeded = ListState()
+        if case .single(let v) = initialAnswer { seeded.selectedValue = v }
+        _state = State(initialValue: seeded)
     }
 
     var selectedValue: String? {

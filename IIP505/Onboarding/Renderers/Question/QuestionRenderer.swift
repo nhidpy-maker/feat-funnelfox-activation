@@ -2,14 +2,15 @@
 import SwiftUI
 
 /// Top-level chrome for every onboarding question screen — top bar with
-/// back chevron + segmented progress (one bar per question in the section,
-/// matching Figma node 1600:9094 / 2224:11689) + section indicator on
-/// the right. Title block sits centered under the chrome; the input view
-/// (text/list/cards/grid) fills the rest.
+/// back chevron + continuous progress bar (filled proportionally to
+/// `questionPosition / questionTotal` across the whole onboarding) +
+/// overall "{position}/{total}" indicator on the right. Title block sits
+/// centered under the chrome; the input view (text/list/cards/grid)
+/// fills the rest.
 struct QuestionRenderer: View {
     let spec: QuestionSpec
-    let sectionCount: Int
-    let sectionTotal: Int   // total questions in this section (for the segmented bar)
+    let questionPosition: Int   // 1-based index across all enabled questions
+    let questionTotal: Int      // total enabled questions in the flow
     let flowId: String
     let profile: OnboardingUserProfile
     let analytics: OnboardingAnalytics
@@ -22,16 +23,16 @@ struct QuestionRenderer: View {
     @State private var revealed: Bool = false
 
     init(spec: QuestionSpec,
-         sectionCount: Int,
-         sectionTotal: Int = 5,
+         questionPosition: Int,
+         questionTotal: Int,
          flowId: String,
          profile: OnboardingUserProfile,
          analytics: OnboardingAnalytics,
          onAdvance: @escaping () -> Void,
          onBack: (() -> Void)? = nil) {
         self.spec = spec
-        self.sectionCount = sectionCount
-        self.sectionTotal = sectionTotal
+        self.questionPosition = questionPosition
+        self.questionTotal = questionTotal
         self.flowId = flowId
         self.profile = profile
         self.analytics = analytics
@@ -46,7 +47,7 @@ struct QuestionRenderer: View {
             if let asset = fullBleedHeroAsset {
                 Image(asset)
                     .resizable()
-                    .scaledToFill()
+                    .scaledToFit()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .clipped()
                     .ignoresSafeArea()
@@ -103,10 +104,11 @@ struct QuestionRenderer: View {
         return nil
     }
 
-    /// Figma top chrome: back chevron + segmented progress bar + "section/total" text.
-    /// The bar shows `sectionTotal` segments; segments before the current section_position
-    /// are filled in brand blue, the current one is in-progress (also filled), and
-    /// remaining ones use the muted grey-blue from the Figma palette (#CFD7EA).
+    /// Figma top chrome: back chevron + continuous progress bar + overall
+    /// "{position}/{total}" text. The bar fills proportionally to
+    /// `questionPosition / questionTotal` across the whole onboarding;
+    /// the current question counts as in-progress and contributes to the
+    /// fill so screen 1 already shows visible progress.
     private var topBar: some View {
         HStack(spacing: 12) {
             Button(action: { onBack?() }) {
@@ -119,28 +121,30 @@ struct QuestionRenderer: View {
             .opacity(onBack == nil ? 0 : 1)
             .disabled(onBack == nil)
 
-            HStack(spacing: 4) {
-                ForEach(0..<max(sectionTotal, 1), id: \.self) { idx in
-                    let isFilled = idx < spec.sectionPosition
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
                     Capsule()
-                        .fill(isFilled
-                              ? OnboardingPalette.accentBlue
-                              : OnboardingPalette.progressTrack)
-                        .frame(height: 6)
-                        // Animate the colour change so section progress
-                        // sweeps in like the chart draw-in on Report
-                        // rather than slamming.
-                        .animation(OnboardingMotion.entrySpring,
-                                   value: spec.sectionPosition)
+                        .fill(OnboardingPalette.progressTrack)
+                    Capsule()
+                        .fill(OnboardingPalette.accentBlue)
+                        .frame(width: geo.size.width * progressFraction)
                 }
             }
+            .frame(height: 6)
+            // Spring the fill width so progress sweeps in like the chart
+            // draw-in on Report rather than slamming.
+            .animation(OnboardingMotion.entrySpring, value: progressFraction)
 
-            Text("\(spec.section)/\(sectionCount)")
+            Text("\(questionPosition)/\(questionTotal)")
                 .font(AppTheme.Font.body(15))
                 .foregroundStyle(Color(hex: 0x5E5E5E))
-                .frame(width: 28, alignment: .trailing)
+                .fixedSize()
         }
-        .padding(.top, 24)
+    }
+
+    private var progressFraction: CGFloat {
+        guard questionTotal > 0 else { return 0 }
+        return min(max(CGFloat(questionPosition) / CGFloat(questionTotal), 0), 1)
     }
 
     private var titleBlock: some View {
@@ -174,26 +178,94 @@ struct QuestionRenderer: View {
 
     @ViewBuilder
     private var inputView: some View {
+        // Look up any prior answer so child renderers can seed their
+        // selection state — keeps the user's pick visible when they
+        // navigate back to a previously answered question.
+        let prior = profile.answer(for: spec.fieldKey)
         switch spec.input {
         case .text(let i):
-            TextInputRenderer(input: i, fieldKey: spec.fieldKey, onCommit: commit, ctaText: spec.ctaText)
+            TextInputRenderer(input: i,
+                              fieldKey: spec.fieldKey,
+                              onCommit: commit,
+                              ctaText: spec.ctaText,
+                              initialAnswer: prior)
         case .singleSelectList(let i):
-            SingleSelectListRenderer(input: i, onCommit: commit)
+            SingleSelectListRenderer(input: i,
+                                     onCommit: commit,
+                                     initialAnswer: prior)
         case .singleSelectCards(let i):
             SingleSelectCardsRenderer(input: i,
                                       onCommit: commit,
                                       ctaText: spec.ctaText,
-                                      heroImageUrl: fullBleedHeroAsset == nil ? spec.heroImageUrl : nil)
+                                      heroImageUrl: fullBleedHeroAsset == nil ? spec.heroImageUrl : nil,
+                                      initialAnswer: prior)
         case .gridTiles(let i):
-            GridTilesRenderer(input: i, onCommit: commit)
+            let filtered = gridInputAfterDependencies(original: i)
+            // If a previously-saved target_level is now below the new
+            // current_level (e.g. user went back and bumped current_level
+            // up), the option no longer exists in `filtered.options`, so
+            // we drop the seed and force a re-pick.
+            let seed = isOptionStillAvailable(prior: prior, in: filtered.options) ? prior : nil
+            GridTilesRenderer(input: filtered,
+                              onCommit: commit,
+                              initialAnswer: seed)
         }
     }
 
     func commit(_ value: AnswerValue) {
         profile.set(value, for: spec.fieldKey)
+        // Cascade: when current_level moves above the stored target_level,
+        // drop the now-invalid target_level so it doesn't get submitted as
+        // a contradiction and the user is forced to re-pick from the
+        // filtered set on the target_level screen.
+        if spec.fieldKey == "current_level",
+           case .single(let newCurrent) = value,
+           case .single(let savedTarget)? = profile.answer(for: "target_level"),
+           let curRank = Self.cefrRank(newCurrent),
+           let tgtRank = Self.cefrRank(savedTarget),
+           tgtRank < curRank {
+            profile.remove(for: "target_level")
+        }
         analytics.questionAnswered(flowId: flowId, fieldKey: spec.fieldKey,
                                    answerKind: value.analyticsKind)
         onAdvance()
+    }
+
+    /// For the `target_level` question: hide every CEFR option ranked
+    /// strictly below the user's saved `current_level`. Equal rank stays
+    /// (a user at B1 may target B1). For any other field, returns the
+    /// input unchanged.
+    private func gridInputAfterDependencies(original: GridTilesInput) -> GridTilesInput {
+        guard spec.fieldKey == "target_level",
+              case .single(let currentRaw)? = profile.answer(for: "current_level"),
+              let minRank = Self.cefrRank(currentRaw) else {
+            return original
+        }
+        let filtered = original.options.filter { opt in
+            // Unknown option values (shouldn't happen in the bundled
+            // config) survive the filter so we don't accidentally hide
+            // a future non-CEFR option that ships under target_level.
+            guard let rank = Self.cefrRank(opt.value) else { return true }
+            return rank >= minRank
+        }
+        return GridTilesInput(type: original.type,
+                              columns: original.columns,
+                              options: filtered,
+                              maxSelections: original.maxSelections)
+    }
+
+    private func isOptionStillAvailable(prior: AnswerValue?, in options: [TileOption]) -> Bool {
+        switch prior {
+        case .single(let v): return options.contains { $0.value == v }
+        case .multi, .text, .none: return true
+        }
+    }
+
+    /// Index into `CEFRLevel.allCases` (a0 < a1 < a2 < b1 < b2 < c1 < c2)
+    /// for a raw schema value like "a1". Returns nil for non-CEFR strings.
+    private static func cefrRank(_ value: String) -> Int? {
+        guard let level = CEFRLevel(loose: value) else { return nil }
+        return CEFRLevel.allCases.firstIndex(of: level)
     }
 }
 

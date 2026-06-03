@@ -64,6 +64,10 @@ extension OnboardingUserProfile {
 
     private func deadlineWeeks(for key: String) -> Int? {
         guard let raw = singleString(for: key) else { return nil }
+        // "Help me decide" → sentinel 999 so the backend can recognise
+        // "user explicitly opted out of a deadline" instead of treating
+        // it as a missing answer.
+        if raw == "help" { return 999 }
         // Buckets: 1_month, 3_months, 6_months, 1_year (and possibly variants).
         let parts = raw.split(separator: "_")
         guard parts.count == 2, let n = Int(parts[0]) else { return nil }
@@ -71,7 +75,7 @@ extension OnboardingUserProfile {
         case "week", "weeks":   return n
         case "month", "months": return n * 4
         case "year", "years":   return n * 52
-        default:                return nil
+        default:                return -1
         }
     }
 }

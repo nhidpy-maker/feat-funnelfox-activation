@@ -115,7 +115,8 @@ struct QuizView: View {
     private var headerBlock: some View {
         VStack(alignment: .leading, spacing: 8) {
             QuizProgressBar(
-                isShowDot: viewModel.phase != .idle,
+                // Ẩn progress dots + timer ở màn Quiz Start (.idle/.intro) — chỉ hiện nút X.
+                isShowDot: viewModel.phase != .idle && viewModel.phase != .intro,
                 total: viewModel.totalQuestions,
                 currentIndex: viewModel.currentIndex,
                 timeText: TimeFormatter.mmSS(seconds: viewModel.remainingSeconds),
@@ -123,11 +124,12 @@ struct QuizView: View {
                 onClose: { dismiss() }
             )
 
-            if viewModel.phase != .idle {
-                feedbackBlock
-                    .padding(.horizontal, 24)
-            } else {
+            switch viewModel.phase {
+            case .idle, .intro:
                 introTextBlock
+                    .padding(.horizontal, 24)
+            default:
+                feedbackBlock
                     .padding(.horizontal, 24)
             }
         }
@@ -175,7 +177,7 @@ struct QuizView: View {
     }
 
     private var introTextBlock: some View {
-        Text("That's a wrap on the roleplay! Now let's see how you did.")
+        Text(QuizViewModel.introText)
             .font(
                 AppFont.custom(size: 20, weight: .medium, relativeTo: .title3)
             )
@@ -215,14 +217,23 @@ struct QuizView: View {
             // Không tiết lộ đúng/sai bằng icon ✓/✗ — chỉ hiển thị feedback từ server.
             feedbackDetailBlock(detail: viewModel.lastEvaluation?.feedback)
         case .submitted:
-            // Free-text: không tiết lộ đúng/sai — chỉ hiện feedback AI trung tính.
-            statusBlock(
-                iconColor: .white,
-                iconName: "waveform.circle.fill",
-                label: "Answer recorded",
-                detail: viewModel.lastEvaluation?.feedback
-            )
+            // QUIZ-03/05: free-text không chấm tại chỗ — chỉ xác nhận đã ghi nhận,
+            // điểm chấm ở cuối (sau Q5). Không tiết lộ đúng/sai, không AI feedback từng câu.
+            confirmationText(Self.answerRecordedMessage)
         }
+    }
+
+    /// Câu xác nhận hiển thị sau khi user nói xong (READ_ALOUD / SENTENCE_BUILD).
+    /// Wording chờ content team chốt — gom hằng số để dễ đổi.
+    private static let answerRecordedMessage =
+        "Got it — we'll score all your answers when you're done."
+
+    private func confirmationText(_ text: String) -> some View {
+        Text(text)
+            .font(AppFont.custom(size: 20, weight: .medium, relativeTo: .title3))
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .shadow(color: .black.opacity(0.35), radius: 24, y: 2)
     }
 
     /// Câu hướng dẫn hiển thị ở header theo từng loại câu hỏi.
@@ -236,7 +247,9 @@ struct QuizView: View {
         case .sentenceBuild:
             let words = viewModel.sentenceBuildWords
             guard !words.isEmpty else { return nil }
-            return "Make a sentence using \(words.joined(separator: ", "))"
+            // QUIZ-04: vocab phải nằm trong dấu nháy kép — `Make a sentence using "<word>"`.
+            let quoted = words.map { "\"\($0)\"" }.joined(separator: ", ")
+            return "Make a sentence using \(quoted)"
         }
     }
 
@@ -256,44 +269,6 @@ struct QuizView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .shadow(color: .black.opacity(0.35), radius: 24, y: 2)
         }
-    }
-
-    @ViewBuilder
-    private func statusBlock(
-        iconColor: Color,
-        iconName: String,
-        label: String,
-        detail: String?
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 4) {
-                Image(systemName: iconName)
-                    .font(.system(size: 20))
-                    .foregroundStyle(iconColor)
-                Text(label)
-                    .font(
-                        AppFont.custom(
-                            size: 18,
-                            weight: .medium,
-                            relativeTo: .headline
-                        )
-                    )
-                    .foregroundStyle(iconColor)
-            }
-            if let detail {
-                Text(detail)
-                    .font(
-                        AppFont.custom(
-                            size: 20,
-                            weight: .medium,
-                            relativeTo: .title3
-                        )
-                    )
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-        .shadow(color: .black.opacity(0.35), radius: 24, y: 2)
     }
 
     @ViewBuilder

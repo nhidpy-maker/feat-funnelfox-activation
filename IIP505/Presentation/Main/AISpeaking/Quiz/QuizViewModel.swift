@@ -18,11 +18,15 @@ final class QuizViewModel: BaseViewModel {
 
     enum QuizPhase: Equatable {
         case idle           // Chưa bắt đầu fetch
+        case intro          // Quiz Start — mascot đọc intro trước khi vào Q1 (QUIZ-01/02)
         case loading        // Đang fetch list hoặc detail
         case question       // Câu hỏi đang hiển thị, chờ trả lời
         case failed(String) // Lỗi xảy ra
         case finished       // Tất cả quiz đã hoàn thành
     }
+
+    /// Text mascot đọc ở màn Quiz Start. Wording chờ content team chốt — gom hằng số để dễ đổi.
+    static let introText = "Now let's test what you learned!"
 
     // MARK: - Exposed state
 
@@ -63,6 +67,7 @@ final class QuizViewModel: BaseViewModel {
     private var loadTask: Task<Void, Never>?
     private var submitTask: Task<Void, Never>?
     private var advanceTask: Task<Void, Never>?
+    private var introTask: Task<Void, Never>?
     private var timerTask: Task<Void, Never>?
     private var permissionTask: Task<Void, Never>?
 
@@ -135,15 +140,18 @@ final class QuizViewModel: BaseViewModel {
     // MARK: - Public interface
 
     func start() {
+        // Idempotent: chỉ chạy intro một lần (tránh replay khi view re-appear).
+        guard phase == .idle else { return }
         permissionTask?.cancel()
         permissionTask = Task { await recording.requestPermission() }
-        loadQuizzes()
+        playIntro()
     }
 
     func stop() {
         loadTask?.cancel(); loadTask = nil
         submitTask?.cancel(); submitTask = nil
         advanceTask?.cancel(); advanceTask = nil
+        introTask?.cancel(); introTask = nil
         permissionTask?.cancel(); permissionTask = nil
         stopQuestionAudio()
         recording.cancelAndStop()
@@ -184,6 +192,27 @@ final class QuizViewModel: BaseViewModel {
         playCurrentQuestionAudio()
     }
 
+    // MARK: - Private: intro (QUIZ-01/02 — Quiz Start)
+
+    /// Mascot đọc intro ở màn Quiz Start; đọc xong tự sang Q1 sau 0.5s (theo prototype).
+    /// `onFinish` luôn được gọi khi phát xong (kể cả TTS lỗi) → không kẹt ở intro.
+    private func playIntro() {
+        phase = .intro
+        currentSpokenPrompt = Self.introText
+        questionAudio.play(.tts(Self.introText)) { [weak self] in
+            self?.scheduleBeginAfterIntro()
+        }
+    }
+
+    private func scheduleBeginAfterIntro() {
+        introTask?.cancel()
+        introTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 500_000_000)   // 0.5s
+            guard let self, !Task.isCancelled, self.phase == .intro else { return }
+            self.loadQuizzes()
+        }
+    }
+
     // MARK: - Private: loading
 
     private func loadQuizzes() {
@@ -196,8 +225,10 @@ final class QuizViewModel: BaseViewModel {
                 guard !Task.isCancelled else { return }
                 let ids = list.map(\.id)
                 self.quizIds = ids
+                AppLogger.network.info("quizList loaded → count=\(ids.count) ids=\(ids)")
                 if ids.isEmpty {
-                    // Server không gửi quiz nào — coi như xong.
+                    // Server không gửi quiz nào — coi như xong (skip thẳng sang Summary/chấm điểm).
+                    AppLogger.network.error("quizList EMPTY → skip Quiz → finished. conversationId=\(self.conversationId)")
                     self.phase = .finished
                     return
                 }
@@ -359,6 +390,7 @@ final class QuizViewModel: BaseViewModel {
 
     private func handleTimeout() {
         guard answerState == .none, let question = currentQuestion else { return }
+        AppLogger.network.info("quiz TIMEOUT → quizId=\(question.id) type=\(question.type.rawValue) auto-submit")
         stopQuestionAudio()
         switch question.type {
         case .mcq:

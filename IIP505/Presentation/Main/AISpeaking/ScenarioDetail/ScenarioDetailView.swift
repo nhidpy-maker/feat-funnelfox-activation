@@ -21,7 +21,8 @@ struct ScenarioDetailView: View {
 
     private var continueButtonTitle: String {
         switch viewModel.step {
-        case .situation, .mission, .quickLook: return "Continue"
+        case .situation, .mission: return "Continue"
+        case .quickLook: return "Yes, show me!!"
         case .summary:
             if let count = viewModel.autoStartCountdown {
                 return "I'm ready — start now! (\(count))"
@@ -258,28 +259,27 @@ struct ScenarioDetailView: View {
                             .id(ScenarioStep.mission)
                     }
 
-                    if viewModel.step == .quickLook {
-                        Text(
-                            "Almost ready! Want a quick look at this lesson's words and phrases first?"
-                        )
-                        .font(
-                            AppFont.custom(
-                                size: 20,
-                                weight: .medium,
-                                relativeTo: .largeTitle
+                    if viewModel.step == .quickLook,
+                       let prompt = viewModel.prompt(for: .quickLook) {
+                        Text(prompt)
+                            .font(
+                                AppFont.custom(
+                                    size: 20,
+                                    weight: .medium,
+                                    relativeTo: .largeTitle
+                                )
                             )
-                        )
-                        .foregroundStyle(.white)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .id(ScenarioStep.quickLook)
+                            .foregroundStyle(.white)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .id(ScenarioStep.quickLook)
                     }
                 }
                 .padding(.horizontal, 20)
             }
             .scrollIndicators(.hidden)
             .defaultScrollAnchor(.bottom)
-            .containerRelativeFrame(.vertical, count: 17, span: 8, spacing: 0)
+            .containerRelativeFrame(.vertical, count: 20, span: 8, spacing: 0)
             .mask(
                 LinearGradient(
                     stops: [
@@ -303,15 +303,17 @@ struct ScenarioDetailView: View {
 
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Good call! Here are your words and phrases today:")
-                    .font(
-                        AppFont.custom(
-                            size: 20,
-                            weight: .medium,
-                            relativeTo: .title
+                if let prompt = viewModel.prompt(for: .summary) {
+                    Text(prompt)
+                        .font(
+                            AppFont.custom(
+                                size: 20,
+                                weight: .medium,
+                                relativeTo: .title
+                            )
                         )
-                    )
-                    .foregroundStyle(.white)
+                        .foregroundStyle(.white)
+                }
 
                 WordsToPracticeSectionView(
                     words: detail.vocabulary,
@@ -393,19 +395,19 @@ private struct PreviewLessonRepository: LessonRepository {
             missions: [
                 LessonMission(
                     id: "m1",
-                    title: "Introduce your name and your role",
+                    title: "Introduce your name",
                     intro: nil,
                     order: 1
                 ),
                 LessonMission(
                     id: "m2",
-                    title: "Say one thing about where you're from",
+                    title: "Say one thing about",
                     intro: nil,
                     order: 2
                 ),
                 LessonMission(
                     id: "m3",
-                    title: "Ask Jamie at least one question back",
+                    title: "Ask Jamie at least",
                     intro: nil,
                     order: 3
                 ),

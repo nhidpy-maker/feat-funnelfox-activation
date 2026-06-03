@@ -37,6 +37,22 @@ final class ScenarioDetailViewModel: BaseViewModel {
     let audioPlayer: AudioPlayer
     private(set) var isSpeaking: Bool = false
     private(set) var currentSpeakingText: String = ""
+
+    private static let quickLookPrompt =
+        "Almost ready! Want a quick look at this lesson's words and phrases first?"
+    private static let summaryPrompt =
+        "Good call! Here are your words and phrases today:"
+
+    /// Spoken/displayed UI prompt for the step, or `nil` if the step plays
+    /// lesson-content audio instead. The View renders the same string, so
+    /// the on-screen text and the mascot's speech can't drift apart.
+    func prompt(for step: ScenarioStep) -> String? {
+        switch step {
+        case .situation, .mission: return nil
+        case .quickLook:           return Self.quickLookPrompt
+        case .summary:             return Self.summaryPrompt
+        }
+    }
     private let idleThreshold: Int = 5       // seconds of inactivity before countdown appears
     private let autoStartDuration: Int = 5   // countdown length once idle is detected
     private var lastInteractionTime: Date = .distantPast
@@ -81,7 +97,10 @@ final class ScenarioDetailViewModel: BaseViewModel {
             step = .quickLook
         case .quickLook:
             step = .summary
-            startAutoStartCountdown()
+            // Countdown is kicked off by playSectionAudio's onFinished
+            // callback once the summary prompt has finished speaking, so
+            // the user hears the whole "Good call! …" line before the
+            // auto-start timer begins ticking.
         case .summary:
             beginStartingLesson()
             return
@@ -150,9 +169,16 @@ final class ScenarioDetailViewModel: BaseViewModel {
         return .tts(fallbackText)
     }
 
-    private func playAudio(urlString: String?, fallbackText: String) {
+    private func playAudio(
+        urlString: String?,
+        fallbackText: String,
+        onFinished: (() -> Void)? = nil
+    ) {
         guard let source = audioSource(urlString: urlString, fallbackText: fallbackText) else {
             stopAudio()
+            // Caller still gets notified so any "do X after speech" follow-up
+            // (e.g. the summary countdown) fires instead of stalling forever.
+            onFinished?()
             return
         }
 
@@ -165,11 +191,14 @@ final class ScenarioDetailViewModel: BaseViewModel {
                 try await audioPlayer.play(source)
                 self?.isSpeaking = false
                 self?.currentSpeakingText = ""
+                onFinished?()
             } catch is CancellationError {
-                // superseded by a newer play call — next playAudio sets isSpeaking again
+                // superseded by a newer play call — the newer call owns its
+                // own onFinished, so we deliberately don't fire ours.
             } catch {
                 self?.isSpeaking = false
                 AppLogger.app.error("Failed to play scenario audio: \(error.localizedDescription, privacy: .public)")
+                onFinished?()
             }
         }
     }
@@ -183,8 +212,15 @@ final class ScenarioDetailViewModel: BaseViewModel {
             )
         case .mission:
             playSequentialAudio(detail.missions.map { ($0.introAudioUrl, $0.title) })
-        case .quickLook, .summary:
-            stopAudio()
+        case .quickLook:
+            playAudio(urlString: nil, fallbackText: prompt(for: .quickLook) ?? "")
+        case .summary:
+            playAudio(
+                urlString: nil,
+                fallbackText: prompt(for: .summary) ?? ""
+            ) { [weak self] in
+                self?.startAutoStartCountdown()
+            }
         }
     }
 

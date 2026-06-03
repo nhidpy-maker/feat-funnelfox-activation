@@ -114,7 +114,7 @@ struct LoadingRenderer: View {
         try? await Task.sleep(nanoseconds: 60_000_000)
         withAnimation(.easeInOut(duration: 0.4)) { revealed = true }
 
-        let totalMs = max(spec.minDurationMs / 2, spec.minDurationMs)
+        let totalMs = max(4000, 10000)
         // Phase budget: only 3 transitions are animated (1→2, 2→3, 3→4);
         // phase 4 enters its hourglass hold and waits on `phase4Complete`,
         // so dividing by 3 makes the visible animation consume the full

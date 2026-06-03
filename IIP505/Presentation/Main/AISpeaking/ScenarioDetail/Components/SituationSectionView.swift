@@ -14,6 +14,7 @@ struct SituationSectionView: View {
                     .font(AppFont.custom(size: 16, weight: .regular, relativeTo: .body))
                     .foregroundStyle(Color(hex: "EAEAEA"))
                     .lineSpacing(4)
+                    .frame(maxWidth: .infinity)
             }
         }
     }

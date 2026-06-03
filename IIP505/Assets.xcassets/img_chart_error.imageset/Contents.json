@@ -1,17 +1,17 @@
 {
   "images" : [
     {
-      "filename" : "img_chart_error.png",
+      "filename" : "img_chart_error.heic",
       "idiom" : "universal",
       "scale" : "1x"
     },
     {
-      "filename" : "img_chart_error@2x.png",
+      "filename" : "img_chart_error@2x.heic",
       "idiom" : "universal",
       "scale" : "2x"
     },
     {
-      "filename" : "img_chart_error@3x.png",
+      "filename" : "img_chart_error@3x.heic",
       "idiom" : "universal",
       "scale" : "3x"
     }

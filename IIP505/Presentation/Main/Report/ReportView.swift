@@ -20,13 +20,7 @@ struct ReportView: View {
     private let screenHeight = windowHeight()
 
     var body: some View {
-        ZStack(alignment: .top) {
-            Image("img_background_explore")
-                .resizable()
-                .scaledToFill()
-                .ignoresSafeArea()
-
-            VStack {
+        VStack {
                 BaseTopBar(
                     title: "Report",
                     leading: { SettingNavigationButton(onTap: onSetting) }
@@ -207,12 +201,16 @@ struct ReportView: View {
                         Spacer().frame(height: screenHeight * 0.2)
                     }
                 }
-            }
-            .safeAreaPadding(.top)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
         }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(
+            Image("img_background_explore")
+                .resizable()
+                .scaledToFill()
+                .ignoresSafeArea()
+        )
         .task { await viewModel.loadReport() }
         .onChange(of: viewModel.updateTargetError) { _, msg in
             guard let msg else { return }

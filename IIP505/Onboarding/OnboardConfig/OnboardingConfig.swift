@@ -148,7 +148,10 @@ struct LoadingSpec: Codable, Equatable {
     let title: String
     let subtitle: String
     let lottieUrl: String?
+    /// Drives both the loading screen's minimum visible time *and* the
+    /// submission request timeout (see `OnboardingFinalizeViewModel`).
     let minDurationMs: Int
+
     enum CodingKeys: String, CodingKey {
         case title, subtitle
         case lottieUrl     = "lottie_url"

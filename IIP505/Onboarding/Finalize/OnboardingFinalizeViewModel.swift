@@ -102,9 +102,15 @@ final class OnboardingFinalizeViewModel {
 
     /// Hard upper bound on a single submission attempt — independent of
     /// URLSession's own timeout. LLM-backed onboarding responses can run
-    /// well past a minute on dev; 120s gives them headroom before we
-    /// surface a retry CTA.
-    private static let submissionTimeoutSeconds: TimeInterval = 120
+    /// well past a minute on dev; 120s is the last-ditch fallback used
+    /// only if `loading_spec` is missing entirely. Otherwise the timeout
+    /// is taken from `loading_spec.min_duration_ms` (RC-controlled).
+    private static let defaultSubmissionTimeoutSeconds: TimeInterval = 120
+
+    private var submissionTimeoutSeconds: TimeInterval {
+        content.loadingSpec.map { TimeInterval($0.minDurationMs) / 1000 }
+            ?? Self.defaultSubmissionTimeoutSeconds
+    }
 
     private func submit() async {
         emitExit(screenId: content.summaryScreenId, nextAction: .advance)
@@ -131,7 +137,7 @@ final class OnboardingFinalizeViewModel {
             AppLogger.network.error("Onboarding: lost internet during submission")
             state = .failed(message: "Lost internet connection. Reconnect and try again.")
         } catch SubmitError.timedOut {
-            AppLogger.network.error("Onboarding: submission timed out after \(Self.submissionTimeoutSeconds)s")
+            AppLogger.network.error("Onboarding: submission timed out after \(self.submissionTimeoutSeconds)s")
             state = .failed(message: "Request timed out. Please try again.")
         } catch {
             AppLogger.network.error("Onboarding: submission failed: \(error.localizedDescription)")
@@ -149,7 +155,7 @@ final class OnboardingFinalizeViewModel {
     private func raceSubmission(_ submission: OnboardingSubmission) async throws -> LearningPath {
         let submitUseCase = self.submitUseCase
         let networkMonitor = self.networkMonitor
-        let timeoutSeconds = Self.submissionTimeoutSeconds
+        let timeoutSeconds = submissionTimeoutSeconds
 
         return try await withThrowingTaskGroup(of: SubmitOutcome.self) { group in
             group.addTask {

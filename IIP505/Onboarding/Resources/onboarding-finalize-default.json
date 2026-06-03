@@ -8,14 +8,46 @@
         "title": "Here's what we know\nabout you",
         "cta_text": "Continue",
         "rows": [
-          { "label": "Name", "field_key": "user_name", "style": "highlight" },
-          { "label": "Native language", "field_key": "mother_tongue", "style": "default" },
-          { "label": "Course", "field_key": "learning_language", "style": "default" },
-          { "label": "Target", "field_key": "learning_goal", "style": "default" },
-          { "label": "Current level", "field_key": "current_level", "style": "half_left" },
-          { "label": "Target level", "field_key": "target_level", "style": "half_right" },
-          { "label": "Topics", "field_key": "topics", "style": "default" },
-          { "label": "Estimated duration", "field_key": "goal_timeline", "style": "default" }
+          {
+            "label": "Name",
+            "field_key": "user_name",
+            "style": "highlight"
+          },
+          {
+            "label": "Native language",
+            "field_key": "mother_tongue",
+            "style": "default"
+          },
+          {
+            "label": "Course",
+            "field_key": "learning_language",
+            "style": "default"
+          },
+          {
+            "label": "Target",
+            "field_key": "learning_goal",
+            "style": "default"
+          },
+          {
+            "label": "Current level",
+            "field_key": "current_level",
+            "style": "half_left"
+          },
+          {
+            "label": "Target level",
+            "field_key": "target_level",
+            "style": "half_right"
+          },
+          {
+            "label": "Topics",
+            "field_key": "topics",
+            "style": "default"
+          },
+          {
+            "label": "Estimated duration",
+            "field_key": "goal_timeline",
+            "style": "default"
+          }
         ]
       }
     },
@@ -27,7 +59,7 @@
         "title": "Designing your personal\nlearning path…",
         "subtitle": "One moment please…",
         "lottie_url": null,
-        "min_duration_ms": 3200
+        "min_duration_ms": 20000
       }
     },
     {

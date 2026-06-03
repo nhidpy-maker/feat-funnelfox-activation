@@ -181,6 +181,14 @@ public struct LessonDetail: Codable, Sendable, Equatable {
     public let lessonRef: String
     public let intro: String?
     public let introAudioUrl: String?
+    /// `true` = lesson **đã học xong nhưng chưa score** — talk xong + mọi quiz đã trả lời
+    /// (`allQuizCompleted: true` ở quiz-eval cuối) nhưng `POST /session/:convId/score` chưa gọi
+    /// (vd app bị kill ngay sau quiz cuối). FE phải gọi score với `pendingScoreConversationId`,
+    /// **không** cho user học lại. `false` = không có gì để score (chưa học, hoặc đã score). (§5.3)
+    public let pendingScore: Bool
+    /// `conversationId` cần truyền vào `POST /learning/session/:convId/score` khi
+    /// `pendingScore == true`; `nil` khi `pendingScore == false`. (§5.3)
+    public let pendingScoreConversationId: String?
     public let timeTalk: Int?
     public let timeQuiz: Int?
     public let scenario: Scenario
@@ -193,6 +201,7 @@ public struct LessonDetail: Codable, Sendable, Equatable {
     public init(
         id: String, lessonRef: String,
         intro: String?, introAudioUrl: String? = nil,
+        pendingScore: Bool = false, pendingScoreConversationId: String? = nil,
         timeTalk: Int?, timeQuiz: Int?,
         scenario: Scenario, level: LevelInfo,
         missions: [Mission], vocabulary: [Vocabulary],
@@ -202,6 +211,8 @@ public struct LessonDetail: Codable, Sendable, Equatable {
         self.lessonRef = lessonRef
         self.intro = intro
         self.introAudioUrl = introAudioUrl
+        self.pendingScore = pendingScore
+        self.pendingScoreConversationId = pendingScoreConversationId
         self.timeTalk = timeTalk
         self.timeQuiz = timeQuiz
         self.scenario = scenario
@@ -210,5 +221,31 @@ public struct LessonDetail: Codable, Sendable, Equatable {
         self.vocabulary = vocabulary
         self.phrases = phrases
         self.questions = questions
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, lessonRef, intro, introAudioUrl
+        case pendingScore, pendingScoreConversationId
+        case timeTalk, timeQuiz, scenario, level
+        case missions, vocabulary, phrases, questions
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try c.decode(String.self, forKey: .id)
+        self.lessonRef = try c.decode(String.self, forKey: .lessonRef)
+        self.intro = try c.decodeIfPresent(String.self, forKey: .intro)
+        self.introAudioUrl = try c.decodeIfPresent(String.self, forKey: .introAudioUrl)
+        // Default `false`/`nil` cho payload cũ (pre-v2) không có 2 field này.
+        self.pendingScore = try c.decodeIfPresent(Bool.self, forKey: .pendingScore) ?? false
+        self.pendingScoreConversationId = try c.decodeIfPresent(String.self, forKey: .pendingScoreConversationId)
+        self.timeTalk = try c.decodeIfPresent(Int.self, forKey: .timeTalk)
+        self.timeQuiz = try c.decodeIfPresent(Int.self, forKey: .timeQuiz)
+        self.scenario = try c.decode(Scenario.self, forKey: .scenario)
+        self.level = try c.decode(LevelInfo.self, forKey: .level)
+        self.missions = try c.decode([Mission].self, forKey: .missions)
+        self.vocabulary = try c.decode([Vocabulary].self, forKey: .vocabulary)
+        self.phrases = try c.decode([Phrase].self, forKey: .phrases)
+        self.questions = try c.decode([Question].self, forKey: .questions)
     }
 }

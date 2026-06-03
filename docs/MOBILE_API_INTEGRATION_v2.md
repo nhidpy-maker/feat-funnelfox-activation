@@ -9,6 +9,8 @@
 
 | Date | Section | Change |
 |------|---------|--------|
+| 2026-06-03 | [§5.3 Lesson Detail](#53-lesson-detail), [§5.7 Quiz Evaluation](#57-quiz-evaluation) | **New flag `pendingScore`**: when the last quiz-eval returns `allQuizCompleted: true`, BE marks the conversation as *learned* (talk + quiz done). Lesson Detail now returns `pendingScore: true` + `pendingScoreConversationId` until `POST /session/:convId/score` is called — use it to detect lessons finished but not yet scored (e.g. after app restart). |
+| 2026-06-02 | [§13 Onboarding qua Funnel + FunnelFox/Stripe](#13-onboarding-qua-funnel--funnelfoxstripe-no-auth--sync) | **New**: no-auth `POST /api/v1/learning/onboarding/funnelfox` (body adds required `email`) lets a user onboard on the funnel before installing the app. On app launch, `POST /api/v1/subscriptions/stripe/register` claims the purchased subscription by email and syncs the funnel onboarding data to the device account (response gains a `synced` flag). Rejected with `409 ERR111` when the email already owns an active subscription. Summary also in [§5.1b](#51b-funnelfox-onboarding-no-auth). |
 | 2026-05-27 | [§5.1 Onboarding](#51-onboarding) | **Validation hardened**: `l1_language` now strict enum (`vi` `ja` `ko` `th` `pt` `es` `fr` `de` `hi`) — sending `"en"` returns `400 ERR16`. `current_cefr` / `target_cefr` validated against `A0`–`C2`. Failure cases table updated. |
 | 2026-05-27 | [§5.3 Lesson Detail](#53-lesson-detail) | Added `?source=explore` query param to bypass LP lock check for Explore mode. |
 | 2026-05-27 | [§11 Explore Flow](#11-explore-flow) | Added step `2.5 GET /lessons/:id?source=explore` to flow overview. |
@@ -33,6 +35,7 @@
   - [5. Learning Flow](#5-learning-flow)
     - [Complete Flow Overview](#complete-flow-overview)
     - [5.1 Onboarding](#51-onboarding)
+    - [5.1b FunnelFox Onboarding (no auth)](#51b-funnelfox-onboarding-no-auth)
     - [5.2 List Lessons](#52-list-lessons)
     - [5.3 Lesson Detail](#53-lesson-detail)
     - [5.4 Session (SSE Streaming)](#54-session-sse-streaming)
@@ -72,6 +75,12 @@
     - [12.2 Supported Fields](#122-supported-fields)
     - [12.3 Supported Native Locales](#123-supported-native-locales)
     - [12.4 Failure Cases](#124-failure-cases)
+  - [13. Onboarding qua Funnel + FunnelFox/Stripe (No-Auth → Sync)](#13-onboarding-qua-funnel--funnelfoxstripe-no-auth--sync)
+    - [13.1 Tổng quan luồng](#131-tổng-quan-luồng)
+    - [13.2 Step 1 — FunnelFox Onboarding (no auth)](#132-step-1--funnelfox-onboarding-no-auth)
+    - [13.3 Step 2 — Thanh toán trên funnel](#133-step-2--thanh-toán-trên-funnel)
+    - [13.4 Step 3 — Vào app: đăng nhập + nhận diện](#134-step-3--vào-app-đăng-nhập--nhận-diện)
+    - [13.5 Lưu ý cho client](#135-lưu-ý-cho-client)
 
 ---
 
@@ -572,6 +581,20 @@ Side effects:
 
 ---
 
+### 5.1b FunnelFox Onboarding (no auth)
+
+Cho phép onboarding trên web (funnel) **trước khi cài app**, không cần đăng nhập:
+
+```
+POST /api/v1/learning/onboarding/funnelfox
+```
+
+Body giống [§5.1 Onboarding](#51-onboarding) **+ `email` bắt buộc**. Phản hồi là `pathData` như §5.1, không trả token. Email đã có gói đang hoạt động → `409 ERR111`.
+
+> **Toàn bộ luồng (onboarding trên funnel → mua gói → đồng bộ về app) xem [§13](#13-onboarding-qua-funnel--funnelfoxstripe-no-auth--sync).**
+
+---
+
 ### 5.2 List Lessons
 
 ```
@@ -879,6 +902,8 @@ Authorization: Bearer <accessToken>
 |-------------|----------|--------|-------|
 | `source` | No | `explore` | Bypass LP lock check — use when fetching lesson detail in Explore flow |
 
+> **Resume scoring after app exit** — always check `pendingScore` first when opening a lesson. If `pendingScore: true`, the user already finished learning (talk + all quizzes) but the lesson was never scored (e.g. app was killed right after the last quiz). **Do not restart the lesson** — call `POST /api/v1/learning/session/:pendingScoreConversationId/score` directly and show the score screen.
+
 **Call 1 — Before session (lesson status `AVAILABLE`, session not started yet)**
 
 `questions` is `[]` — quiz records are not assigned until the session finishes.
@@ -890,6 +915,8 @@ Authorization: Bearer <accessToken>
     "lessonRef": "lesson.001",
     "intro": "Hi Cuong! To reach your goal of I want to speak confidently at work, let's kick off with your first lesson today. You smooth your shirt and take a deep breath as you walk into the bright office. The receptionist smiles and points to the waiting area. You sit down, ready to meet the HR manager.",
     "introAudioUrl": "https://static.apero.vn/ai-core-tts/20260519/b43c58c3-866f-41c7-a21f-3e63546a204b/output/ac07b9e4-9d0b-4133-88b5-6fc8cfff47bf/output/1779178448186_0.mp3",
+    "pendingScore": false,
+    "pendingScoreConversationId": null,
     "timeTalk": 300,
     "timeQuiz": 150,
     "scenario": {
@@ -970,6 +997,8 @@ Authorization: Bearer <accessToken>
     "lessonRef": "lesson.001",
     "intro": "Hi Cuong! ...",
     "introAudioUrl": "https://static.apero.vn/ai-core-tts/20260519/b43c58c3-866f-41c7-a21f-3e63546a204b/output/ac07b9e4-9d0b-4133-88b5-6fc8cfff47bf/output/1779178448186_0.mp3",
+    "pendingScore": false,
+    "pendingScoreConversationId": null,
     "timeTalk": 300,
     "timeQuiz": 150,
     "scenario": { "...": "same as before" },
@@ -1021,12 +1050,50 @@ Authorization: Bearer <accessToken>
 
 > **`questions[].id`** = quiz ref (e.g. `"quiz.001"`) — matches items in `selectedQuizIds` from the SSE stream 1:1. Use `questions[].id` as `quiz_id` when calling `POST /api/v1/learning/session/:convId/quiz-eval`.
 
+**Call 3 — Re-open lesson after learning finished but score not called yet (`pendingScore: true`)**
+
+User finished the talk + answered every quiz (last quiz-eval returned `allQuizCompleted: true`), then killed the app before `POST /score`. On re-entry the lesson detail flags the unscored session:
+
+```json
+{
+  "data": {
+    "id": "52a0e97f-4a34-5a4a-8313-bc721345308a",
+    "lessonRef": "lesson.001",
+    "intro": "Hi Cuong! ...",
+    "introAudioUrl": "https://static.apero.vn/ai-core-tts/.../1779178448186_0.mp3",
+    "pendingScore": true,
+    "pendingScoreConversationId": "8aff6f31-49b2-4441-9af2-0d5f4efbac6a",
+    "timeTalk": 300,
+    "timeQuiz": 150,
+    "scenario": { "...": "same as before" },
+    "level": { "code": "A1", "label": "A1" },
+    "missions": [{ "...": "same as before" }],
+    "vocabulary": [{ "...": "same as before" }],
+    "phrases": [{ "...": "same as before" }],
+    "questions": [{ "...": "same as Call 2" }]
+  }
+}
+```
+
+FE flow for this case:
+
+```
+GET /lessons/:id → pendingScore: true
+  → KHÔNG cho user học lại
+  → POST /api/v1/learning/session/8aff6f31-49b2-4441-9af2-0d5f4efbac6a/score
+  → show score screen → lesson chuyển COMPLETED, unlock bài tiếp theo
+```
+
+After scoring succeeds, the next `GET /lessons/:id` returns `pendingScore: false`, `pendingScoreConversationId: null`.
+
 **Field reference**
 
 | Field                           | Description                                                                                                                                       |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `intro`                         | Personalized lesson introduction text generated by the OB API                                                                                     |
 | `introAudioUrl`                 | TTS audio URL for `intro` (`null` until generated — see note below)                                                                               |
+| `pendingScore`                  | `true` = lesson **learned but not scored yet** — talk finished + every quiz answered (`allQuizCompleted: true` on the last quiz-eval) but `POST /session/:convId/score` has not been called. FE must call score with `pendingScoreConversationId`. `false` = nothing to score (not learned yet, or already scored) |
+| `pendingScoreConversationId`    | Conversation to pass to `POST /api/v1/learning/session/:convId/score` when `pendingScore: true` — `null` otherwise                                |
 | `missions[].intro`              | Personalized mission introduction text                                                                                                            |
 | `missions[].introAudioUrl`      | TTS audio URL for the mission `intro` (`null` until generated)                                                                                    |
 | `timeTalk`                      | Total seconds allocated for the conversation phase (null = no limit)                                                                              |
@@ -1498,7 +1565,24 @@ POST /api/v1/learning/session/3b1e7d22   body: {"message":"One more question?"}
 ← event: stream_end     data: {"type":"stream_end","stepIndex":1,"data":{"isFinished":true,"selectedQuizIds":["quiz.001","quiz.002","quiz.003"],"reason":"timeout"}}
 
 → `reason: "timeout"` identifies timer expiry vs normal completion — proceed to quiz phase using `selectedQuizIds`
+
+── Re-call after the conversation already finished ──────────────────────────
+POST /api/v1/learning/session/3b1e7d22   body: {} (or with a message — same result)
+
+← event: lesson_turn    data: {"type":"lesson_turn","stepIndex":0,"data":{"flags":{"isFinished":true},"selectedQuizIds":[],"reason":"timeout"}}
+← event: stream_end     data: {"type":"stream_end","stepIndex":1,"data":{"isFinished":true,"selectedQuizIds":[],"reason":"timeout"}}
+
+→ Once a conversation has finished (timeout OR normal completion), every
+  subsequent call — including the empty-body opening turn — replays the
+  finished state. The backend does NOT generate a new assistant turn and does
+  NOT persist the message. `reason` is "timeout" or "completed".
+→ `selectedQuizIds` is empty `[]` on replay — use
+  GET /api/v1/learning/session/:convId/quizzes to fetch the quiz list instead.
 ```
+
+> **Talk-expiry check applies to every call** — including the empty-body
+> opening turn. (Previously only message turns were checked, so an empty-body
+> call after expiry could still generate a new assistant turn.)
 
 > **`audioUrl`** in `tts_ready` and `stream_end` is a full HTTPS URL — use it directly.
 
@@ -1897,6 +1981,8 @@ Authorization: Bearer <accessToken>
 ```
 
 > When `allQuizCompleted: true` — call `POST /api/v1/learning/session/:convId/score` to finalize the lesson.
+>
+> BE also marks the conversation as **learned** at this moment. If the app quits/crashes before calling score, the next `GET /lessons/:id` ([§5.3](#53-lesson-detail)) returns `pendingScore: true` + `pendingScoreConversationId` so FE knows to resume scoring.
 
 | Field              | Type           | Description                                       |
 | ------------------ | -------------- | ------------------------------------------------- |
@@ -2051,10 +2137,16 @@ Authorization: Bearer <accessToken>
 
 **Side effects (backend — LP only)**
 
+Chạy trong **một transaction atomic** — chỉ sau khi core chấm điểm thành công:
+
 - `LessonScore` record saved
 - Lesson status updated to `COMPLETED`
 - Next lesson promoted: `UPCOMING → AVAILABLE`
 - Lesson N+3 generation triggered in background
+
+> Nếu core chấm điểm lỗi (sau 3 lần retry nội bộ) → trả **503**, **không có gì
+> được lưu**: bài hiện tại vẫn `AVAILABLE`, bài kế vẫn khóa. Mobile cho user
+> bấm thử lại (gọi lại `/score`).
 
 **Side effects (backend — Explore only)**
 
@@ -2064,11 +2156,13 @@ Authorization: Bearer <accessToken>
 
 **Failure cases**
 
-| Condition                  | HTTP | errorCode |
-| -------------------------- | ---- | --------- |
-| Conversation not found     | 404  | `ERR24`   |
-| Conversation has no lesson | 400  | `ERR19`   |
-| Lesson is LOCKED           | 403  | `ERR107`  |
+| Condition                                    | HTTP | errorCode |
+| -------------------------------------------- | ---- | --------- |
+| Conversation not found                       | 404  | `ERR24`   |
+| Conversation has no lesson                   | 400  | `ERR19`   |
+| Lesson is LOCKED/UPCOMING                    | 403  | `ERR107`  |
+| Lesson already scored (LP only)              | 409  | `ERR111`  |
+| Scoring service failed after retries → retry | 503  | `ERR19`   |
 
 ---
 
@@ -3376,5 +3470,158 @@ Content-Type: application/json
 | No token / token expired | 401 | `ERR15` / `ERR108` | Unauthorized |
 | `nativeLocale` không hợp lệ | 400 | `ERR16` | `"nativeLocale must be one of the allowed values"` |
 | `email` đã tồn tại (unique conflict) | 409 | `ERR111` | Email already exists |
+
+---
+
+## 13. Onboarding qua Funnel + FunnelFox/Stripe (No-Auth → Sync)
+
+Cho phép người dùng hoàn tất onboarding và mua gói trên web (funnel) **trước khi cài app**. Khi mở app lần đầu và đăng nhập, gói đã mua cùng toàn bộ dữ liệu onboarding sẽ được gắn vào tài khoản trên máy — người dùng **không phải onboarding lại**.
+
+> Mỗi email tương ứng **đúng một tài khoản**. Người dùng dùng cùng một email ở funnel và ở app để hệ thống nhận diện.
+
+### 13.1 Tổng quan luồng
+
+```
+[WEB / FUNNEL]  — không cần đăng nhập, do web đảm nhiệm
+  1. Người dùng nhập email + làm onboarding
+        → POST /api/v1/learning/onboarding/funnelfox
+  2. Người dùng thanh toán gói bằng email đó
+
+[APP]  — phần mobile cần triển khai
+  3. Đăng nhập bằng thiết bị
+        → POST /api/v1/auth/login
+  4. Gửi email đã dùng ở funnel để nhận diện
+        → POST /api/v1/subscriptions/stripe/register
+        → gói đã mua + dữ liệu onboarding được gắn vào tài khoản trên máy
+```
+
+> Sau bước 4, **không cần đăng nhập lại** — token nhận ở bước 3 vẫn dùng được. Gọi `GET /api/v1/subscriptions/current` để xem gói đã mua.
+
+### 13.2 Step 1 — FunnelFox Onboarding (no auth)
+
+```
+POST /api/v1/learning/onboarding/funnelfox
+```
+
+Không có header `Authorization`. Body giống [§5.1 Onboarding](#51-onboarding) **+ `email` bắt buộc**.
+
+```json
+{
+  "email": "user@example.com",
+  "l1_language": "vi",
+  "targetLanguage": "en",
+  "current_cefr": "A1",
+  "user_name": "Minh"
+}
+```
+
+| Field   | Type   | Required | Notes |
+| ------- | ------ | -------- | ----- |
+| `email` | string | **Yes**  | Email hợp lệ. Dùng để nhận diện tài khoản; phải trùng với email dùng khi thanh toán. |
+| (còn lại) | — | — | Giống hệt [§5.1 Onboarding](#51-onboarding). |
+
+**Hành vi**
+- Tạo (hoặc dùng lại) tài khoản gắn với email, rồi chạy **đúng onboarding như §5.1** (sinh learning path, mở lessons 1–3). Phản hồi là `pathData` giống §5.1. Không trả token.
+- **Gọi lại cùng email**: nếu email **chưa mua gói** → onboarding chạy lại và cập nhật learning path mới (giống re-onboarding ở §5.1). Nếu email **đã có gói đang hoạt động** → trả `409 ERR111`.
+
+**Failure cases**
+
+| Condition | HTTP | errorCode | Message |
+| --------- | ---- | --------- | ------- |
+| Email đã có **gói đang hoạt động** | 409 | `ERR111` | `"Email X already has an active subscription"` |
+| Body không hợp lệ (như §5.1) | 400 | `ERR16` | thông báo theo field |
+
+### 13.3 Step 2 — Thanh toán trên funnel
+
+Người dùng thanh toán gói ngay trên web funnel bằng email đã nhập. **App không gọi API nào ở bước này.**
+
+### 13.4 Step 3 — Vào app: đăng nhập + nhận diện
+
+Đây là phần **mobile cần triển khai**. Sau khi đăng nhập bằng thiết bị ([§4.1 Login](#41-login)) và có token, gửi email đã dùng ở funnel:
+
+```
+POST /api/v1/subscriptions/stripe/register
+Authorization: Bearer <accessToken>
+```
+
+```json
+{ "email": "user@example.com" }
+```
+
+Kết quả (quan sát được từ client):
+
+- Gói đã mua trên funnel được **gắn vào tài khoản hiện tại** → sau đó `GET /api/v1/subscriptions/current` trả về gói đang hoạt động.
+- Dữ liệu onboarding + learning path đã làm ở funnel được **đồng bộ về tài khoản** → không cần onboarding lại; gọi `GET /api/v1/learning/lessons` thấy lộ trình học.
+- **Token không đổi** — tiếp tục dùng token đã có sau khi đăng nhập.
+
+> **Điều kiện:** chỉ định danh được trên **thiết bị chưa có subscription**. Nếu thiết bị hiện tại **đã có gói đang hoạt động** (vd Apple sub từ kênh khác) thì server trả `409 ERR111` — hãy dùng funnel purchase đó để định danh trên **một thiết bị khác (còn trắng)**.
+
+**Response — `201 Created`** (mẫu thật capture từ server)
+
+```json
+{
+  "statusCode": 201,
+  "message": "Success",
+  "data": {
+    "user": {
+      "id": "doc_midas_user_001",
+      "externalUserId": "11111111-1111-1111-1111-111111111111",
+      "externalPSPUserId": "cus_DOC123",
+      "email": "user@example.com",
+      "isShadow": false,
+      "packageId": null,
+      "createdAt": "2026-06-02T10:09:14.192Z",
+      "updatedAt": "2026-06-02T10:09:14.192Z"
+    },
+    "synced": true
+  },
+  "timestamp": "02/06/2026 17:09:45",
+  "path": "/api/v1/subscriptions/stripe/register",
+  "traceId": "be6e46c3-52cd-4d53-a876-27f04275beb9"
+}
+```
+
+Khi email **chưa nhận diện được** ở Midas (chưa thanh toán xong, hoặc đã thuộc tài khoản khác), server vẫn trả **`201`** với `user = null` — **không** ném lỗi:
+
+```json
+{
+  "statusCode": 201,
+  "message": "Success",
+  "data": { "user": null, "synced": false },
+  "timestamp": "02/06/2026 17:09:44",
+  "path": "/api/v1/subscriptions/stripe/register",
+  "traceId": "e1720bc8-9360-4c23-a178-478c4ab12489"
+}
+```
+
+Các field trong `data`:
+
+| Field | Type | Ý nghĩa |
+| ----- | ---- | ------- |
+| `user` | object \| null | Bản ghi user phía Midas. `null` khi chưa nhận diện được email (chưa thanh toán xong / email thuộc tài khoản khác). |
+| `user.id` | string | ID user trong Midas. |
+| `user.externalUserId` | string | = `userId` của tài khoản app (trùng `id` user trong DB business). |
+| `user.externalPSPUserId` | string \| null | Stripe customer id, dạng `cus_...`; `null` nếu chưa có giao dịch Stripe. |
+| `user.email` | string \| null | Email đã gắn. |
+| `user.isShadow` | boolean | User ẩn (chưa bind thiết bị thật) hay không. |
+| `user.packageId` | string \| null | Gói tham chiếu (nếu có). |
+| `user.createdAt` / `user.updatedAt` | string (ISO) | Thời điểm tạo/cập nhật. |
+| `synced` | boolean | `true` nếu có tài khoản onboarding từ funnel (deviceId = email) được merge về máy; `false` nếu không có gì để đồng bộ. |
+
+> **Lưu ý:** response Đọc `data.user != null` để biết đã nhận diện thành công; đọc `data.synced` để biết onboarding funnel đã được kéo về chưa.
+
+**Failure cases** (lỗi riêng của endpoint)
+
+| Condition | HTTP | errorCode | Message |
+| --------- | ---- | --------- | ------- |
+| Thiết bị đã có subscription đang hoạt động (vd Apple sub) | 409 | `ERR111` | `"Device already has an active subscription; register the funnel purchase on a new device"` |
+| `email` sai định dạng / thiếu | 400 | `ERR16` | `"email must be an email"` |
+
+### 13.5 Lưu ý cho client
+
+- **Dùng cùng một email** ở funnel (Step 1) và khi gọi `/stripe/register` (Step 4). Email khác nhau sẽ không nhận diện được tài khoản đã onboarding/đã mua.
+- **Mỗi email một tài khoản**: nếu email đã có gói đang hoạt động, gọi lại onboarding funnelfox (Step 1) sẽ bị chặn `409 ERR111`. Ở Step 4, nếu email chưa nhận diện được (chưa thanh toán xong hoặc đã thuộc tài khoản khác), `/stripe/register` trả `201` với `data.user = null` — client coi như **chưa** nhận diện được, thử lại sau.
+- **Không đăng nhập lại** sau Step 4 — token hiện tại vẫn hợp lệ.
+- Gói vừa mua có thể mất một chút thời gian mới hiển thị ở `/subscriptions/current`; nếu chưa thấy ngay, thử gọi lại sau ít giây.
 
 ---

@@ -133,6 +133,16 @@ struct HomeView: View {
         }
         } // ScrollViewReader
         .coordinateSpace(name: "homeScroll")
+        .onChange(of: router.path.isEmpty) { _, isEmpty in
+            // Quay về Home từ Speaking/Quiz/Summary (stack rỗng) → refresh
+            // Learning Path + Personal Target để reflect lesson vừa hoàn thành.
+            // Không fire ở lần mount đầu (path đã rỗng sẵn) nên không double-load với init().
+            guard isEmpty else { return }
+            Task {
+                await viewModel.loadLessons()
+                await viewModel.loadWeeklyTarget()
+            }
+        }
         .onPreferenceChange(CurrentLessonFrameKey.self) { frame in
             let screenHeight = UIScreen.main.bounds.height
             // maxY is the bottomEdge of the LessonNode

@@ -49,8 +49,20 @@ final class SummaryViewModel: BaseViewModel {
 
     // MARK: – Loading state
     private(set) var isLoadingScore: Bool = false
+    /// True chỉ sau khi chấm điểm THÀNH CÔNG — gate nội dung Summary (QUIZ-06).
+    private(set) var hasScore: Bool = false
+    /// Đang retry call chấm điểm — hiển thị indicator "Đang kết nối...".
+    private(set) var isReconnecting: Bool = false
+    /// Hết retry mà vẫn lỗi — ở lại Loading, cho nút "Thử lại đánh giá" (KHÔNG hiện Summary điểm 0).
+    private(set) var scoringFailed: Bool = false
     private(set) var loadError: String?
     private(set) var errorToast: String?
+
+    /// Tổng 3 lần thử = 1 lần đầu + `maxScoringRetries` lần retry, backoff exponential.
+    private let maxScoringRetries = 2
+    private let retryBackoffsNanos: [UInt64] = [2_000_000_000, 4_000_000_000]
+
+    private var scoringTask: Task<Void, Never>?
 
     private let conversationId: String
     private let speakingSessionUseCase: any SpeakingSessionUseCase
@@ -114,24 +126,73 @@ final class SummaryViewModel: BaseViewModel {
 
     // MARK: – Load
 
-    func load() async {
-        guard !isLoadingScore else { return }
-        isLoadingScore = true
-        loadError = nil
-        do {
-            let score = try await speakingSessionUseCase.scoreLesson(
-                conversationId: conversationId
-            )
-            AppLogger.network.info(
-                "scoreLesson ← L=\(score.overallScore) V=\(score.vScore) P=\(score.pScore) M=\(score.mScore) d1=\(score.d1Pronunciation) d2=\(score.d2Fluency) d3=\(score.d3Grammar) d4=\(score.d4Vocabulary) d5=\(score.d5Task) d6=\(score.d6Register)"
-            )
-            apply(score)
-        } catch {
-            AppLogger.network.error("scoreLesson failed: \(String(reflecting: error))")
-            loadError = error.localizedDescription
-            errorToast = "Scoring temporarily unavailable. Showing partial results."
+    func load() {
+        guard !isLoadingScore, !hasScore else { return }
+        startScoring()
+    }
+
+    /// User bấm "Thử lại đánh giá" ở màn Loading khi chấm điểm fail.
+    func retry() {
+        guard !isLoadingScore, !hasScore else { return }
+        startScoring()
+    }
+
+    /// Huỷ scoring đang chạy (gọi từ View.onDisappear) để không update state sau khi rời màn.
+    func cancelScoring() {
+        scoringTask?.cancel()
+        scoringTask = nil
+    }
+
+    private func startScoring() {
+        scoringTask?.cancel()
+        scoringTask = Task { @MainActor [weak self] in
+            await self?.runScoring()
         }
-        isLoadingScore = false
+    }
+
+    /// QUIZ-06: gọi API chấm điểm; lỗi thì retry backoff và Ở LẠI Loading —
+    /// chỉ mở Summary khi có điểm hợp lệ, KHÔNG bao giờ rơi xuống Summary điểm 0.
+    private func runScoring() async {
+        isLoadingScore = true
+        scoringFailed = false
+        isReconnecting = false
+        loadError = nil
+
+        var attempt = 0
+        while true {
+            do {
+                let score = try await speakingSessionUseCase.scoreLesson(
+                    conversationId: conversationId
+                )
+                guard !Task.isCancelled else { isLoadingScore = false; return }
+                AppLogger.network.info(
+                    "scoreLesson ← L=\(score.overallScore) V=\(score.vScore) P=\(score.pScore) M=\(score.mScore) d1=\(score.d1Pronunciation) d2=\(score.d2Fluency) d3=\(score.d3Grammar) d4=\(score.d4Vocabulary) d5=\(score.d5Task) d6=\(score.d6Register)"
+                )
+                apply(score)
+                hasScore = true
+                isReconnecting = false
+                isLoadingScore = false
+                return
+            } catch {
+                if Task.isCancelled { isLoadingScore = false; return }
+                AppLogger.network.error(
+                    "scoreLesson failed (attempt \(attempt + 1)): \(String(reflecting: error))"
+                )
+                guard attempt < maxScoringRetries else {
+                    // Hết retry — giữ Loading + cho Thử lại; tuyệt đối không lộ Summary điểm 0.
+                    loadError = error.localizedDescription
+                    scoringFailed = true
+                    isReconnecting = false
+                    isLoadingScore = false
+                    return
+                }
+                isReconnecting = true   // hiển thị "Đang kết nối..."
+                attempt += 1
+                let backoff = retryBackoffsNanos[min(attempt - 1, retryBackoffsNanos.count - 1)]
+                try? await Task.sleep(nanoseconds: backoff)
+                if Task.isCancelled { isLoadingScore = false; return }
+            }
+        }
     }
 
     // MARK: – Apply

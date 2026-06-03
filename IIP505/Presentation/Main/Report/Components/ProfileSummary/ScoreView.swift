@@ -65,7 +65,11 @@ struct ScoreView: View {
                 }
             }
         }
-        .task {
+        // id: scoreInt → chạy lại khi điểm async load xong (dashboard ban đầu nil → 0).
+        // Không re-run thì số kẹt ở 0 dù API đã trả điểm thật (LS-03).
+        .task(id: scoreInt) {
+            animatedScore = 0
+            revealed = false   // reset arc để animate lại từ 0 khi score đổi
             try? await Task.sleep(for: .milliseconds(50))
             revealed = true
 

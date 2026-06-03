@@ -11,6 +11,7 @@ import SwiftUI
 struct ReportCoordinatorView: View {
     @Injected(\.reportRouter) private var router
     @Injected(\.settingViewModel) private var settingVM
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         RouterView(router: router, destination: destination) {
@@ -26,8 +27,8 @@ struct ReportCoordinatorView: View {
                     onBack: { router.pop() },
                     onTargetLanguage: { router.push(.toLanguageSetting(.target)) },
                     onNativeLanguage: { router.push(.toLanguageSetting(.native)) },
-                    onPrivacyPolicy: {},
-                    onTermOfService: {}
+                    onPrivacyPolicy: { openURL(AppLinks.privacyPolicy) },
+                    onTermOfService: { openURL(AppLinks.termsOfService) }
                 )
             )
         case .toLanguageSetting(let type):

@@ -11,6 +11,8 @@ final class WeeklyChartHolder {
     private(set) var period: ChartPeriod = .week
     private(set) var data: WeeklyBarChartData = .preview
     private(set) var isLoading: Bool = false
+    /// Drives the skeleton → chart / error transition (see `LoadPhase` in QualityChartHolder).
+    private(set) var loadPhase: LoadPhase = .initial
 
     init(useCase: GetDashboardUseCase) {
         self.useCase = useCase
@@ -24,9 +26,19 @@ final class WeeklyChartHolder {
                 .init(days: period.days, period: period.apiPeriod)
             )
             data = Self.map(learningTime: dashboard.learningTime)
+            loadPhase = .loaded
         } catch {
             AppLogger.app.error("WeeklyChartHolder load failed: \(error)")
+            if loadPhase == .initial {
+                loadPhase = .failed(error.localizedDescription)
+            }
         }
+    }
+
+    /// Resets to the skeleton state and retries the initial fetch.
+    func retry() async {
+        loadPhase = .initial
+        await load()
     }
 
     func selectPeriod(_ newPeriod: ChartPeriod) async {

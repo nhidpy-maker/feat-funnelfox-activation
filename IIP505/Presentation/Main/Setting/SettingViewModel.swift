@@ -28,12 +28,4 @@ final class SettingViewModel: BaseViewModel {
         case .native: nativeLanguageId = item.id
         }
     }
-    
-    func openPrivacyPolicy() {
-        
-    }
-    
-    func openTermOfUse() {
-        
-    }
 }

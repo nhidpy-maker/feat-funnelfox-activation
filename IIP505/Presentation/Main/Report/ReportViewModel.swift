@@ -22,6 +22,10 @@ final class ReportViewModel: BaseViewModel {
     private(set) var isUpdatingTarget = false
     private(set) var updateTargetError: String?
 
+    // Dashboard / skills section load state
+    private(set) var isDashboardLoading = false
+    private(set) var dashboardError: String?
+
     // Each chart owns its period state and API lifecycle
     let qualityChartHolder: QualityChartHolder
     let weeklyChartHolder:  WeeklyChartHolder
@@ -40,6 +44,8 @@ final class ReportViewModel: BaseViewModel {
 
     func loadReport() async {
         // Overview stats (lScore / skills / cardType) use a single default dashboard call
+        isDashboardLoading = true
+        dashboardError = nil
         do {
             async let dash = getDashboardUseCase.execute(.init())
             async let usr  = getCurrentUserUseCase.execute(())
@@ -48,12 +54,18 @@ final class ReportViewModel: BaseViewModel {
             user = u
         } catch {
             AppLogger.app.error("Report load failed: \(error)")
+            dashboardError = error.localizedDescription
         }
+        isDashboardLoading = false
         // Both chart holders load concurrently, each defaulting to week / 7 days
         async let qLoad: Void = qualityChartHolder.load()
         async let wLoad: Void = weeklyChartHolder.load()
         await qLoad
         await wLoad
+    }
+
+    func clearDashboardError() {
+        dashboardError = nil
     }
 
     func updateTarget(goal: String, targetCEFR: String, deadlineWeeks: Int) async {

@@ -122,21 +122,20 @@ struct QualityScoreChart: View {
                 .foregroundStyle(titleColor)
                 .kerning(-0.4)
             Spacer(minLength: 8)
-            Button {
-                onPeriodTap?()
-            } label: {
-                HStack(spacing: 4) {
-                    Text(data.periodLabel)
-                        .font(periodFont)
-                        .foregroundStyle(subtitleColor)
-                        .kerning(-0.4)
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(subtitleColor)
+            if let onPeriodTap {
+                Button(action: onPeriodTap) {
+                    HStack(spacing: 4) {
+                        Text(data.periodLabel)
+                            .font(periodFont)
+                            .foregroundStyle(subtitleColor)
+                            .kerning(-0.4)
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundStyle(subtitleColor)
+                    }
                 }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
-            .disabled(onPeriodTap == nil)
         }
     }
 

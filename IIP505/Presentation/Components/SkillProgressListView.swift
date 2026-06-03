@@ -7,6 +7,18 @@ struct SkillProgress: Identifiable {
     let color: Color
 }
 
+extension SkillProgress {
+    /// Fixed-shape placeholder items used with `.redacted(reason: .placeholder)`
+    /// while the real dashboard data is loading.
+    static let placeholders: [SkillProgress] = [
+        .init(name: "Pronunciation",   value: 60, color: Color(hex: "9272F2")),
+        .init(name: "Fluency",         value: 75, color: Color(hex: "F46906")),
+        .init(name: "Grammar",         value: 50, color: Color(hex: "18CFD6")),
+        .init(name: "Vocabulary",      value: 80, color: Color(hex: "F66BA7")),
+        .init(name: "Task Completion", value: 40, color: Color(hex: "42CE0F")),
+    ]
+}
+
 struct SkillProgressListView: View {
     let skills: [SkillProgress]
 

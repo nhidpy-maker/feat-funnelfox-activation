@@ -42,97 +42,27 @@ struct SummaryView: View {
                 .padding(.horizontal, 20)
                 .padding(.top, 12)
 
-                ScrollView {
-                    VStack(spacing: 16) {
-                        SummaryGlassCard(showHeader: false) {
-                            LessonReportCardHeaderView(
-                                title: viewModel.lessonTitle,
-                                subCategory: viewModel.lessonSubCategory,
-                                category: viewModel.lessonCategory,
-                                overallScore: viewModel.overallScore
-                            )
-                        }
-
-                        if !viewModel.skills.isEmpty {
-                            SummaryGlassCard(showHeader: false) {
-                                SkillProgressListView(skills: viewModel.skills)
-                            }
-                        }
-
-                        if viewModel.vocabTotal > 0 {
-                            SummaryReviewCard(
-                                iconName: "ic_dictionary",
-                                title: viewModel.wordsTitle,
-                                layout: .grid(columns: 2),
-                                items: viewModel.correctedWords,
-                                isInitiallyExpanded: false
-                            )
-                        }
-
-                        if viewModel.phraseTotal > 0 {
-                            SummaryReviewCard(
-                                iconName: "ic_speech_message",
-                                title: viewModel.phrasesTitle,
-                                layout: .list,
-                                items: viewModel.correctedPhrases,
-                                isInitiallyExpanded: false
-                            )
-                        }
-
-                        if viewModel.missionTotal > 0 {
-                            MissionChecklistCard(
-                                iconName: "ic_target",
-                                title: viewModel.missionsTitle,
-                                items: viewModel.missions,
-                                isInitiallyExpanded: false
-                            )
-                        }
-
-                        if !viewModel.topMistakes.isEmpty {
-                            TopMistakesCard(
-                                iconName: "ic_mistake",
-                                title: viewModel.topMistakesTitle,
-                                items: viewModel.topMistakes,
-                                isInitiallyExpanded: false
-                            )
-                        }
-
-                        NextLessonCard(
-                            title: viewModel.nextLessonTitle,
-                            category: viewModel.nextLessonCategory,
-                            subCategory: viewModel.nextLessonSubCategory,
-                            label: viewModel.nextLessonLabel,
-                            showsLessonInfo: !viewModel.isEndOfPath
-                        )
-
-                        MainButton {
-                            if let id = viewModel.nextLessonId {
-                                onStartNextLesson(id)
-                            } else {
-                                onBackToHome()
-                            }
-                        } content: {
-                            HStack(spacing: 8) {
-                                Text(viewModel.nextLessonCtaTitle)
-                                .font(AppFont.custom(size: 16, weight: .semibold, relativeTo: .title2))
-                                .foregroundStyle(.white)
-                            }
-                            .frame(maxWidth: .infinity)
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 34)
+                // QUIZ-06: chỉ hiện nội dung Summary khi đã có điểm hợp lệ.
+                if viewModel.hasScore {
+                    summaryScrollContent
+                } else {
+                    Spacer()
                 }
-                .scrollIndicators(.hidden)
             }
             .safeAreaPadding(.top)
 
-            if viewModel.isLoadingScore {
-                LessonLoadingView(
-                    title: "AI is checking your lesson…",
-                    subtitle: ""
-                )
-                .transition(.opacity)
+            // QUIZ-06: chưa có điểm → ở lại Loading (đang retry) hoặc màn lỗi có nút "Thử lại
+            // đánh giá". KHÔNG bao giờ rơi xuống Summary điểm 0.
+            if !viewModel.hasScore {
+                if viewModel.scoringFailed {
+                    scoringFailedOverlay
+                } else {
+                    LessonLoadingView(
+                        title: "AI is checking your lesson…",
+                        subtitle: viewModel.isReconnecting ? "Đang kết nối..." : ""
+                    )
+                    .transition(.opacity)
+                }
             }
 
             if let toast = viewModel.errorToast {
@@ -157,7 +87,130 @@ struct SummaryView: View {
                 }
             }
         }
-        .task { await viewModel.load() }
+        .task { viewModel.load() }
+        .onDisappear { viewModel.cancelScoring() }
+    }
+
+    private var summaryScrollContent: some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                SummaryGlassCard(showHeader: false) {
+                    LessonReportCardHeaderView(
+                        title: viewModel.lessonTitle,
+                        subCategory: viewModel.lessonSubCategory,
+                        category: viewModel.lessonCategory,
+                        overallScore: viewModel.overallScore
+                    )
+                }
+
+                if !viewModel.skills.isEmpty {
+                    SummaryGlassCard(showHeader: false) {
+                        SkillProgressListView(skills: viewModel.skills)
+                    }
+                }
+
+                if viewModel.vocabTotal > 0 {
+                    SummaryReviewCard(
+                        iconName: "ic_dictionary",
+                        title: viewModel.wordsTitle,
+                        layout: .grid(columns: 2),
+                        items: viewModel.correctedWords,
+                        isInitiallyExpanded: false
+                    )
+                }
+
+                if viewModel.phraseTotal > 0 {
+                    SummaryReviewCard(
+                        iconName: "ic_speech_message",
+                        title: viewModel.phrasesTitle,
+                        layout: .list,
+                        items: viewModel.correctedPhrases,
+                        isInitiallyExpanded: false
+                    )
+                }
+
+                if viewModel.missionTotal > 0 {
+                    MissionChecklistCard(
+                        iconName: "ic_target",
+                        title: viewModel.missionsTitle,
+                        items: viewModel.missions,
+                        isInitiallyExpanded: false
+                    )
+                }
+
+                if !viewModel.topMistakes.isEmpty {
+                    TopMistakesCard(
+                        iconName: "ic_mistake",
+                        title: viewModel.topMistakesTitle,
+                        items: viewModel.topMistakes,
+                        isInitiallyExpanded: false
+                    )
+                }
+
+                NextLessonCard(
+                    title: viewModel.nextLessonTitle,
+                    category: viewModel.nextLessonCategory,
+                    subCategory: viewModel.nextLessonSubCategory,
+                    label: viewModel.nextLessonLabel,
+                    showsLessonInfo: !viewModel.isEndOfPath
+                )
+
+                MainButton {
+                    if let id = viewModel.nextLessonId {
+                        onStartNextLesson(id)
+                    } else {
+                        onBackToHome()
+                    }
+                } content: {
+                    HStack(spacing: 8) {
+                        Text(viewModel.nextLessonCtaTitle)
+                        .font(AppFont.custom(size: 16, weight: .semibold, relativeTo: .title2))
+                        .foregroundStyle(.white)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 34)
+        }
+        .scrollIndicators(.hidden)
+    }
+
+    /// QUIZ-06: chấm điểm fail sau khi hết retry — giữ nguyên màn Loading + nút "Thử lại đánh giá".
+    private var scoringFailedOverlay: some View {
+        ZStack {
+            Image("bg_quiz")
+                .resizable()
+                .scaledToFill()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .ignoresSafeArea()
+
+            VStack(spacing: 24) {
+                Image(systemName: "wifi.exclamationmark")
+                    .font(.system(size: 44))
+                    .foregroundStyle(.white.opacity(0.9))
+
+                VStack(spacing: 8) {
+                    Text("AI is checking your lesson…")
+                        .font(AppFont.custom(size: 16, weight: .regular, relativeTo: .body))
+                        .foregroundStyle(.white.opacity(0.85))
+                    Text("Chưa chấm được điểm")
+                        .font(AppFont.custom(size: 24, weight: .bold, relativeTo: .title))
+                        .foregroundStyle(.white)
+                }
+
+                MainButton {
+                    viewModel.retry()
+                } content: {
+                    Text("Thử lại đánh giá")
+                        .font(AppFont.custom(size: 16, weight: .semibold, relativeTo: .title2))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                }
+                .padding(.horizontal, 40)
+            }
+        }
+        .transition(.opacity)
     }
 }
 

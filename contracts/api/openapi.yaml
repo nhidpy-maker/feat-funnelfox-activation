@@ -1,55 +1,565 @@
 # API contract — the ONE place that describes every backend host.
-# EXAMPLE for English Tutor (two hosts today). Swap freely; the system doesn't
-# care what's in here, only that features read THIS instead of guessing.
+# HARVESTED from the existing iOS app (IIP505 / "Languoso"), 2026-06-04.
+# Source of truth: IIP505/doc/MOBILE_API_INTEGRATION.md (the backend's own integration
+# guide) cross-checked against the client calls in IIP505/Data/Repositories/*.
+#
+# The app does NOT call these URLs directly — every call goes through the
+# `AperoServiceKitSwift` SDK (ApeClient: sdk.auth.*, sdk.learning.*, sdk.explore.*,
+# sdk.upload.*). Each path below carries an `x-client` note: the Repository/SDK method
+# that calls it, or "doc-only" if it's documented but not wired in the client yet.
+# (Note: the legacy "http://45.78.203.38 learning-path host" in the prior example spec
+#  does NOT exist in this codebase — there is one main host.)
 openapi: 3.1.0
 info:
-  title: English Tutor API (unified)
-  version: 0.1.0
+  title: Languoso (IIP505) API — unified
+  version: "2026-06-03"   # latest changelog date in MOBILE_API_INTEGRATION.md
   description: >
-    Models all backend hosts in one spec so feature agents never target the wrong
-    host. PM-gated: changes here require PM review (see ../README.md + CODEOWNERS).
+    Models the backend the app talks to so feature agents never target the wrong host.
+    PM-gated: changes here require PM review (see ../README.md + CODEOWNERS).
+    For exhaustive field-by-field detail, read IIP505/doc/MOBILE_API_INTEGRATION.md.
 
 servers:
+  - url: https://api-chatbot-ai-iip505.dev.aperogroup.ai/api/v1
+    description: >
+      Primary (DEV). Auth, onboarding/learning-path, lessons, session SSE, quiz,
+      scoring, dashboard, explore, upload-presign, subscriptions. Prod URL not yet
+      defined — change SDKContainer.baseURL. (src: App/SDK/SDKContainer.swift:15)
   - url: https://api-chatbot-ai-iip505.dev.aperogroup.ai/api
-    description: Primary — auth, conversation/session SSE, quizzes, scoring, unlock
-  - url: http://45.78.203.38
-    description: Legacy — learning-path generation only (still live as of 2026-06-03)
+    description: Clock-sync only — GET /timestamp lives OUTSIDE /v1. (doc §9.5)
+  - url: https://static.apero.vn
+    description: >
+      Read-only static CDN. TTS audio, scenario backgrounds, vocab/phrase audio are
+      returned as full https URLs in responses and played/loaded directly.
+  - url: https://cdn-dev-static-aperovn.s3.ap-southeast-1.amazonaws.com
+    description: >
+      S3 upload target. Client PUTs recorded audio directly to a presigned URL
+      returned by /upload/presigned-url (no auth, no backend in the PUT). (doc §6)
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Global conventions (doc §1, §2, §4, §9)
+# ─────────────────────────────────────────────────────────────────────────────
+# Request headers: Content-Type: application/json (POST/PATCH); Authorization: Bearer
+#   <accessToken> (protected); Accept: text/event-stream (SSE). Signature trio
+#   x-api-bundleid / x-api-timestamp / x-api-signature (RSA over `{ts}@@@{apiKey}`) is
+#   currently OPTIONAL server-side (warn only); becomes mandatory (401 ERR08) when
+#   SIGNATURE_REQUIRED=true. The SDK builds the signature; app code does not.
+# Success envelope (non-SSE): { statusCode, message, data, timestamp, path, traceId }.
+#   ALWAYS read business data from `data`. Some creates return 201.
+# Error envelope: { statusCode, message, errorCode, timestamp, path, correlationId }.
+# Auth: anonymous device-id login -> Bearer JWT (access + refresh). On ERR108 the SDK
+#   calls /auth/refresh and retries once; on refresh failure it re-logs-in by deviceId;
+#   tokens persisted in Keychain + RAM. (src: SDKContainer.makeTokenRefresher)
 
 paths:
+  # ─────────────── Auth (doc §4, §12) ───────────────
   /auth/login:
     post:
-      summary: Exchange credentials for a Bearer JWT (stored by AuthStore)
-      servers: [{ url: https://api-chatbot-ai-iip505.dev.aperogroup.ai/api }]
-      responses: { "200": { description: JWT issued } }
+      tags: [Auth]
+      summary: Anonymous device login → tokens + user. No auth.
+      x-client: AuthRepositoryImpl.login → sdk.auth.login(deviceId:); also SDK re-login fallback
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [deviceId], properties: { deviceId: { type: string } } } } }
+      responses:
+        "200": { description: "data: { accessToken, refreshToken, user: User }" }
 
-  /session:
+  /auth/refresh:
     post:
-      summary: Start a tutor session; responses stream over SSE
-      servers: [{ url: https://api-chatbot-ai-iip505.dev.aperogroup.ai/api }]
-      responses: { "200": { description: SSE stream of turns } }
+      tags: [Auth]
+      summary: Exchange refresh token for a new token pair.
+      description: >
+        Doc says refresh token in JSON body `{ refreshToken }`; the client code instead
+        sends it as `Authorization: Bearer <refreshToken>` (doc/code disagree). (doc §4.2)
+      x-client: SDKContainer.makeTokenRefresher (manual URLSession) + SDK internal on ERR108
+      responses:
+        "200": { description: "data: { accessToken, refreshToken }" }
 
-  /quiz/{lessonId}/score:
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Full current-user profile incl. learningPath, onboardingData, weeklyLessonsCompleted, pathVersion.
+      x-client: AuthRepositoryImpl.getCurrentUser / getWeeklyTarget → sdk.auth.me()  (WeeklyTarget is DERIVED from this profile, not a separate endpoint)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: "data: User (large — see components/schemas/User)" }
+    patch:
+      tags: [Auth]
+      summary: Update profile fields (displayName, avatar, nativeLocale, timezone, email).
+      x-client: AuthRepositoryImpl.updateProfile → sdk.auth.updateProfile(...) (Language picker sends nativeLocale only)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: {
+          displayName: { type: string }, avatar: { type: string },
+          nativeLocale: { $ref: "#/components/schemas/NativeLocale" },
+          timezone: { type: string }, email: { type: string, format: email } } } } }
+      responses:
+        "200": { description: "data: User (updated)" }
+        "400": { description: ERR16 bad nativeLocale }
+        "409": { description: ERR111 email already exists }
+
+  /auth/logout:
     post:
-      summary: Submit a finished session/quiz; returns the 6-D score; may unlock next
-      servers: [{ url: https://api-chatbot-ai-iip505.dev.aperogroup.ai/api }]
+      tags: [Auth]
+      summary: Logout (client must clear tokens). No body.
+      x-client: doc-only (not found in client repositories)
+      security: [{ bearerAuth: [] }]
+      responses: { "200": { description: "data: { message }" } }
+
+  # ─────────────── Onboarding / Learning-path generation (doc §5.1, §5.1b, §13) ───────────────
+  /learning/onboarding:
+    post:
+      tags: [Onboarding]
+      summary: Generate the AI learning path from the onboarding profile. Re-callable (re-onboarding bumps pathVersion); also used for re-target.
+      x-client: OnboardingRepositoryImpl.submit AND AuthRepositoryImpl.reTarget → sdk.learning.onboarding(req)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/OnboardingRequest" } } }
+      responses:
+        "200": { description: "data: LearningPath (user, totals, lessons[], checkpoints[], first3Details[])" }
+        "400": { description: "ERR16 — bad l1_language / current_cefr / target_cefr / targetLanguage" }
+
+  /learning/onboarding/funnelfox:
+    post:
+      tags: [Onboarding]
+      summary: No-auth web-funnel onboarding before app install (body adds required `email`). Returns pathData, no tokens.
+      x-client: doc-only (web/funnel concern; not in client code)
+      responses:
+        "201": { description: "data: { pathData } (same shape as /learning/onboarding)" }
+        "409": { description: ERR111 email already has active subscription }
+
+  # ─────────────── Lessons (doc §5.2, §5.3, §5.10–5.13) ───────────────
+  /learning/lessons:
+    get:
+      tags: [Lessons]
+      summary: Paginated lesson list (roadmap cards) for the current pathVersion.
+      x-client: LessonRepositoryImpl.fetchLessons → sdk.learning.listLessons(page:1, limit:50)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, default: 10 } }
+      responses:
+        "200": { description: "data: { data: Lesson[], total, page, limit }" }
+        "400": { description: ERR100 onboarding not completed }
+
+  /learning/lessons/{lessonId}:
+    get:
+      tags: [Lessons]
+      summary: Full lesson detail (intro, missions, vocabulary, phrases, questions). `source=explore` bypasses the learning-path lock check.
+      x-client: LessonRepositoryImpl.fetchLessonDetail → sdk.learning.lessonDetail(id:source:)  (LP → no source param; .explore → source=explore)
+      security: [{ bearerAuth: [] }]
       parameters:
         - { name: lessonId, in: path, required: true, schema: { type: string } }
-      responses: { "200": { description: Score + unlock result } }
+        - { name: source, in: query, required: false, schema: { type: string, enum: [explore] } }
+      responses:
+        "200": { description: "data: LessonDetail (questions[] empty until the talk session finishes; pendingScore flags finished-but-unscored)" }
+        "403": { description: ERR107 LOCKED / UPCOMING / not on path }
+        "404": { description: ERR24 }
 
-  /v1/learning-path/generate:
-    post:
-      summary: Generate the adaptive learning path from target + deadline
-      servers: [{ url: http://45.78.203.38 }]
-      responses: { "200": { description: Ordered lesson list } }
-
-  /v1/learning-path/next-lesson:
+  /learning/lessons/{lessonId}/scores:
     get:
-      summary: Next lesson on the path for a user
-      servers: [{ url: http://45.78.203.38 }]
-      responses: { "200": { description: Lesson node } }
+      tags: [Lessons]
+      summary: Score history for a lesson (newest first, current pathVersion).
+      x-client: doc-only (DTO documented in DATA_LAYER_DESIGN §4.3; no repository impl found)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: lessonId, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: "data: array of per-attempt scores (d1..d6, overallScore, topTip, summary[], counts)" } }
 
+  /learning/lesson-stats:
+    get:
+      tags: [Lessons]
+      summary: Aggregate progress counts (total/completed/available/locked, progressPercent, currentLevel).
+      description: DATA_LAYER_DESIGN documents the same shape under `/learning/progress` (path discrepancy).
+      x-client: doc-only (not wired in repositories)
+      security: [{ bearerAuth: [] }]
+      responses: { "200": { description: "data: { totalLessons, completedLessons, availableLessons, lockedLessons, progressPercent, currentLevel }" } }
+
+  /learning/current-lesson:
+    get:
+      tags: [Lessons]
+      summary: The lesson to resume/start next (home "Continue"); null if onboarding incomplete.
+      x-client: doc-only (referenced as currentLesson() in SDK_SSE_EXPLAINED; no repository impl found)
+      security: [{ bearerAuth: [] }]
+      responses: { "200": { description: "data: { lesson: Lesson | null }" } }
+
+  # ─────────────── Session / SSE (doc §5.4, §5.14, §7) ───────────────
+  /conversations:
+    post:
+      tags: [Session]
+      summary: Create a conversation linked to a lesson (LP or EXPLORE). Returns conversationId.
+      x-client: SpeakingSessionRepositoryImpl.createConversation → sdk.learning.createConversation(lessonId:source:)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [lessonId], properties: {
+          lessonId: { type: string }, title: { type: string },
+          source: { type: string, enum: [LP, EXPLORE], default: LP } } } } }
+      responses:
+        "201": { description: "data: { id, title, lessonId, providerThreadId, userId, createdAt, updatedAt }" }
+        "403": { description: ERR107 }
+        "404": { description: ERR24 }
+
+  /learning/session/{conversationId}:
+    post:
+      tags: [Session]
+      summary: Stream one conversation turn over SSE (opening turn = empty body). Accept text/event-stream.
+      description: >
+        SSE events: stream_chunk, lesson_turn, tts_ready, tts_error, tts_timeout,
+        stream_end, error. See components/schemas/SSEEvent. When stream_end.isFinished
+        is true (normal or reason:"timeout"), proceed to the quiz phase using
+        selectedQuizIds. (Explore flow §11 lists GET /stream/:id for this — conflicts;
+        the client uses THIS POST path.)
+      x-client: SpeakingSessionRepositoryImpl.streamOpeningTurn / streamUserTurn → sdk.learning.streamSession(conversationId:turn:)  (user turn first uploads audio via sdk.upload, best-effort)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: conversationId, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: {
+          message: { type: string }, audioUrl: { type: string, description: "S3 key from presigned upload" } } } } }
+      responses:
+        "200": { description: SSE stream of turn events }
+        "201": { description: SSE stream (most non-fatal errors return 201 + an SSE `error` event) }
+        "401": { description: ERR15 (pre-stream, no token) }
+        "403": { description: ERR107 (pre-stream, LOCKED) }
+
+  /conversations/{conversationId}/messages:
+    get:
+      tags: [Session]
+      summary: Paginated chat transcript (role user/assistant, content, audioUrl).
+      x-client: doc-only (not found in repositories)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: conversationId, in: path, required: true, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses: { "200": { description: "data: { items[]{id,role,content,audioUrl?,createdAt,providerMessageId}, total, page, limit }" } }
+
+  # ─────────────── Quiz (doc §5.5–5.7) ───────────────
+  /learning/session/{conversationId}/quizzes:
+    get:
+      tags: [Quiz]
+      summary: Quiz list for a conversation (only the LLM-selected quizzes).
+      x-client: QuizRepositoryImpl.fetchQuizList → sdk.learning.quizList(conversationId:)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: conversationId, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: "data: Question[]" }, "404": { description: ERR24 } }
+
+  /learning/session/{conversationId}/quizzes/{quizId}:
+    get:
+      tags: [Quiz]
+      summary: Single quiz detail. Calling this STARTS the per-quiz timer (must precede quiz-eval).
+      x-client: QuizRepositoryImpl.fetchQuizDetail → sdk.learning.quizDetail(conversationId:quizId:)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: conversationId, in: path, required: true, schema: { type: string } }
+        - { name: quizId, in: path, required: true, schema: { type: string }, description: "quiz ref e.g. quiz.001" }
+      responses: { "200": { description: "data: Question" }, "404": { description: ERR24 } }
+
+  /learning/session/{conversationId}/quiz-eval:
+    post:
+      tags: [Quiz]
+      summary: Evaluate one quiz answer (MCQ→number index; READ_ALOUD/SENTENCE_BUILD→string).
+      x-client: QuizRepositoryImpl.evaluateQuiz → sdk.learning.quizEval(...)  (ERR111 caught → QuizEvaluationError.alreadyAnswered)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: conversationId, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [quizId, userAnswer], properties: {
+          quizId: { type: string }, userAnswer: { description: "number (0-based MCQ index) OR string", oneOf: [{ type: integer }, { type: string }] } } } } }
+      responses:
+        "200": { description: "data: { quizId, quizType, score(0.0–1.0), feedback?, quizCompleted, quizTotal, allQuizCompleted }" }
+        "400": { description: ERR100 quiz not started }
+        "408": { description: ERR105 quiz timer expired }
+        "409": { description: ERR111 already answered }
+
+  # ─────────────── Scoring (doc §5.8) ───────────────
+  /learning/session/{conversationId}/score:
+    post:
+      tags: [Scoring]
+      summary: Finalize the lesson score (once, after all quizzes). Returns the full 6-D score + nextLesson. No body.
+      description: >
+        Doc §5.8 header writes /session/:id/score (no /learning); the response `path`
+        and §5/§11 use /learning/session/:id/score — treat /learning/... as canonical.
+      x-client: SpeakingSessionRepositoryImpl.scoreLesson → sdk.learning.scoreLesson(conversationId:)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: conversationId, in: path, required: true, schema: { type: string } }]
+      responses:
+        "201": { description: "data: { lessonScore (scores{V/P/M/L}, dims{D1..D6}, counts, summary[], toptip, topMistakes[]), lesson, nextLesson? }" }
+        "403": { description: ERR107 }
+        "409": { description: ERR111 already scored (LP) }
+        "503": { description: ERR19 scoring failed after retries — safe to retry }
+
+  /learning/session/overall:
+    post:
+      tags: [Scoring]
+      summary: Recompute the overall AI profile (every 3 completed lessons; updates dashboard overallScore).
+      x-client: doc-only (DATA_LAYER_DESIGN §5.5 only; not in repositories)
+      security: [{ bearerAuth: [] }]
+      responses: { "200": { description: "data: { overall_profile: { estimated_cefr, D1..D6, strengths[], weaknesses[] } }" } }
+
+  /learning/session/{conversationId}/timeout:
+    post:
+      tags: [Scoring]
+      summary: Signal lesson/quiz timer expiry; returns selected_quiz_ids.
+      x-client: doc-only (DATA_LAYER_DESIGN §5.6 only)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: conversationId, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { type: { type: string, enum: [lesson, quiz] } } } } }
+      responses: { "200": { description: "data: { selected_quiz_ids: string[] }" } }
+
+  # ─────────────── Dashboard / Report (doc §5.12; DATA_LAYER §6.2) ───────────────
+  /learning/dashboard:
+    get:
+      tags: [Dashboard]
+      summary: Home/Report dashboard — status, quality-score series, learning-time series, overall profile.
+      x-client: DashboardRepositoryImpl.fetchDashboard → sdk.learning.dashboard(days:period:)  (Report calls it 3× — overview + per chart)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: days, in: query, schema: { type: integer, default: 7 } }
+        - { name: period, in: query, schema: { type: string, enum: [week, month], default: week } }
+      responses:
+        "200": { description: "data: { status: LearningStatus, qualityScore[]{date,avgScore?}, learningTime{period,entries[],totalMinutes,avgMinutes?}, overallScore?{LScore,dims{D1..D6},weakestDim,strongestDim,trend,lastOverallFeedback,lastUpdatedAt} }" }
+        "401": { description: ERR15 }
+
+  /learning/rolling-score:
+    get:
+      tags: [Dashboard]
+      summary: Rolling per-dimension score; all score fields null when sessionCount < 3.
+      x-client: doc-only (DATA_LAYER_DESIGN §6.2 only)
+      security: [{ bearerAuth: [] }]
+      responses: { "200": { description: "data: { computedAt, sessionCount, overallScore?, d1..d6 score?/focus? }" } }
+
+  # ─────────────── Explore (doc §11) ───────────────
+  /explore/contexts:
+    get:
+      tags: [Explore]
+      summary: List explore contexts (Work, Travel, …) with thumbnail + progress.
+      x-client: ExploreRepositoryImpl.listContexts → sdk.explore.listContexts()
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: "data: ExploreContext[] { id, slug, name, order, thumbnailUrl, topicCount, progressPercent }" }
+        "400": { description: user has no targetLanguageId }
+
+  /explore/contexts/{contextId}/topics:
+    get:
+      tags: [Explore]
+      summary: Topics + scenarios + available lessons (per CEFR level) within a context.
+      x-client: ExploreRepositoryImpl.listTopics → sdk.explore.listTopics(contextId:level:)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: contextId, in: path, required: true, schema: { type: string } }
+        - { name: level, in: query, required: false, schema: { type: string, enum: [A1, A2, B1, B2, C1, C2] } }
+      responses:
+        "200": { description: "data: ExploreTopic[] (topics → scenarios{state,progress,availableLessons[]})" }
+        "400": { description: invalid level }
+
+  /explore/scenarios/{scenarioId}/reset:
+    post:
+      tags: [Explore]
+      summary: Reset a scenario's completion progress.
+      x-client: ExploreRepositoryImpl.resetScenario → sdk.explore.resetScenario(scenarioId:)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: scenarioId, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { description: "data: { success: true }" }
+        "400": { description: incomplete session in scenario }
+        "404": { description: scenario not found }
+      # NB: starting an explore session reuses POST /conversations with source=EXPLORE,
+      # then the SSE/quiz/score pipeline is identical to LP. (doc §11.3)
+
+  # ─────────────── Upload (doc §6) ───────────────
+  /upload/presigned-url:
+    get:
+      tags: [Upload]
+      summary: Get a presigned S3 PUT URL (no auth), then PUT the raw audio bytes directly to S3.
+      x-client: SpeakingSessionRepositoryImpl via sdk.upload.uploadFile(fileURL:contentType:"audio/m4a") (SDK wraps presign + PUT)
+      parameters:
+        - { name: fileName, in: query, required: false, schema: { type: string } }
+        - { name: contentType, in: query, required: false, schema: { type: string } }
+        - { name: expiresIn, in: query, required: false, schema: { type: integer, default: 3600 } }
+      responses:
+        "201": { description: "data: { url (presigned S3 PUT), path (S3 key) } — DATA_LAYER calls the key `key`" }
+        "400": { description: ERR16 fileName/contentType missing }
+
+  # ─────────────── Subscriptions / FunnelFox (doc §13) ───────────────
+  /subscriptions/stripe/register:
+    post:
+      tags: [Subscriptions]
+      summary: Claim a web-funnel/Stripe purchase by email and sync funnel onboarding to the device account.
+      x-client: doc-only (not found in client repositories)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content: { application/json: { schema: { type: object, required: [email], properties: { email: { type: string, format: email } } } } }
+      responses:
+        "201": { description: "data: { user | null, synced: bool } (user:null,synced:false when email unknown — not an error)" }
+        "409": { description: ERR111 device already has an active subscription }
+
+  /subscriptions/current:
+    get:
+      tags: [Subscriptions]
+      summary: Current active subscription/package (shape not specified in doc).
+      x-client: doc-only (referenced in §13 flow; no schema/client code)
+      security: [{ bearerAuth: [] }]
+      responses: { "200": { description: active package info } }
+
+  # ─────────────── Clock-sync (doc §9.5) — note: under /api, NOT /api/v1 ───────────────
+  /timestamp:
+    get:
+      tags: [System]
+      summary: Authoritative server time for signature clock-sync. No auth, no signature headers.
+      x-client: doc-only (likely handled inside AperoServiceKitSwift)
+      servers: [{ url: https://api-chatbot-ai-iip505.dev.aperogroup.ai/api }]
+      responses: { "200": { description: "data: { timestamp (unix ms), timestampIso }" } }
+
+# ─────────────────────────────────────────────────────────────────────────────
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+    # Signature headers (x-api-signature/x-api-timestamp/x-api-bundleid) are an additional
+    # SDK-managed layer, currently optional server-side. (doc §9)
+
+  schemas:
+    User:
+      type: object
+      description: From /auth/login (subset) and /auth/me (full). Mapped to domain `User`.
+      properties:
+        id: { type: string }
+        deviceId: { type: string }
+        email: { type: string }
+        displayName: { type: string }
+        avatar: { type: string }
+        nativeLocale: { $ref: "#/components/schemas/NativeLocale" }
+        timezone: { type: string }
+        targetLanguageId: { type: string }
+        currentLevelId: { type: string }
+        onboardingCompletedAt: { type: string, format: date-time }
+        weeklyLessonsCompleted: { type: integer }
+        lwRequired: { type: integer }
+        pathVersion: { type: integer }
+        isActive: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        learningPath: { type: object, description: "pace, target, lwRequired, totals, lessonsPerDay, selectedContexts[], levelDistribution{}, lessons[], checkpoints[], first3Details[]" }
+        onboardingData: { type: object, description: "current_cefr, target_cefr, specific_target, l1_language, topics[], deadline_weeks" }
+
+    OnboardingRequest:
+      type: object
+      description: Profile submitted to generate a learning path. (doc §5.1)
+      required: [targetLanguage, current_cefr, l1_language]
+      properties:
+        user_name: { type: string }
+        age: { type: integer, minimum: 13, maximum: 99 }
+        targetLanguage: { type: string, description: "ISO code; client hardcodes 'en' (v1 = English only)" }
+        current_cefr: { $ref: "#/components/schemas/CEFR" }
+        target_cefr: { $ref: "#/components/schemas/CEFR" }
+        specific_target: { type: string, maxLength: 200 }
+        topics: { type: array, items: { type: string } }
+        deadline_weeks: { type: integer, description: "onboarding sentinel 999 = 'help me decide'" }
+        study_days_per_week: { type: integer, minimum: 3, maximum: 7, description: "client currently always sends null" }
+        lessons_per_week: { type: integer, minimum: 3, maximum: 21 }
+        persona: { type: string }
+        accent: { type: string, description: "client currently always sends null" }
+        feedback_style: { type: string }
+        l1_language: { $ref: "#/components/schemas/L1Language" }
+
+    Lesson:
+      type: object
+      description: Roadmap list item. (doc §5.2 → domain `Lesson`)
+      properties:
+        id: { type: string }
+        lessonRef: { type: string }
+        status: { $ref: "#/components/schemas/LessonStatus" }
+        unlockedAt: { type: string, format: date-time }
+        completedAt: { type: string, format: date-time }
+        missions: { type: array, items: { type: object, description: "id, title, intro?, introAudioUrl?, order" } }
+        lastScore: { type: object, description: "overallScore + d1..d6 (Int) + topTip" }
+        scenario: { type: object, description: "id, title, description?, backgroundImg?" }
+        context: { type: object, description: "id, name" }
+        topic: { type: object, description: "id, name" }
+        checkpoint: { type: object, description: "type (pathProgress|quality|perDim), message" }
+
+    LessonDetail:
+      type: object
+      description: Full lesson content (talk + quiz materials). (doc §5.3 → domain `LessonDetail`)
+      properties:
+        id: { type: string }
+        lessonRef: { type: string }
+        intro: { type: string }
+        introAudioUrl: { type: string }
+        timeTalk: { type: integer, description: seconds }
+        timeQuiz: { type: integer, description: seconds }
+        pendingScore: { type: boolean, description: "true = finished but not yet scored → call /score" }
+        pendingScoreConversationId: { type: string }
+        scenario: { type: object }
+        level: { $ref: "#/components/schemas/CEFR" }
+        missions: { type: array, items: { type: object } }
+        vocabulary: { type: array, items: { type: object, description: "id, vocabularyDisplay, wordType, definitionTarget, definitionNative?, phonetic?, audioUrl?, order" } }
+        phrases: { type: array, items: { type: object, description: "id, text, meaningTarget?, meaningNative?, audioUrl?, order" } }
+        questions: { type: array, items: { $ref: "#/components/schemas/Question" }, description: "empty [] until the talk session ends" }
+
+    Question:
+      type: object
+      description: One quiz question. payload varies by type. (doc §5.5–5.6)
+      properties:
+        id: { type: string }
+        type: { $ref: "#/components/schemas/QuizType" }
+        order: { type: integer }
+        prompt: { type: string }
+        quizTime: { type: integer }
+        payload:
+          type: object
+          description: >
+            MCQ → { options[], correctIndex }; READ_ALOUD → { promptDisplay, options:[] };
+            SENTENCE_BUILD → { wordGiven[], examples[] }.
+
+    SSEEvent:
+      type: object
+      description: >
+        One frame of the session stream (POST /learning/session/{id}). Common fields:
+        type, stepIndex, operationId, timestamp, data{}. (doc §5.4, §7)
+      properties:
+        type:
+          type: string
+          enum: [stream_chunk, lesson_turn, tts_ready, tts_error, tts_timeout, stream_end, error]
+        data:
+          type: object
+          description: >
+            stream_chunk → { content }; lesson_turn → { botText, situation?, npcLines[],
+            correction?, hint?, displayMissions, flags{isFinished,missionMoment,justCompleted},
+            progress{completed,total}, selectedQuizIds[] }; tts_ready → { audioUrl };
+            tts_error/tts_timeout → { code, reason, retryable }; stream_end → { text?,
+            audioUrl?, isFinished, selectedQuizIds[], reason? }; error → { message } (FATAL — close stream).
+
+    # ── Enums (doc §8) ──
+    LessonStatus:
+      type: string
+      enum: [AVAILABLE, UPCOMING, LOCKED, COMPLETED]
+      description: AVAILABLE=startable now; UPCOMING=pre-loaded not playable; LOCKED=not generated; COMPLETED=replayable.
+    QuizType:
+      type: string
+      enum: [MCQ, READ_ALOUD, SENTENCE_BUILD]
+    LearningStatus:
+      type: string
+      enum: [Starter, Active, Behind, "Off pace"]
+      description: Dashboard pace state (priority order). Domain enum starter/active/behind/offPace.
+    CEFR:
+      type: string
+      enum: [A0, A1, A2, B1, B2, C1, C2]
+      description: A0 used for current/target levels; Explore level filter uses A1–C2 only. Domain CEFRLevel is A1–C2.
+    L1Language:
+      type: string
+      enum: [vi, ja, ko, th, pt, es, fr, de, hi]
+      description: Onboarding native language. `en` is REJECTED (400 ERR16) — English is the target.
+    NativeLocale:
+      type: string
+      enum: [vi, ja, ko, zh, en, th, pt, es, fr, de, hi]
+      description: Profile PATCH locale set — broader than L1Language (adds zh, en). (doc §12.3)
+
+  # ── Error codes (doc §3, §9.7) ──
+  # ERR01–09 signature errors (mostly 400). ERR15 401 unauthorized · ERR16 400 validation
+  # ERR17 408 timeout · ERR18 429 rate-limit · ERR19 500/503 server · ERR20 404 route
+  # ERR24 404 not-found · ERR100 400 bad-request · ERR105 408 quiz time expired
+  # ERR107 403 forbidden/LOCKED · ERR108 401 access expired→refresh+retry
+  # ERR109 401 token invalid→re-login · ERR111 409 conflict/already-exists
+
 security:
   - bearerAuth: []

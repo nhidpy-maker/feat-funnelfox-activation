@@ -4,16 +4,16 @@ You are working ONLY on the **Lesson** feature. This file is the context you loa
 before writing code. It is generated from the SoT — treat it as authoritative.
 
 ## Read first (the contracts you must obey — never invent these)
-- API: `../../contracts/api/openapi.yaml` (use `/session`, `/quiz/{lessonId}/score`)
-- DB: `../../contracts/db/schema.sql` (`sessions`, `scores`, `unlocks`)
+- API: `../../contracts/api/openapi.yaml` (use `GET /learning/lessons`, `GET /learning/lessons/{id}`)
+- DB: `../../contracts/db/schema.sql` (domain entities `Lesson`, `LessonDetail`, `LessonStatus`, `LessonScore`)
 - Design: `../../contracts/design/tokens.json`
 - Vocabulary: `../../glossary.md`
 - What to build + how you're graded: `./spec.md` (the acceptance criteria ARE the gate)
 
 ## Rules
 1. **Stay in your lane.** Touch only Lesson code + this feature's flag `feature.lesson`.
-   Anything in `path/` or `auth/` is another team's — if you need a change there,
-   it goes through a `contracts/` PR, not a direct edit.
+   The user-facing screens (Home roadmap, Scenario Detail, AI Speaking, Quiz, Summary)
+   are other features — coordinate shape changes through a `contracts/` PR, not a direct edit.
 2. **Depend on contracts, not other features.** If a contract is missing something
    you need, STOP and flag it for a contract PR; do not work around it.
 3. **Self-test against the acceptance criteria.** Write tests that map 1:1 to AC1–AC5

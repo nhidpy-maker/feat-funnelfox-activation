@@ -1,45 +1,166 @@
--- DB contract — EXAMPLE for English Tutor. The shape of the data every feature shares.
--- PM-gated. Change via a contracts/ PR + a numbered file in db/migrations/.
+-- DATA CONTRACT — HARVESTED from the existing iOS app (IIP505 / "Languoso"), 2026-06-04.
+-- PM-gated. Change via a contracts/ PR.
+--
+-- ⚠️ THIS IS A MOBILE APP WITH **NO LOCAL SQL DATABASE**.
+-- The only client-side persistence is the iOS Keychain (auth tokens, src:
+-- Data/TokenStorage.swift) and UserDefaults (onboarding resume/flow-bucket state).
+-- All shared data lives on the backend (see contracts/api/openapi.yaml).
+--
+-- So instead of tables, this file captures the **in-memory Swift DOMAIN ENTITIES** —
+-- the data shapes every feature passes around. These are structs/enums under
+-- IIP505/Domain/Entities/, produced from SDK DTOs by IIP505/Data/Mappers/*.
+-- They are written below as commented model blocks (NOT real DDL). `?` = optional.
+-- "from X" = the Mapper / SDK call that produces it. Server field shapes are in the
+-- OpenAPI contract; the renames below are where the Swift name differs from the API.
 
-CREATE TABLE users (
-    id            UUID PRIMARY KEY,
-    email         TEXT UNIQUE NOT NULL,
-    target_level  TEXT,            -- e.g. 'IELTS-6.5'
-    deadline      DATE,
-    created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
-);
+-- ════════════════════════════════════════════════════════════════════════════
+-- AUTH / USER
+-- ════════════════════════════════════════════════════════════════════════════
+-- AuthSession (struct)            -- from AuthMapper ← sdk.auth.login
+--   user: User; accessToken: String; refreshToken: String
+--
+-- User (struct)                   -- from UserMapper ← sdk.auth.login / sdk.auth.me
+--   id, deviceId: String; isActive: Bool; createdAt: Date
+--   displayName?, nativeLocale?, targetLanguageId?, currentLevelId?: String
+--   age?: Int; onboardingCompletedAt?: Date
+--   email?, avatar?, timezone?: String; updatedAt?: Date
+--   lwRequired?, weeklyLessonsCompleted?: Int
+--   learningPath?: UserLearningPath; onboardingData?: UserOnboardingData
+--   -- NOTE: mapper currently leaves `age` nil.
+--
+-- UserLearningPath (struct)       -- compact summary embedded in User (from /auth/me)
+--   pace?, target?: String; lwRequired?, totalLessonsToTarget?: Int
+--
+-- UserOnboardingData (struct)     -- onboarding answers embedded in User
+--   currentCEFR?, targetCEFR?, specificTarget?, l1Language?: String
+--   topics: [String]; deadlineWeeks?: Int
 
-CREATE TABLE lessons (
-    id            UUID PRIMARY KEY,
-    path_order    INT NOT NULL,    -- position on the learning path
-    title         TEXT NOT NULL,
-    part_count    INT NOT NULL DEFAULT 3
-);
+-- ════════════════════════════════════════════════════════════════════════════
+-- ONBOARDING / LEARNING PATH
+-- ════════════════════════════════════════════════════════════════════════════
+-- OnboardingSubmission (struct)   -- request → OnboardingMapper.toSDKRequest
+--   userName?: String; age?: Int; currentCEFR: CEFRLevel; targetCEFR?: CEFRLevel
+--   specificTarget?: String; topics?: [String]; deadlineWeeks?, studyDaysPerWeek?, lessonsPerWeek?: Int
+--   persona?, accent?, feedbackStyle?: String; l1Language: String; targetLanguage: String
+--
+-- LearningPath (struct)           -- from OnboardingMapper ← sdk.learning.onboarding
+--   user: LearningPathUser; totalLessonsToTarget, totalLessonsJourney, lwRequired, lessonsPerDay: Int
+--   selectedContexts: [String]; pace: String; levelDistribution: [String:Int]
+--   lessons: [LearningPathLesson]; checkpoints: [LearningPathCheckpoint]; first3Details: [LearningPathLessonDetail]
+--
+-- LearningPathUser (struct)
+--   name?: String; currentCefr: String; targetCefr?, goal?, deadline?: String
+--   deadlineWeeks?: Int; l1Language, targetLanguage: String; studyDaysPerWeek?: Int; lwRequired: Int
+--
+-- LearningPathLesson (struct)     -- planned roadmap entry
+--   order: Int; lessonRef, lessonId, level: String; phase?, context?, topic?, scenarioTitle?, backgroundScenario?: String
+--
+-- LearningPathCheckpoint (struct) -- atLesson: Int; type, message: String
+--
+-- LearningPathLessonDetail (struct) -- prefetched detail for the first 3 lessons
+--   order: Int; lessonRef: String; setup?: String; level: String
+--   scenarioTitle?, scenarioDescription?: String; timeTalk?, timeQuiz?: Int
+--   contextName?, topicName?, introLesson?: String
+--   missions: [LearningPathMission]; vocabularies: [LearningPathVocabulary]; phrases: [LearningPathPhrase]
+-- LearningPathMission (struct)      missionRef, title: String; intro?: String; order: Int
+-- LearningPathVocabulary (struct)   vocabRef, vocabularyDisplay: String; wordType?, definitionTarget?, phonetic?, definitionNative?, vocabAudioUrl?: String
+-- LearningPathPhrase (struct)       phraseRef, text: String; meaningTarget?, meaningNative?, context?, phraseAudio?: String
 
-CREATE TABLE sessions (
-    id            UUID PRIMARY KEY,
-    user_id       UUID NOT NULL REFERENCES users(id),
-    lesson_id     UUID NOT NULL REFERENCES lessons(id),
-    started_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
-    ended_at      TIMESTAMPTZ
-);
+-- ════════════════════════════════════════════════════════════════════════════
+-- LESSONS / LESSON DETAIL
+-- ════════════════════════════════════════════════════════════════════════════
+-- Lesson (struct)                 -- roadmap list item, from LessonMapper ← sdk.learning.listLessons
+--   id, lessonRef: String; status: LessonStatus
+--   unlockedAt?, completedAt?: Date; lastScore?: LessonScore
+--   missions: [LessonMission]; scenario: LessonScenario; context: LessonContext; topic: LessonTopic; checkpoint?: LessonCheckpoint
+--
+-- LessonStatus (enum:String)      available="AVAILABLE" | locked="LOCKED" | completed="COMPLETED" | upcoming="UPCOMING"
+-- LessonCheckpointType (enum:String) quality | perDim | pathProgress
+-- LessonCheckpoint (struct)       type: LessonCheckpointType; message: String
+-- LessonMission (struct)          id, title: String; intro?, introAudioUrl?: String; order: Int
+-- LessonScenario (struct)         id, title: String; description?, backgroundImageUrl?: String  (SDK backgroundImg → backgroundImageUrl)
+-- LessonContext (struct)          id, name: String
+-- LessonTopic (struct)            id, name: String
+-- LessonScore (struct)            -- last-score summary on a list item; INTEGER dims
+--   overallScore, d1Pronunciation, d2Fluency, d3Grammar, d4Vocabulary, d5Task, d6Register: Int; topTip?: String
+--
+-- LessonDetail (struct)           -- from LessonMapper ← sdk.learning.lessonDetail
+--   id, lessonRef: String; intro?, introAudioUrl?: String; timeTalk?, timeQuiz?: Int
+--   scenario: LessonScenario; level: CEFRLevel
+--   missions: [LessonMission]; vocabulary: [LessonVocabulary]; phrases: [LessonPhrase]; questions: [LessonQuestion]
+--   pendingScore: Bool; pendingScoreConversationId?: String
+-- LessonVocabulary (struct)       id, display: String; wordType?, definition?, definitionNative?, phonetic?, audioUrl?: String; order: Int
+-- LessonPhrase (struct)           id, text: String; meaningTarget?, meaningNative?, audioUrl?: String; order: Int
+--
+-- CEFRLevel (enum:String, CaseIterable)  a1="A1" a2 b1 b2 c1 c2="C2"
+--   + computed talkDurationInSec: A1/A2=300, B1/B2=420, C1/C2=600
 
-CREATE TABLE scores (
-    id            UUID PRIMARY KEY,
-    session_id    UUID NOT NULL REFERENCES sessions(id),
-    -- 6 dimensions (IELTS/CEFR-style); 0..9 scale
-    fluency       NUMERIC(2,1),
-    pronunciation NUMERIC(2,1),
-    grammar       NUMERIC(2,1),
-    vocabulary    NUMERIC(2,1),
-    coherence     NUMERIC(2,1),
-    interaction   NUMERIC(2,1),
-    passed        BOOLEAN NOT NULL
-);
+-- ════════════════════════════════════════════════════════════════════════════
+-- QUIZ
+-- ════════════════════════════════════════════════════════════════════════════
+-- LessonQuestionType (enum:String)  mcq="MCQ" | readAloud="READ_ALOUD" | sentenceBuild="SENTENCE_BUILD"
+-- LessonQuizPayload (enum + assoc)  mcq(options:[String], correctIndex:Int) | readAloud(promptDisplay:String) | sentenceBuild(wordsGiven:[String], examples:[String])
+-- LessonQuestion (struct)         id: String; type: LessonQuestionType; order: Int; prompt?: String; quizTime?: Int; payload: LessonQuizPayload
+-- QuizAnswer (enum + assoc)       mcq(index:Int) | readAloud(text:String) | sentenceBuild(sentence:String)
+-- QuizEvaluation (struct)         quizId: String; quizType: LessonQuestionType; score: Double(0.0/0.5/1.0); feedback?: String
+--                                 quizCompleted, quizTotal: Int; allQuizCompleted: Bool
+-- QuizEvaluationError (enum:Error)  alreadyAnswered   (HTTP 409/ERR111 → client scores locally)
 
-CREATE TABLE unlocks (
-    user_id       UUID NOT NULL REFERENCES users(id),
-    lesson_id     UUID NOT NULL REFERENCES lessons(id),
-    unlocked_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
-    PRIMARY KEY (user_id, lesson_id)
-);
+-- ════════════════════════════════════════════════════════════════════════════
+-- SPEAKING SESSION
+-- ════════════════════════════════════════════════════════════════════════════
+-- SessionScore (struct)           -- full AI grade, from SpeakingSessionMapper ← sdk.learning.scoreLesson; FLOAT dims
+--   lessonId: String; overallScore(LScore), vScore, pScore, mScore: Double
+--   d1Pronunciation..d6Register: Double; subDims: [String:[String:Double]]
+--   vocab/phrase/mission Completed+Total: Int; topMistakesTotal: Int
+--   vocabScores, phraseScores, missionScores: [String:Double]
+--   weakestDim?, weakestSubDim?, topTip?: String; summary: [String]
+--   topMistakes: [SessionScoreMistake]; lessonInfo?: SessionScoreLessonInfo; nextLesson?: SessionScoreNextLesson
+-- SessionScoreMistake (struct)    wrong, correct: String
+-- SessionScoreLessonInfo (struct) scenarioTitle?, contextName?, topicName?, level?: String
+-- SessionScoreNextLesson (struct) lessonId?, scenarioTitle?, contextName?, topicName?, level?: String
+--
+-- SpeakingSessionEvent (enum + assoc)  -- mapped from SDK stream events
+--   textChunk(String) | turnComplete(botText:String?, hint:String?, missionMoment:Bool, completedMissions:[String])
+--   | ttsReady(URL) | ttsUnavailable | sessionFinished(quizIds:[String]) | error(String)
+--
+-- SpeakingTranscript (struct)     text: String; isFinal: Bool          -- on-device STT chunk
+-- RecordingOutput (struct)        audioFileUrl?: URL; transcript: String
+-- SpeakingSessionResult (struct)  sessionId: String; recordingOutputs: [RecordingOutput]; fullTranscript: String; durationSeconds: Int; completedAt: Date
+-- ConversationSource (enum)       lp | explore   -- sent as `source` on POST /conversations + lesson-detail query
+--
+-- SpeakingScore (struct) — LEGACY/UNUSED (4-dim; superseded by SessionScore; no mapper references it)
+
+-- ════════════════════════════════════════════════════════════════════════════
+-- EXPLORE  (ExploreContext* = live API model; ContextConversation* = sample/preview only)
+-- ════════════════════════════════════════════════════════════════════════════
+-- ExploreContext (struct)         id, slug, name: String; order, topicCount, progressPercent: Int; thumbnailUrl?: String
+-- ExploreTopic (struct)           id, slug, name: String; order, progressPercent: Int; scenarios: [ExploreScenario]
+-- ExploreScenario (struct)        id, title: String; description?, backgroundImg?: String
+--                                 completedCount, totalCount, progressPercent: Int; state: ExploreScenarioState; availableLessons: [ExploreAvailableLesson]
+-- ExploreAvailableLesson (struct) lessonId: String; cefr: CEFRLevel; cefrOrder: Int; done, recommended: Bool
+-- ExploreScenarioState (enum:String) start | resume | startOver
+-- ContextConversation / ConversationTopic / ConversationScenario  -- preview-sample model (no SDK mapper); Explore VM maps live API into these for the legacy card UI
+
+-- ════════════════════════════════════════════════════════════════════════════
+-- DASHBOARD / REPORT  (+ gamification: weekly target)
+-- ════════════════════════════════════════════════════════════════════════════
+-- Dashboard (struct)              -- from DashboardMapper ← sdk.learning.dashboard
+--   status: LearningStatus; qualityScore: [DashboardQualityScoreEntry]; learningTime: DashboardLearningTime; overallScore?: DashboardOverallScore
+-- LearningStatus (enum)           starter | active | behind | offPace
+-- DashboardPeriod (enum:String)   week | month
+-- DashboardQualityScoreEntry      date: String("YYYY-MM-DD"); avgScore?: Double (nil = no lesson that day)
+-- DashboardLearningTimeEntry      label: String; date?: String; durationMinutes: Int
+-- DashboardLearningTime           period: DashboardPeriod; entries: [..]; totalMinutes: Int; avgMinutes?: Int
+-- DashboardOverallScore           lScore: Double; dims: [String:Double]; weakestDim?, strongestDim?: String
+--                                 trend?: [String:String]; lastOverallFeedback?: String; lastUpdatedAt?: Date
+-- WeeklyTarget (struct)           goal: String; targetPerWeek, completedThisWeek: Int   -- DERIVED from User by UserMapper.toWeeklyTarget
+-- LearningCard / CardType (enum:String) starter="Starter" active behind offPace="OffPace"  -- home card UI variant (in-app, mirrors LearningStatus)
+
+-- ════════════════════════════════════════════════════════════════════════════
+-- MONETIZATION
+-- ════════════════════════════════════════════════════════════════════════════
+-- PaywallPlacement (enum:String)  onboardingPaywall201="onboarding_paywall_201" | onboardingPaywall202 |
+--                                 settings | lessonHomeClick="lesson_home_click" | lessonExploreClick |
+--                                 bannerReportClick | retargetReportClick
+--   -- drives the RevenueCat offering shown; entitlement id = "pro". No DTO (RevenueCat-native).

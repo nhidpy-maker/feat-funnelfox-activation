@@ -1,0 +1,16 @@
+# Machine state — the digest cursor. Not SoT.
+tooling/.state/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+
+# Secrets
+.env
+tooling/.env
+
+# OS
+.DS_Store

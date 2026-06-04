@@ -1,0 +1,13 @@
+# /etc/systemd/system/etcontext-digest.timer
+# Run the digest on a schedule. Default: hourly during the workday.
+# Change OnCalendar to taste (e.g. "*:0/30" = every 30 min, "hourly", a cron-ish spec).
+[Unit]
+Description=Run etcontext SoT digest on a schedule
+
+[Timer]
+OnCalendar=Mon..Fri 09..19:00
+Persistent=true
+Unit=etcontext-digest.service
+
+[Install]
+WantedBy=timers.target

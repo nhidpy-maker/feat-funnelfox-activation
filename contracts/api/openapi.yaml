@@ -1,0 +1,55 @@
+# API contract — the ONE place that describes every backend host.
+# EXAMPLE for English Tutor (two hosts today). Swap freely; the system doesn't
+# care what's in here, only that features read THIS instead of guessing.
+openapi: 3.1.0
+info:
+  title: English Tutor API (unified)
+  version: 0.1.0
+  description: >
+    Models all backend hosts in one spec so feature agents never target the wrong
+    host. PM-gated: changes here require PM review (see ../README.md + CODEOWNERS).
+
+servers:
+  - url: https://api-chatbot-ai-iip505.dev.aperogroup.ai/api
+    description: Primary — auth, conversation/session SSE, quizzes, scoring, unlock
+  - url: http://45.78.203.38
+    description: Legacy — learning-path generation only (still live as of 2026-06-03)
+
+paths:
+  /auth/login:
+    post:
+      summary: Exchange credentials for a Bearer JWT (stored by AuthStore)
+      servers: [{ url: https://api-chatbot-ai-iip505.dev.aperogroup.ai/api }]
+      responses: { "200": { description: JWT issued } }
+
+  /session:
+    post:
+      summary: Start a tutor session; responses stream over SSE
+      servers: [{ url: https://api-chatbot-ai-iip505.dev.aperogroup.ai/api }]
+      responses: { "200": { description: SSE stream of turns } }
+
+  /quiz/{lessonId}/score:
+    post:
+      summary: Submit a finished session/quiz; returns the 6-D score; may unlock next
+      servers: [{ url: https://api-chatbot-ai-iip505.dev.aperogroup.ai/api }]
+      parameters:
+        - { name: lessonId, in: path, required: true, schema: { type: string } }
+      responses: { "200": { description: Score + unlock result } }
+
+  /v1/learning-path/generate:
+    post:
+      summary: Generate the adaptive learning path from target + deadline
+      servers: [{ url: http://45.78.203.38 }]
+      responses: { "200": { description: Ordered lesson list } }
+
+  /v1/learning-path/next-lesson:
+    get:
+      summary: Next lesson on the path for a user
+      servers: [{ url: http://45.78.203.38 }]
+      responses: { "200": { description: Lesson node } }
+
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+security:
+  - bearerAuth: []

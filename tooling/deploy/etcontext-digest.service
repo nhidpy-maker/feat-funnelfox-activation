@@ -1,0 +1,14 @@
+# /etc/systemd/system/etcontext-digest.service
+# One-shot: run the digest once. Fired by the timer below.
+[Unit]
+Description=etcontext SoT digest (chat -> proposed PR)
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=etcontext
+WorkingDirectory=/srv/english-tutor-context
+EnvironmentFile=/srv/english-tutor-context/tooling/.env
+Environment=PYTHONPATH=/srv/english-tutor-context/tooling/src
+# claude + gh must be on PATH for this user; adjust if installed elsewhere.
+ExecStart=/srv/english-tutor-context/tooling/.venv/bin/python -m etcontext.digest

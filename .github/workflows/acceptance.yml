@@ -1,0 +1,42 @@
+# The acceptance gate for the SoT repo itself: keep the SoT well-formed.
+# (The APP repo has its own CI that runs each feature's AC tests before merge to the build.)
+name: sot-acceptance
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Digest PRs must not touch contracts/
+        run: |
+          base="origin/${{ github.base_ref }}"
+          git fetch origin "${{ github.base_ref }}" --depth=1
+          changed=$(git diff --name-only "$base"...HEAD)
+          echo "Changed files:"; echo "$changed"
+          if echo "$changed" | grep -q '^contracts/' \
+             && [ "${{ contains(github.event.pull_request.labels.*.name, 'digest') }}" = "true" ]; then
+            echo "::error::A 'digest' PR changed contracts/. Contracts are PM-gated — open a separate human PR."
+            exit 1
+          fi
+
+      - name: Validate OpenAPI is parseable
+        run: |
+          python -m pip install pyyaml >/dev/null
+          python -c "import yaml,sys; yaml.safe_load(open('contracts/api/openapi.yaml')); print('openapi ok')"
+
+      - name: Validate design tokens are valid JSON
+        run: python -c "import json; json.load(open('contracts/design/tokens.json')); print('tokens ok')"
+
+      - name: Every feature has a spec + CLAUDE.md
+        run: |
+          for d in features/*/; do
+            [ "$d" = "features/_TEMPLATE/" ] && continue
+            test -f "$d/spec.md"   || { echo "::error::$d missing spec.md"; exit 1; }
+            test -f "$d/CLAUDE.md" || { echo "::error::$d missing CLAUDE.md"; exit 1; }
+          done
+          echo "features ok"

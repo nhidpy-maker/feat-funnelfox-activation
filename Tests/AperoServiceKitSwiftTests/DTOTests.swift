@@ -316,6 +316,53 @@ final class DTOTests: XCTestCase {
         XCTAssertEqual(lesson.checkpoint?.message, "Quarter of the Way There")
     }
 
+    // MARK: - LessonDetail pendingScore (§5.3)
+
+    /// Helper: lesson detail JSON với pendingScore tuỳ biến.
+    private func lessonDetailJSON(pendingScore: String, pendingConvId: String) -> String {
+        #"""
+        {
+          "id":"l1","lessonRef":"lesson.001",
+          "intro":"Hi","introAudioUrl":null,
+          "pendingScore":\#(pendingScore),"pendingScoreConversationId":\#(pendingConvId),
+          "timeTalk":300,"timeQuiz":150,
+          "scenario":{"id":"s1","title":"T","description":null,"backgroundImg":null},
+          "level":{"code":"A1","label":"A1"},
+          "missions":[],"vocabulary":[],"phrases":[],"questions":[]
+        }
+        """#
+    }
+
+    func testLessonDetailPendingScoreFalse() throws {
+        let json = lessonDetailJSON(pendingScore: "false", pendingConvId: "null")
+        let detail = try JSONDecoder().decode(LessonDetail.self, from: Data(json.utf8))
+        XCTAssertFalse(detail.pendingScore)
+        XCTAssertNil(detail.pendingScoreConversationId)
+    }
+
+    func testLessonDetailPendingScoreTrue() throws {
+        let json = lessonDetailJSON(pendingScore: "true", pendingConvId: "\"8aff6f31-49b2-4441-9af2-0d5f4efbac6a\"")
+        let detail = try JSONDecoder().decode(LessonDetail.self, from: Data(json.utf8))
+        XCTAssertTrue(detail.pendingScore)
+        XCTAssertEqual(detail.pendingScoreConversationId, "8aff6f31-49b2-4441-9af2-0d5f4efbac6a")
+    }
+
+    /// Payload cũ (pre-v2) không có 2 field → default false/nil, không throw.
+    func testLessonDetailPendingScoreDefaultsWhenMissing() throws {
+        let json = #"""
+        {
+          "id":"l1","lessonRef":"lesson.001",
+          "intro":null,"introAudioUrl":null,"timeTalk":null,"timeQuiz":null,
+          "scenario":{"id":"s1","title":"T","description":null,"backgroundImg":null},
+          "level":{"code":"A1","label":"A1"},
+          "missions":[],"vocabulary":[],"phrases":[],"questions":[]
+        }
+        """#
+        let detail = try JSONDecoder().decode(LessonDetail.self, from: Data(json.utf8))
+        XCTAssertFalse(detail.pendingScore)
+        XCTAssertNil(detail.pendingScoreConversationId)
+    }
+
     func testLessonDecodingUpcomingWithMissionAudio() throws {
         let json = #"""
         {

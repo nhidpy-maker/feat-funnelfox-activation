@@ -1,77 +1,75 @@
-# WORKFLOW — how the team works together
+# WORKFLOW — team làm việc với nhau thế nào
 
-Two loops run side by side: the **knowledge loop** (chat → SoT) and the **build loop**
-(SoT → shipped feature). The PM sits at the gate of both.
-
----
-
-## Loop A — Knowledge (keeps the SoT true, automatically)
-
-```
-team talks in Discord
-   → bot saves every message to raw/                       (CAPTURE, automatic)
-   → hourly digest runs `claude -p`, edits decisions/specs/glossary on a branch
-   → opens a PR, pings PM in #sot-review                    (PROPOSE, automatic)
-   → PM opens the PR on phone/desktop, reads the diff
-       • correct → Merge   → SoT updated for everyone + every agent
-       • wrong   → Close / comment → nothing changes        (APPROVE, human)
-```
-
-What the PM is actually approving: small, plain-language diffs ("deadline moved to X",
-"AC4 added to Lesson"), each citing the chat messages that caused it. Keep digests
-frequent and small so reviewing stays a 2-minute habit, not a chore.
-
-**Contracts are never in a digest PR.** If chat implies an API/DB/design change, the
-digest only *flags* it; a human opens a separate `contracts/` PR (see CONTRIBUTING.md).
+Hai vòng chạy song song: **vòng tri thức** (chat → SoT) và **vòng build** (SoT → feature
+ship ra). PM ngồi ở cổng của cả hai.
 
 ---
 
-## Loop B — Build (ships features in parallel into ONE build)
-
-One feature = one team = one folder here (`features/<name>/`) = one branch in the app repo.
+## Vòng A — Tri thức (giữ SoT luôn đúng, tự động)
 
 ```
-1. PM writes/approves  features/<name>/spec.md   ← what + acceptance criteria (AC)
-2. Dev opens the APP repo, branch  feat/<name>-...
-3. Dev tells Claude Code: "load features/<name>/CLAUDE.md from the SoT and implement"
-      → Claude reads spec + contracts (API/DB/design) + glossary
-      → writes code behind feature flag `feature.<name>`
-      → writes tests mapped 1:1 to AC1..N, runs them   (SELF-TEST)
-4. Open a PR in the app repo
-5. CI re-runs the AC tests + global regression suite    (THE GATE)
-      → green → merge → it's in the one build, shipping dark behind its flag
-6. Flip the flag on in a release when the feature is ready
+team chat trong Discord
+   → bot lưu mọi tin nhắn vào raw/                        (BẮT, tự động)
+   → mỗi giờ digest chạy `claude -p`, sửa decisions/spec/glossary trên 1 nhánh
+   → mở PR, ping PM ở #sot-review                          (ĐỀ XUẤT, tự động)
+   → PM mở PR trên điện thoại/máy, đọc diff
+       • đúng → Merge   → SoT cập nhật cho cả team + mọi agent
+       • sai  → Close / comment → không đổi gì              (DUYỆT, con người)
 ```
 
-### Why teams don't collide
-- Every feature depends on `contracts/`, **never on another feature**.
-- Need something another feature owns? You don't reach into their code — you request a
-  **contract change** (a `contracts/` PR the PM approves). The contract is the only
-  shared surface.
-- Half-done work ships dark behind its flag, so `main` is always buildable.
+Thứ PM thực sự duyệt: diff nhỏ, dễ đọc ("dời deadline sang X", "thêm AC4 cho Lesson"), mỗi
+cái kèm id tin nhắn nguồn. Giữ digest **nhỏ & thường xuyên** để duyệt thành thói quen 2 phút.
 
-### The migration reality (English Tutor)
-Code is split today (`english-tutor-app` + `-onboarding` + `-home` + 2 backends).
-Target = one monorepo, features as flag-gated modules (see `decisions/0001`). Path:
-build the SoT first → consolidate Xcode projects under one workspace → add flags →
-modularize feature-by-feature as you touch each one. Don't let the split block starting.
+**Contract không bao giờ nằm trong PR của digest.** Nếu chat ngụ ý đổi API/DB/design, digest
+chỉ *gắn cờ*; người tự mở PR `contracts/` riêng (xem CONTRIBUTING.md).
 
 ---
 
-## Starting a new feature (checklist)
-1. `cp -r features/_TEMPLATE features/<name>` and fill `spec.md` (PM) — open a PR, merge.
-2. Edit `<name>/CLAUDE.md` to point at the exact contracts/endpoints it uses.
-3. If it needs a new API field / table / token → open a `contracts/` PR first.
-4. In the app repo, branch `feat/<name>-...` and build against `CLAUDE.md`.
+## Vòng B — Build (ship feature SONG SONG vào MỘT build)
 
-## Starting the system for a NEW app
-1. Copy this whole repo, empty out `contracts/ features/ decisions/ glossary.md raw/`.
-2. Keep `tooling/ templates/ .github/ WORKFLOW.md CONTRIBUTING.md`.
-3. Set `.env`, deploy the bot (`tooling/deploy/`), edit `CODEOWNERS` to your PM handle.
+Một feature = một team = một folder ở đây (`features/<tên>/`) = một nhánh trong repo app.
 
-## Who does what
-| Role | Owns | Daily action |
+```
+1. PM viết/duyệt  features/<tên>/spec.md   ← làm gì + acceptance criteria (AC)
+2. Dev mở repo APP, nhánh  feat/<tên>-...
+3. Dev bảo Claude Code: "nạp features/<tên>/CLAUDE.md từ SoT rồi implement"
+      → Claude đọc spec + contracts (API/DB/design) + glossary
+      → viết code sau feature flag `feature.<tên>`
+      → viết test khớp 1-1 với AC1..N, chạy test            (TỰ TEST)
+4. Mở PR trong repo APP
+5. CI chạy lại AC test + bộ regression toàn cục             (CỔNG)
+      → xanh → merge → đã vào một build, ship dark sau flag
+6. Bật flag trong một bản release khi feature sẵn sàng
+```
+
+### Vì sao các team không đụng nhau
+- Mỗi feature dựa vào `contracts/`, **không bao giờ dựa vào feature khác**.
+- Cần thứ feature khác sở hữu? Không thò tay vào code họ — mà **yêu cầu đổi contract**
+  (1 PR `contracts/` PM duyệt). Contract là bề mặt chung duy nhất.
+- Việc làm dở ship dark sau flag, nên `main` luôn build được.
+
+### Thực tế migration (Languoso)
+Code đang tách (`english-tutor-app` + `-onboarding` + `-home` + 2 backend). Đích = một
+monorepo, feature là module bật/tắt bằng flag (xem `decisions/0001`). Lộ trình: dựng SoT
+trước → gom Xcode về 1 workspace → thêm flag → modular hoá từng feature khi đụng tới. Đừng
+để việc tách chặn việc bắt đầu.
+
+---
+
+## Tạo feature mới (checklist)
+1. `cp -r features/_TEMPLATE features/<tên>` rồi điền `spec.md` (PM) — mở PR, merge.
+2. Sửa `<tên>/CLAUDE.md` trỏ đúng contracts/endpoint mà nó dùng.
+3. Cần field API / bảng / token mới → mở PR `contracts/` trước.
+4. Trong repo app, nhánh `feat/<tên>-...` rồi build theo `CLAUDE.md`.
+
+## Khởi tạo hệ thống cho APP MỚI
+1. Copy cả repo này, xoá rỗng `contracts/ features/ decisions/ glossary.md raw/`.
+2. Giữ `tooling/ templates/ .github/ WORKFLOW.md CONTRIBUTING.md` + các guide.
+3. Set `.env`, triển khai bot (`tooling/deploy/`), sửa `CODEOWNERS` thành tài khoản PM.
+
+## Ai làm gì
+| Vai trò | Sở hữu | Việc thường ngày |
 |------|------|--------------|
-| PM | SoT merge gate, `contracts/`, specs | review digest PRs, approve contract PRs, write specs |
-| Feature dev (+Claude) | one feature's code | build against `CLAUDE.md`, self-test, PR to app repo |
-| Digest agent | chat→SoT proposals | runs on a timer; you only see its PRs |
+| PM | cổng merge SoT, `contracts/`, spec | duyệt PR digest, duyệt PR contract, viết spec |
+| Dev (+Claude) | code của một feature | build theo `CLAUDE.md`, tự test, PR vào repo app |
+| Digest agent | đề xuất chat→SoT | chạy theo lịch; bạn chỉ thấy PR của nó |

@@ -19,21 +19,21 @@ struct LearningPathRenderer: View {
 
     var body: some View {
         ZStack {
-            OnboardingBackground().ignoresSafeArea()
-            VStack(spacing: 16) {
+            VStack(spacing: 8) {
                 ScrollView {
                     Text(titleText)
-                        .font(AppTheme.Font.display(24, .bold))
+                        .font(AppFont.custom(size: 28, weight: .bold, relativeTo: .headline))
                         .foregroundStyle(.black)
                         .multilineTextAlignment(.center)
+                        .padding(.horizontal, 24)
                         .opacity(revealed ? 1 : 0)
                         .offset(y: revealed ? 0 : 18)
                         .animation(OnboardingMotion.entrySpring, value: revealed)
                     Text("99% of learners notice real improvement within their first 7 days.")
-                        .font(AppTheme.Font.body(14))
-                        .foregroundStyle(OnboardingPalette.bodyMuted)
+                        .font(AppFont.custom(size: 18, weight: .regular, relativeTo: .subheadline))
+                        .foregroundStyle(Color(hex: "555555"))
                         .multilineTextAlignment(.center)
-                        .padding(.horizontal, 32)
+                        .padding(.horizontal, 24)
                         .opacity(revealed ? 1 : 0)
                         .offset(y: revealed ? 0 : 18)
                         .animation(
@@ -48,6 +48,7 @@ struct LearningPathRenderer: View {
                         targetCefr: learningPath.user.targetCefr
                     )
                     .frame(maxHeight: .infinity)
+                    .padding(.top, -50)
                     .opacity(revealed ? 1 : 0)
                     .animation(
                         OnboardingMotion.entrySpring
@@ -55,11 +56,10 @@ struct LearningPathRenderer: View {
                         value: revealed
                     )
                     
-                    Spacer(minLength: 200)
+                    Spacer(minLength: 128)
                 }
                 OnboardingCTAButton("See my first lesson") { onAdvance() }
                     .padding(.horizontal, 24)
-                    .padding(.bottom, 24)
                     .opacity(revealed ? 1 : 0)
                     .offset(y: revealed ? 0 : 18)
                     .animation(
@@ -67,8 +67,25 @@ struct LearningPathRenderer: View {
                             .delay(OnboardingMotion.stagger(for: 3)),
                         value: revealed
                     )
+                
+                HStack(alignment: .center, spacing: 8) {
+                    Image("img_fake_people")
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 60, height: 24)
+                    
+                    Text("125,000+ people started their journey today")
+                        .font(AppFont.custom(size: 12, weight: .regular, relativeTo: .title2))
+                        .foregroundStyle(Color(hex: "4A4A4A"))
+                }
             }
         }
+        .background(
+            Image("img_background_explore")
+                .resizable()
+                .scaledToFill()
+                .ignoresSafeArea()
+        )
         .task {
             print("[LearningPath] received \(learningPath.lessons.count) lessons:")
             for lesson in learningPath.lessons {

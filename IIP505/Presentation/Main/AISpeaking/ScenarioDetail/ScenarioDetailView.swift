@@ -5,6 +5,7 @@ struct ScenarioDetailView: View {
     @State private var viewModel: ScenarioDetailViewModel
     @StateObject private var mascotController = Container.shared
         .mascotController()
+    @Injected(\.networkMonitor) private var networkMonitor
     @Environment(\.scenePhase) private var scenePhase
     private let onBack: () -> Void
     private let onStartConversation: () -> Void
@@ -227,6 +228,21 @@ struct ScenarioDetailView: View {
                 onBackToHome: {
                     onBack()
                 }
+            )
+        }
+        .baseBottomSheet(
+            isPresented: Binding(
+                get: { !networkMonitor.isConnected },
+                set: { _ in }
+            ),
+            showDragHandler: false,
+            interactiveDismissDisabled: true
+        ) {
+            NoInternetContent(
+                onTryAgain: {
+                    Task { await viewModel.loadDetail() }
+                },
+                onBackToHome: { onBack() }
             )
         }
     }

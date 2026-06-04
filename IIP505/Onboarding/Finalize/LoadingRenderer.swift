@@ -13,20 +13,29 @@ import SwiftUI
 ///   • Phases 1 → 4 each get a brief "active" moment before completing.
 ///   • Phase 3's active state is a spinner (the in-progress indicator).
 ///   • Phase 4's active state is a rotating hourglass that holds until
-///     the parent flips `phase4Complete` to true (API success). At that
-///     point phase 4 flips to a green check.
+///     BOTH (a) the milestone-path animation has snaked all the way to
+///     phase 4 AND (b) the parent flips `phase4Complete` to true (API
+///     success). Only then does phase 4 flip to a green check.
 ///   • The dashed path "snakes forward" — each completed milestone
 ///     extends the drawn portion of the path.
+///   • `onAnimationFinished` fires after phase 4 turns green and holds
+///     briefly. The parent gates navigation on this callback so the
+///     milestone path never gets cut off by an early API response.
 ///   • On retry, the parent re-mounts this view via `.id(attemptId)` so
 ///     all internal state resets and the animation replays from phase 1.
 struct LoadingRenderer: View {
     let spec: LoadingSpec
     let phase4Complete: Bool
+    let onAnimationFinished: (() -> Void)?
     let onRetry: (() -> Void)?
 
-    init(spec: LoadingSpec, phase4Complete: Bool = false, onRetry: (() -> Void)? = nil) {
+    init(spec: LoadingSpec,
+         phase4Complete: Bool = false,
+         onAnimationFinished: (() -> Void)? = nil,
+         onRetry: (() -> Void)? = nil) {
         self.spec = spec
         self.phase4Complete = phase4Complete
+        self.onAnimationFinished = onAnimationFinished
         self.onRetry = onRetry
     }
 
@@ -42,6 +51,14 @@ struct LoadingRenderer: View {
     @State private var phaseStates: [MilestoneState] = .init(repeating: .pending, count: 4)
     @State private var pathProgress: CGFloat = 0
     @State private var revealed: Bool = false
+    /// True once `runAnimation` has snaked all the way to the phase-4 hourglass.
+    /// Gates `finalizePhase4()` so an early `phase4Complete` flip can't skip
+    /// the milestone-path animation.
+    @State private var hasReachedPhase4: Bool = false
+    /// Ensures `finalizePhase4()` runs at most once per mount — protects against
+    /// the race between `runAnimation` self-checking `phase4Complete` and the
+    /// `.onChange` handler firing in parallel.
+    @State private var phase4Finalized: Bool = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -74,7 +91,7 @@ struct LoadingRenderer: View {
                         .multilineTextAlignment(.center)
                     OnboardingCTAButton("Retry") { onRetry() }
                 }
-                .padding(.top, 8)
+                .padding(.top, 124)
             }
 
             Spacer(minLength: 16)
@@ -96,14 +113,20 @@ struct LoadingRenderer: View {
         }
         .task { await runAnimation() }
         .onChange(of: phase4Complete) { _, isDone in
-            guard isDone else { return }
-            withAnimation(.easeInOut(duration: 0.4)) {
-                // Phase 4 flips to green. If the animation hadn't reached
-                // earlier phases yet (unusually fast API), force-complete
-                // them all so the green-check cascade still reads coherently.
-                for i in 0..<4 { phaseStates[i] = .completed }
-                pathProgress = 1.0
-            }
+            // Backend won the race: finalize as soon as the snake has also
+            // arrived at phase 4. If it hasn't, the matching onChange on
+            // `hasReachedPhase4` will fire it once the snake catches up.
+            guard isDone, hasReachedPhase4 else { return }
+            Task { await finalizePhase4() }
+        }
+        .onChange(of: hasReachedPhase4) { _, reached in
+            // Snake won the race: finalize as soon as the backend's flag is
+            // already up. Can't piggy-back on `runAnimation`'s own check —
+            // its `.task` closure captures `self` by value, so its read of
+            // `phase4Complete` is frozen at the mount-time value and never
+            // sees the parent's flip.
+            guard reached, phase4Complete else { return }
+            Task { await finalizePhase4() }
         }
     }
 
@@ -149,10 +172,28 @@ struct LoadingRenderer: View {
         withAnimation(.easeInOut(duration: Double(snakeMs) / 1000)) { pathProgress = 1.0 }
         try? await Task.sleep(for: .milliseconds(snakeMs))
 
-        // Phase 4 → active HOURGLASS. Segment 2 holds in blue until the
-        // parent flips phase4Complete (which sets phaseStates[3] = .completed
-        // and turns segment 2 green via the .onChange handler).
+        // Phase 4 → active HOURGLASS. Segment 2 holds in blue until both
+        // the snake has reached this point (now) AND the parent flips
+        // phase4Complete. Setting `hasReachedPhase4` triggers the matching
+        // `.onChange` handler, which is what calls `finalizePhase4()` —
+        // can't self-check `phase4Complete` here because this task's
+        // captured `self` is frozen at mount-time.
         withAnimation(.easeInOut(duration: 0.25)) { phaseStates[3] = .activeHourglass }
+        hasReachedPhase4 = true
+    }
+
+    /// Flips phase 4 to its green-check state and notifies the parent that
+    /// the milestone path has finished playing. Idempotent — the `.onChange`
+    /// handler and `runAnimation`'s self-check can both attempt this on a
+    /// fast API, but only the first call does the work.
+    private func finalizePhase4() async {
+        guard !phase4Finalized else { return }
+        phase4Finalized = true
+        withAnimation(.easeInOut(duration: 0.4)) { phaseStates[3] = .completed }
+        // Brief hold so the user actually sees the green check before the
+        // parent advances to the next screen.
+        try? await Task.sleep(for: .milliseconds(500))
+        onAnimationFinished?()
     }
 }
 
@@ -402,11 +443,11 @@ private struct RotatingHourglass: View {
     @State private var rotation: Double = 0
 
     var body: some View {
-        Image(systemName: "hourglass")
-            .font(.system(size: 22, weight: .regular))
-            .foregroundStyle(.white)
+        Image("ic_sand_clock")
+            .resizable()
+            .scaledToFill()
             .rotationEffect(.degrees(rotation))
-            .frame(width: 28, height: 28)
+            .frame(width: 26, height: 26)
             .onAppear {
                 withAnimation(.linear(duration: 1.8).repeatForever(autoreverses: false)) {
                     rotation = 360

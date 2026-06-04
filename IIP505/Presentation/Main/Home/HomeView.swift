@@ -10,6 +10,7 @@ import FactoryKit
 
 struct HomeView: View {
     @Injected(\.paywallGate) private var paywallGate
+    @Injected(\.networkMonitor) private var networkMonitor
     @State private var viewModel = Container.shared.homeViewModel()
     @State private var showWelcomeBack = false
     @State private var showAdaptivePath = false
@@ -130,6 +131,24 @@ struct HomeView: View {
                 .presentationDragIndicator(.hidden)
                 .presentationBackground(Color(red: 0.93, green: 0.95, blue: 0.97))
                 .presentationCornerRadius(33.5)
+        }
+        .baseBottomSheet(
+            isPresented: Binding(
+                get: { !networkMonitor.isConnected },
+                set: { _ in }
+            ),
+            showDragHandler: false,
+            interactiveDismissDisabled: true
+        ) {
+            NoInternetContent(
+                onTryAgain: {
+                    Task {
+                        await viewModel.loadLessons()
+                        await viewModel.loadWeeklyTarget()
+                    }
+                },
+                onBackToHome: {}
+            )
         }
         } // ScrollViewReader
         .coordinateSpace(name: "homeScroll")

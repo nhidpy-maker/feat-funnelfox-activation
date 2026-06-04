@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "ic_sand_clock.pdf",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

@@ -27,6 +27,12 @@ def build_client(cfg: Config) -> discord.Client:
     async def on_ready() -> None:
         watching = cfg.channel_ids or "ALL visible channels"
         print(f"[bot] logged in as {client.user} — watching {watching}")
+        for g in client.guilds:
+            visible = [c.id for c in g.text_channels]
+            print(f"[bot] in guild '{g.name}' ({g.id}); can see {len(visible)} text channels")
+            missing = [i for i in cfg.channel_ids if i not in visible]
+            if missing:
+                print(f"[bot]   ⚠️ configured IDs NOT visible here: {missing}")
 
     @client.event
     async def on_message(message: discord.Message) -> None:

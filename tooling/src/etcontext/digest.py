@@ -97,11 +97,11 @@ def run(cfg: Config) -> None:
         return
 
     # 4. Branch → commit → push → PR → ping.
+    # Claude's edits are uncommitted in the working tree on `base`. `git checkout -B`
+    # carries those working-tree changes onto the new branch (no stash needed — and
+    # `git stash -- <paths>` silently skips *untracked* new files like a fresh decision).
     branch = _branch_name(now)
-    # Stash the SoT edits, cut the branch off a clean base, then re-apply.
-    gitutil.run(["git", "stash", "push", "--", *SOT_PATHS], cfg.repo_dir)
-    gitutil.checkout_new_branch(cfg.repo_dir, cfg.base_branch, branch)
-    gitutil.run(["git", "stash", "pop"], cfg.repo_dir)
+    gitutil.run(["git", "checkout", "-B", branch], cfg.repo_dir)
     gitutil.commit_paths(cfg.repo_dir, f"digest: propose SoT updates ({now:%Y-%m-%d %H:%M} UTC)", *SOT_PATHS)
     gitutil.push(cfg.repo_dir, branch)
 

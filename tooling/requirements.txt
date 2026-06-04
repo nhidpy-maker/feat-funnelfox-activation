@@ -1,3 +1,4 @@
 discord.py>=2.3,<3
 requests>=2.31
 python-dotenv>=1.0
+certifi>=2024.0           # CA bundle; macOS python.org Python needs SSL_CERT_FILE -> here

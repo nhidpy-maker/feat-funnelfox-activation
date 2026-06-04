@@ -22,6 +22,11 @@ python3 -m venv "$VENV"
 "$VENV/bin/pip" install -q --upgrade pip
 "$VENV/bin/pip" install -q -r "$REPO/tooling/requirements.txt"
 
+# python.org Python on macOS ships without CA certs in OpenSSL's default location,
+# so aiohttp/discord fail with CERTIFICATE_VERIFY_FAILED. Point SSL at certifi's bundle.
+CERTIFI="$("$PYTHON" -c 'import certifi; print(certifi.where())')"
+echo "    SSL cert bundle: $CERTIFI"
+
 echo "==> .env"
 if [ ! -f "$REPO/tooling/.env" ]; then
   cp "$REPO/tooling/.env.example" "$REPO/tooling/.env"
@@ -42,7 +47,12 @@ cat > "$BOT_PLIST" <<PLIST
   <key>ProgramArguments</key>
     <array><string>$PYTHON</string><string>-m</string><string>etcontext.discord_bot</string></array>
   <key>WorkingDirectory</key><string>$REPO</string>
-  <key>EnvironmentVariables</key><dict><key>PYTHONPATH</key><string>$REPO/tooling/src</string></dict>
+  <key>EnvironmentVariables</key>
+    <dict>
+      <key>PYTHONPATH</key><string>$REPO/tooling/src</string>
+      <key>PYTHONUNBUFFERED</key><string>1</string>
+      <key>SSL_CERT_FILE</key><string>$CERTIFI</string>
+    </dict>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
   <key>StandardOutPath</key><string>$LOGDIR/bot.log</string>
@@ -63,7 +73,9 @@ cat > "$DIGEST_PLIST" <<PLIST
   <key>EnvironmentVariables</key>
     <dict>
       <key>PYTHONPATH</key><string>$REPO/tooling/src</string>
+      <key>PYTHONUNBUFFERED</key><string>1</string>
       <key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+      <key>SSL_CERT_FILE</key><string>$CERTIFI</string>
     </dict>
   <key>StartInterval</key><integer>3600</integer>
   <key>RunAtLoad</key><false/>

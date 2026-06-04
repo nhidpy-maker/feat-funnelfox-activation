@@ -25,6 +25,7 @@ struct OnboardingFinalizeView: View {
                     LoadingRenderer(
                         spec: spec,
                         phase4Complete: isSubmitted,
+                        onAnimationFinished: { viewModel.onLoadingAnimationFinished() },
                         onRetry: isFailed ? { viewModel.tapRetry() } : nil
                     )
                     .id(viewModel.attemptId)

@@ -9,6 +9,7 @@ import FactoryKit
 import SwiftUI
 
 struct ExploreView: View {
+    @Injected(\.networkMonitor) private var networkMonitor
     @State private var viewModel = Container.shared.exploreViewModel()
     @State private var selectedContext: ContextConversation?
     let onStartLesson: (_ lessonId: String) -> Void
@@ -72,6 +73,24 @@ struct ExploreView: View {
                 await viewModel.loadContextConversations()
                 selectedContext = viewModel.contextConversations.first
             }
+        }
+        .baseBottomSheet(
+            isPresented: Binding(
+                get: { !networkMonitor.isConnected },
+                set: { _ in }
+            ),
+            showDragHandler: false,
+            interactiveDismissDisabled: true
+        ) {
+            NoInternetContent(
+                onTryAgain: {
+                    Task {
+                        await viewModel.loadContextConversations()
+                        selectedContext = viewModel.contextConversations.first
+                    }
+                },
+                onBackToHome: {}
+            )
         }
     }
 }

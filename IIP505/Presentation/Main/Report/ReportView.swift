@@ -10,6 +10,7 @@ import SwiftUI
 
 struct ReportView: View {
     @Injected(\.paywallGate) private var paywallGate
+    @Injected(\.networkMonitor) private var networkMonitor
     @State private var viewModel = Container.shared.reportViewModel()
     let onSetting: () -> Void
     @Environment(ToastManager.self) private var toast
@@ -216,6 +217,21 @@ struct ReportView: View {
             guard let msg else { return }
             toast.show(.init(message: msg, type: .error))
             viewModel.clearUpdateTargetError()
+        }
+        .baseBottomSheet(
+            isPresented: Binding(
+                get: { !networkMonitor.isConnected },
+                set: { _ in }
+            ),
+            showDragHandler: false,
+            interactiveDismissDisabled: true
+        ) {
+            NoInternetContent(
+                onTryAgain: {
+                    Task { await viewModel.loadReport() }
+                },
+                onBackToHome: {}
+            )
         }
     }
 

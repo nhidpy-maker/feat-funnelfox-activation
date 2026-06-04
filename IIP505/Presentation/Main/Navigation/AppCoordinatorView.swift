@@ -4,7 +4,6 @@ import SwiftUI
 struct AppCoordinatorView: View {
     @State private var coordinator = Container.shared.appCoordinator()
     @State private var paywall = Container.shared.paywallGate()
-    @Injected(\.networkMonitor) private var networkMonitor
 
     var body: some View {
         Group {
@@ -27,15 +26,6 @@ struct AppCoordinatorView: View {
             set: { if $0 == nil { paywall.dismiss() } }
         )) { placement in
             PaywallPresenter(placement: placement) { paywall.dismiss() }
-        }
-        .baseBottomSheet(
-            isPresented: Binding(
-                get: { !networkMonitor.isConnected },
-                set: { _ in }
-            ),
-            showDragHandler: true
-        ) {
-            NoInternetSheetContent(onTryAgain: {})
         }
         .task { await coordinator.start() }
     }

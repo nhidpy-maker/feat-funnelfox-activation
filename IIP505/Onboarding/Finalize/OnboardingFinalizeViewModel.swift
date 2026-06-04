@@ -19,6 +19,12 @@ final class OnboardingFinalizeViewModel {
     /// and the phase animation restarts from the first milestone.
     private(set) var attemptId: Int = 0
 
+    /// Resumed by `onLoadingAnimationFinished()` when the LoadingRenderer's
+    /// milestone path has fully played through (green check + brief hold).
+    /// `submit()` awaits this before flipping to `.completed`, so navigation
+    /// never outruns the animation even when the backend wins the race.
+    private var animationFinishedContinuation: CheckedContinuation<Void, Never>?
+
     let content: FinalizeFlowConfig
     let profile: OnboardingUserProfile
     private let submitUseCase: SubmitOnboardingUseCase
@@ -61,6 +67,14 @@ final class OnboardingFinalizeViewModel {
         guard networkMonitor.isConnected else { return }
         attemptId += 1
         Task { await submit() }
+    }
+
+    /// Called by the LoadingRenderer once the milestone path has fully
+    /// played (snake reached phase 4, green check shown, brief hold elapsed).
+    /// Resumes `submit()`'s wait so it can advance to `.completed`.
+    func onLoadingAnimationFinished() {
+        animationFinishedContinuation?.resume()
+        animationFinishedContinuation = nil
     }
 
     func tapContinueOnLearningPath() {
@@ -134,10 +148,18 @@ final class OnboardingFinalizeViewModel {
             if remainingMs > 0 {
                 try? await Task.sleep(for: .milliseconds(remainingMs))
             }
-            // Phase 4 flips to green, hold 1s so the user sees the completion
-            // checkmark before we swap to the learning-path screen.
+            // Phase 4 flips to green via the LoadingRenderer. We wait for it
+            // to finish its milestone-path animation (snake to phase 4 +
+            // green-check + brief hold) before swapping to the learning-path
+            // screen, so the animation is never cut off by a fast backend.
             state = .submitted(path)
-            try? await Task.sleep(for: .seconds(1))
+            await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
+                // Stale continuation guard — a prior submit() that was
+                // cancelled mid-await could leave one dangling; resume it
+                // to avoid leaking.
+                animationFinishedContinuation?.resume()
+                animationFinishedContinuation = cont
+            }
             state = .completed(path)
         } catch SubmitError.lostInternet {
             AppLogger.network.error("Onboarding: lost internet during submission")

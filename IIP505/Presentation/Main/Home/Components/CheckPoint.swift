@@ -68,9 +68,9 @@ struct CheckPoint: View {
             // this, the parent's fixedSize forces Text to use its single-line
             // ideal width and the `.frame(maxWidth: 139)` cap is bypassed.
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 4)
             .padding(.vertical, 8)
-            .frame(maxWidth: 128)
+            .frame(width: 128)
             .background(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .fill(backgroundFill)

@@ -117,11 +117,20 @@ struct SummaryRenderer: View {
             Text(row.label)
                 .font(AppTheme.Font.body(13, .medium))
                 .foregroundStyle(OnboardingPalette.bodyMuted)
-            Text(value.isEmpty ? "—" : value)
-                .font(AppTheme.Font.body(16, .bold))
-                .foregroundStyle(OnboardingPalette.titleDark)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 8) {
+                if let flag = flagEmoji(for: row.fieldKey, raw: raw) {
+                    Text(flag)
+                        .font(.system(size: 16))
+                        .frame(width: 22, height: 22)
+                        .background(Circle().fill(Color.white))
+                        .overlay(Circle().stroke(Color.white, lineWidth: 1))
+                }
+                Text(value.isEmpty ? "—" : value)
+                    .font(AppTheme.Font.body(16, .bold))
+                    .foregroundStyle(OnboardingPalette.titleDark)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16)
@@ -129,11 +138,56 @@ struct SummaryRenderer: View {
         .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .fill(isHighlight
-                      ? Color(hex: 0xCFE2FB)
-                      : Color.white.opacity(0.6))
+                      ? LinearGradient(
+                        stops: [
+                            .init(
+                                color: Color(hex: "9DD0F5"),
+                                location: 0.25
+                            ),
+                            .init(
+                                color: Color(hex: "EAF3F9"),
+                                location: 0.69
+                            ),
+                            .init(
+                                color: Color(hex: "8ED0FF"),
+                                location: 1.0
+                            ),
+                        ],
+                        startPoint: UnitPoint(x: 0.2, y: 0),
+                        endPoint: UnitPoint(x: 0.8, y: 1)
+                    )
+                    : LinearGradient(
+                        colors: [.white.opacity(0.4)],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                )
                 .overlay(
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .stroke(isHighlight ? OnboardingPalette.accentBlue.opacity(0.4) : Color.white,
+                        .strokeBorder(isHighlight
+                                      ? LinearGradient(
+                                        stops: [
+                                            .init(
+                                                color: Color(hex: "3EA5EF"),
+                                                location: 0
+                                            ),
+                                            .init(
+                                                color: Color(hex: "3EA5EF"),
+                                                location: 0.5
+                                            ),
+                                            .init(
+                                                color: Color(hex: "3EA5EF"),
+                                                location: 1.0
+                                            ),
+                                        ],
+                                        startPoint: UnitPoint(x: 0.2, y: 0),
+                                        endPoint: UnitPoint(x: 0.8, y: 1)
+                                    )
+                                      : LinearGradient(
+                                        colors: [.white],
+                                        startPoint: .leading,
+                                        endPoint: .trailing
+                                    ),
                                 lineWidth: 1)
                 )
         )
@@ -187,6 +241,32 @@ struct SummaryRenderer: View {
                 .split(separator: ",")
                 .map { $0.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "_", with: " ").capitalized }
                 .joined(separator: ", ")
+        }
+    }
+
+    private func flagEmoji(for fieldKey: String, raw: String) -> String? {
+        guard fieldKey == "mother_tongue" || fieldKey == "learning_language",
+              !raw.isEmpty else { return nil }
+        switch raw {
+        case "ja":    return "🇯🇵"
+        case "en":    return "🇬🇧"
+        case "pt_pt": return "🇵🇹"
+        case "pt_br": return "🇧🇷"
+        case "zh":    return "🇨🇳"
+        case "tr":    return "🇹🇷"
+        case "ar":    return "🇸🇦"
+        case "ms":    return "🇲🇾"
+        case "hi":    return "🇮🇳"
+        case "vi":    return "🇻🇳"
+        case "ko":    return "🇰🇷"
+        case "es":    return "🇪🇸"
+        case "fr":    return "🇫🇷"
+        case "de":    return "🇩🇪"
+        case "it":    return "🇮🇹"
+        case "ru":    return "🇷🇺"
+        case "th":    return "🇹🇭"
+        case "id":    return "🇮🇩"
+        default:      return nil
         }
     }
 

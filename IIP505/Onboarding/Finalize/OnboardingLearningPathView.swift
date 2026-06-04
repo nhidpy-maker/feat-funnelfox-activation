@@ -26,7 +26,7 @@ struct OnboardingLearningPathView: View {
     private var nodeSpacing: CGFloat { 2 * arcRadius }
     private let dashLength: CGFloat = 11
     private let dashGap: CGFloat = 17
-    private let dashThick: CGFloat = 5
+    private let dashThick: CGFloat = 3
     private let jointGap: CGFloat = 6
     private let nodeSize: CGFloat = 80
     private let edgeInset: CGFloat = 8
@@ -62,7 +62,8 @@ struct OnboardingLearningPathView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        let lessonsAreaHeight = CGFloat(lessons.count) * nodeSpacing + 2 * edgeInset
+        let lessonsAreaHeight =
+            CGFloat(lessons.count) * nodeSpacing + 2 * edgeInset
         let pathTotalHeight = cardRowHeight + lessonsAreaHeight + cardRowHeight
         return GeometryReader { geo in
             let width = geo.size.width
@@ -74,7 +75,10 @@ struct OnboardingLearningPathView: View {
                 ZStack(alignment: .topLeading) {
                     dashedPath(width: width)
                     VStack(spacing: 0) {
-                        ForEach(Array(lessons.enumerated()), id: \.element.lessonId) { index, lesson in
+                        ForEach(
+                            Array(lessons.enumerated()),
+                            id: \.element.lessonId
+                        ) { index, lesson in
                             nodeRow(index: index, lesson: lesson)
                         }
                     }
@@ -110,7 +114,12 @@ struct OnboardingLearningPathView: View {
                         width: width,
                         yTop: cardRowHeight / 2 + lessonsAreaHeight,
                         horizontalShift: targetPillShift,
-                        pill: { targetLevelPill(targetCefr: target, iconOnRight: !lastIsLeft) }
+                        pill: {
+                            targetLevelPill(
+                                targetCefr: target,
+                                iconOnRight: !lastIsLeft
+                            )
+                        }
                     )
                 }
             }
@@ -166,15 +175,18 @@ struct OnboardingLearningPathView: View {
         // padding is 0 — the pill hugs its content, so we anchor it to the
         // icon side via the frame's alignment and let the rest of the row
         // stay empty.
-        let leadingPad: CGFloat = isLeft
+        let leadingPad: CGFloat =
+            isLeft
             ? max(0, iconX - pillIconOffset)
             : 0
-        let trailingPad: CGFloat = isLeft
+        let trailingPad: CGFloat =
+            isLeft
             ? 0
             : max(0, width - iconX - pillIconOffset)
-        let alignment: Alignment = verticalAnchor == .bottom
+        let alignment: Alignment =
+            verticalAnchor == .bottom
             ? (isLeft ? .bottomLeading : .bottomTrailing)
-            : (isLeft ? .topLeading    : .topTrailing)
+            : (isLeft ? .topLeading : .topTrailing)
         pill()
             .padding(.leading, leadingPad)
             .padding(.trailing, trailingPad)
@@ -195,7 +207,8 @@ struct OnboardingLearningPathView: View {
             ZStack(alignment: .topLeading) {
                 dashedPath(width: width)
                 VStack(spacing: 0) {
-                    ForEach(Array(lessons.enumerated()), id: \.element.lessonId) { index, lesson in
+                    ForEach(Array(lessons.enumerated()), id: \.element.lessonId)
+                    { index, lesson in
                         nodeRow(index: index, lesson: lesson)
                     }
                 }
@@ -210,7 +223,8 @@ struct OnboardingLearningPathView: View {
     @ViewBuilder
     private func nodeRow(index: Int, lesson: LearningPathLesson) -> some View {
         let isLeft = index.isMultiple(of: 2)
-        let circlePadding = edgePadding + arcRadius - nodeOffsetFromArc - nodeSize / 2
+        let circlePadding =
+            edgePadding + arcRadius - nodeOffsetFromArc - nodeSize / 2
         let isRevealed = index < revealedCount
         HStack(spacing: 20) {
             if isLeft {
@@ -238,7 +252,9 @@ struct OnboardingLearningPathView: View {
 
     private func nodeButton(lesson: LearningPathLesson) -> some View {
         Group {
-            if let urlString = lesson.backgroundScenario, let url = URL(string: urlString) {
+            if let urlString = lesson.backgroundScenario,
+                let url = URL(string: urlString)
+            {
                 AsyncImage(url: url) { phase in
                     if case .success(let image) = phase {
                         image.resizable().aspectRatio(contentMode: .fill)
@@ -252,26 +268,28 @@ struct OnboardingLearningPathView: View {
         }
         .frame(width: nodeSize, height: nodeSize)
         .clipShape(Circle())
-        .overlay(Circle().strokeBorder(
-            LinearGradient(
-                stops: [
-                    .init(
-                        color: .white.opacity(0.8),
-                        location: 0.0
-                    ),
-                    .init(
-                        color: .white.opacity(0.0),
-                        location: 0.5
-                    ),
-                    .init(
-                        color: .white.opacity(0.5),
-                        location: 1.0
-                    ),
-                ],
-                startPoint: UnitPoint(x: 0.2, y: 0),
-                endPoint: UnitPoint(x: 0.8, y: 1)
-            ),
-            lineWidth: 3)
+        .overlay(
+            Circle().strokeBorder(
+                LinearGradient(
+                    stops: [
+                        .init(
+                            color: .white.opacity(0.8),
+                            location: 0.0
+                        ),
+                        .init(
+                            color: .white.opacity(0.0),
+                            location: 0.5
+                        ),
+                        .init(
+                            color: .white.opacity(0.5),
+                            location: 1.0
+                        ),
+                    ],
+                    startPoint: UnitPoint(x: 0.2, y: 0),
+                    endPoint: UnitPoint(x: 0.8, y: 1)
+                ),
+                lineWidth: 3
+            )
         )
         .shadow(color: .black.opacity(0.15), radius: 8, x: 0, y: 4)
     }
@@ -285,13 +303,23 @@ struct OnboardingLearningPathView: View {
         }
     }
 
-    private func nodeLabel(lesson: LearningPathLesson,
-                           alignment: HorizontalAlignment) -> some View {
+    private func nodeLabel(
+        lesson: LearningPathLesson,
+        alignment: HorizontalAlignment
+    ) -> some View {
         VStack(alignment: alignment, spacing: 4) {
             Text(lesson.scenarioTitle ?? "Lesson \(lesson.order)")
-                .font(AppFont.custom(size: 14, weight: .medium, relativeTo: .callout))
+                .font(
+                    AppFont.custom(
+                        size: 14,
+                        weight: .medium,
+                        relativeTo: .callout
+                    )
+                )
                 .foregroundStyle(Color(hex: "399BDF"))
-                .multilineTextAlignment(alignment == .leading ? .leading : .trailing)
+                .multilineTextAlignment(
+                    alignment == .leading ? .leading : .trailing
+                )
                 .lineLimit(3)
 
             // Topic always reads first (closer to the node): on left-aligned
@@ -308,13 +336,17 @@ struct OnboardingLearningPathView: View {
                 }
             }
         }
-        .frame(maxWidth: 175,
-               alignment: alignment == .leading ? .leading : .trailing)
+        .frame(
+            maxWidth: 175,
+            alignment: alignment == .leading ? .leading : .trailing
+        )
     }
 
     private func metaText(_ value: String) -> some View {
         Text(value)
-            .font(AppFont.custom(size: 10, weight: .medium, relativeTo: .caption2))
+            .font(
+                AppFont.custom(size: 10, weight: .medium, relativeTo: .caption2)
+            )
             .foregroundStyle(Color(hex: "656565"))
     }
 
@@ -324,20 +356,24 @@ struct OnboardingLearningPathView: View {
         endpointPill(
             label: "Starting point",
             title: "\(cefrTagline(for: currentCefr)) (\(currentCefr))",
-            icon: "play.fill",
-            tint: Color(hex: "16D38E"),
+            icon: "ic_lesson_star",
+            tint1: Color(hex: "16D38E"),
+            tint2: Color(hex: "00AC6D"),
             iconOnRight: false
         )
     }
 
     /// `iconOnRight` mirrors the layout so the pill's icon sits next to the
     /// path's last arc end (right side) instead of the screen-centre side.
-    private func targetLevelPill(targetCefr: String, iconOnRight: Bool = false) -> some View {
+    private func targetLevelPill(targetCefr: String, iconOnRight: Bool = false)
+        -> some View
+    {
         endpointPill(
             label: "Target level",
             title: "\(cefrTagline(for: targetCefr)) (\(targetCefr))",
-            icon: "star.fill",
-            tint: Color(hex: "F5B027"),
+            icon: "img_trophy",
+            tint1: Color(hex: "C99A00"),
+            tint2: Color(hex: "EDBE25"),
             iconOnRight: iconOnRight
         )
     }
@@ -349,7 +385,8 @@ struct OnboardingLearningPathView: View {
         label: String,
         title: String,
         icon: String,
-        tint: Color,
+        tint1: Color,
+        tint2: Color,
         iconOnRight: Bool
     ) -> some View {
         HStack(spacing: 12) {
@@ -364,31 +401,86 @@ struct OnboardingLearningPathView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(tint)
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        stops: [
+                            .init(
+                                color: tint1,
+                                location: 0.0
+                            ),
+                            .init(
+                                color: tint2,
+                                location: 1.0
+                            ),
+                        ],
+                        startPoint: UnitPoint(x: 0.2, y: 0),
+                        endPoint: UnitPoint(x: 0.8, y: 1)
+                    )
+                )
         )
-        .shadow(color: tint.opacity(0.35), radius: 10, x: 0, y: 6)
+        .overlay(
+            RoundedRectangle(cornerRadius: 20)
+                .strokeBorder(
+                    LinearGradient(
+                        stops: [
+                            .init(
+                                color: .white,
+                                location: 0.0
+                            ),
+                            .init(
+                                color: .white.opacity(0.3),
+                                location: 0.5
+                            ),
+                            .init(
+                                color: .white,
+                                location: 1.0
+                            ),
+                        ],
+                        startPoint: UnitPoint(x: 0.2, y: 0),
+                        endPoint: UnitPoint(x: 0.8, y: 1)
+                    ),
+                    lineWidth: 2
+                )
+        )
+        .shadow(color: tint1.opacity(0.35), radius: 10, x: 0, y: 6)
     }
 
     private func pillIcon(_ icon: String) -> some View {
         ZStack {
             Circle()
                 .fill(Color.white.opacity(0.28))
-                .frame(width: 32, height: 32)
-            Image(systemName: icon)
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(.white)
+                .frame(width: 36, height: 36)
+            Image(icon)
+                .resizable()
+                .scaledToFill()
+                .frame(width: 20, height: 20)
         }
     }
 
-    private func pillText(label: String, title: String,
-                          alignment: HorizontalAlignment) -> some View {
+    private func pillText(
+        label: String,
+        title: String,
+        alignment: HorizontalAlignment
+    ) -> some View {
         VStack(alignment: alignment, spacing: 2) {
             Text(label)
-                .font(AppFont.custom(size: 11, weight: .medium, relativeTo: .caption2))
+                .font(
+                    AppFont.custom(
+                        size: 11,
+                        weight: .medium,
+                        relativeTo: .caption2
+                    )
+                )
                 .foregroundStyle(.white.opacity(0.85))
             Text(title)
-                .font(AppFont.custom(size: 15, weight: .bold, relativeTo: .callout))
+                .font(
+                    AppFont.custom(
+                        size: 15,
+                        weight: .bold,
+                        relativeTo: .callout
+                    )
+                )
                 .foregroundStyle(.white)
         }
     }
@@ -403,7 +495,7 @@ struct OnboardingLearningPathView: View {
         case "B2": return "Expert in any topic"
         case "C1": return "Native-level fluency"
         case "C2": return "Master communicator"
-        default:   return "Your level"
+        default: return "Your level"
         }
     }
 
@@ -419,7 +511,7 @@ struct OnboardingLearningPathView: View {
             dash: [dashLength, dashGap],
             dashPhase: dashPhase
         )
-        let color = Color(hex: "399BDF")
+        let color = Color(hex: "56AAE4")
         ForEach(0..<lessons.count, id: \.self) { index in
             arcPath(index: index, width: width)
                 .trim(from: 0, to: trim(forArc: index))
@@ -464,7 +556,7 @@ struct OnboardingLearningPathView: View {
         let leftArcX = arcCenterX(isLeft: true, width: width)
         let rightArcX = arcCenterX(isLeft: false, width: width)
         let lineStartX = isLeftArc ? leftArcX + jointGap : rightArcX - jointGap
-        let lineEndX   = isLeftArc ? rightArcX            : leftArcX
+        let lineEndX = isLeftArc ? rightArcX : leftArcX
         var p = Path()
         p.move(to: CGPoint(x: lineStartX, y: lineY))
         p.addLine(to: CGPoint(x: lineEndX, y: lineY))
@@ -488,10 +580,15 @@ struct OnboardingLearningPathView: View {
     /// follows the array as returned by the API.
     @ViewBuilder
     private func checkpointOverlay(width: CGFloat) -> some View {
-        ForEach(Array(checkpoints.enumerated()), id: \.offset) { index, checkpoint in
-            if let lessonIndex = lessons.firstIndex(where: { $0.order == checkpoint.atLesson }),
-               lessonIndex < lessons.count - 1,
-               lessonIndex < revealedCount {
+        ForEach(Array(checkpoints.enumerated()), id: \.offset) {
+            index,
+            checkpoint in
+            if let lessonIndex = lessons.firstIndex(where: {
+                $0.order == checkpoint.atLesson
+            }),
+                lessonIndex < lessons.count - 1,
+                lessonIndex < revealedCount
+            {
                 let isLeftLesson = lessonIndex.isMultiple(of: 2)
                 // Midpoint of the horizontal connector. Since the arc centers
                 // are mirrored around `width / 2`, the connector's midpoint is
@@ -539,7 +636,9 @@ struct OnboardingLearningPathView: View {
             } else {
                 Spacer(minLength: 0)
                 CheckPoint(isLeftAligned: false, message: message, type: type)
-                Color.clear.frame(width: max(0, containerWidth - cx - checkpointPinSize / 2))
+                Color.clear.frame(
+                    width: max(0, containerWidth - cx - checkpointPinSize / 2)
+                )
             }
         }
         .frame(width: containerWidth)
@@ -556,13 +655,16 @@ struct OnboardingLearningPathView: View {
         let total = max(1, 2 * lessons.count - 1)
         let start = Double(slot) / Double(total)
         let end = Double(slot + 1) / Double(total)
-        return CGFloat(((drawProgress - start) / (end - start)).clamped(to: 0...1))
+        return CGFloat(
+            ((drawProgress - start) / (end - start)).clamped(to: 0...1)
+        )
     }
 
     private func startMarching() {
         guard !isMarching else { return }
         isMarching = true
-        withAnimation(.linear(duration: 1.0).repeatForever(autoreverses: false)) {
+        withAnimation(.linear(duration: 1.0).repeatForever(autoreverses: false))
+        {
             dashPhase = -(dashLength + dashGap)
         }
     }
@@ -576,8 +678,8 @@ struct OnboardingLearningPathView: View {
     }
 }
 
-private extension Comparable {
-    func clamped(to range: ClosedRange<Self>) -> Self {
+extension Comparable {
+    fileprivate func clamped(to range: ClosedRange<Self>) -> Self {
         min(max(self, range.lowerBound), range.upperBound)
     }
 }
@@ -586,30 +688,84 @@ private extension Comparable {
     ScrollView {
         OnboardingLearningPathView(
             lessons: [
-                LearningPathLesson(order: 1, lessonRef: "l.1", lessonId: "1", level: "A1",
-                                   phase: "Foundation", context: "Work", topic: "HR",
-                                   scenarioTitle: "Tech HR phone screen", backgroundScenario: nil),
-                LearningPathLesson(order: 2, lessonRef: "l.2", lessonId: "2", level: "A1",
-                                   phase: "Foundation", context: "Work", topic: "HR",
-                                   scenarioTitle: "Follow-up email", backgroundScenario: nil),
-                LearningPathLesson(order: 3, lessonRef: "l.3", lessonId: "3", level: "A2",
-                                   phase: "Foundation", context: "Work", topic: "Remote",
-                                   scenarioTitle: "Standup update", backgroundScenario: nil),
-                LearningPathLesson(order: 4, lessonRef: "l.4", lessonId: "4", level: "A2",
-                                   phase: "Intermediate", context: "Work", topic: "Emails",
-                                   scenarioTitle: "Apologise for delay", backgroundScenario: nil),
-                LearningPathLesson(order: 5, lessonRef: "l.5", lessonId: "5", level: "B1",
-                                   phase: "Intermediate", context: "Work", topic: "Emails",
-                                   scenarioTitle: "Negotiate a deadline", backgroundScenario: nil),
-                LearningPathLesson(order: 6, lessonRef: "l.6", lessonId: "6", level: "B1",
-                                   phase: "Advanced", context: "Work", topic: "Meetings",
-                                   scenarioTitle: "Defend your proposal", backgroundScenario: nil),
+                LearningPathLesson(
+                    order: 1,
+                    lessonRef: "l.1",
+                    lessonId: "1",
+                    level: "A1",
+                    phase: "Foundation",
+                    context: "Work",
+                    topic: "HR",
+                    scenarioTitle: "Tech HR phone screen",
+                    backgroundScenario: nil
+                ),
+                LearningPathLesson(
+                    order: 2,
+                    lessonRef: "l.2",
+                    lessonId: "2",
+                    level: "A1",
+                    phase: "Foundation",
+                    context: "Work",
+                    topic: "HR",
+                    scenarioTitle: "Follow-up email",
+                    backgroundScenario: nil
+                ),
+                LearningPathLesson(
+                    order: 3,
+                    lessonRef: "l.3",
+                    lessonId: "3",
+                    level: "A2",
+                    phase: "Foundation",
+                    context: "Work",
+                    topic: "Remote",
+                    scenarioTitle: "Standup update",
+                    backgroundScenario: nil
+                ),
+                LearningPathLesson(
+                    order: 4,
+                    lessonRef: "l.4",
+                    lessonId: "4",
+                    level: "A2",
+                    phase: "Intermediate",
+                    context: "Work",
+                    topic: "Emails",
+                    scenarioTitle: "Apologise for delay",
+                    backgroundScenario: nil
+                ),
+                LearningPathLesson(
+                    order: 5,
+                    lessonRef: "l.5",
+                    lessonId: "5",
+                    level: "B1",
+                    phase: "Intermediate",
+                    context: "Work",
+                    topic: "Emails",
+                    scenarioTitle: "Negotiate a deadline",
+                    backgroundScenario: nil
+                ),
+                LearningPathLesson(
+                    order: 6,
+                    lessonRef: "l.6",
+                    lessonId: "6",
+                    level: "B1",
+                    phase: "Advanced",
+                    context: "Work",
+                    topic: "Meetings",
+                    scenarioTitle: "Defend your proposal",
+                    backgroundScenario: nil
+                ),
             ],
             checkpoints: [
-                LearningPathCheckpoint(atLesson: 2, type: "pathProgress",
-                                       message: "Phase 1 complete!"),
-                LearningPathCheckpoint(atLesson: 4, type: "quality",
-                                       message: "Strong fluency this week"),
+                LearningPathCheckpoint(
+                    atLesson: 2,
+                    type: "pathProgress",
+                    message: "Phase 1 complete!"
+                ),
+                LearningPathCheckpoint(
+                    atLesson: 4,
+                    type: "quality",
+                    message: "Strong fluency this week"
+                ),
             ],
             currentCefr: "A1",
             targetCefr: "B2"

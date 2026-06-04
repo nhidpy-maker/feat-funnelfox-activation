@@ -11,7 +11,10 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-load_dotenv()
+# Load tooling/.env explicitly (two dirs up from this file) so it works no matter
+# what the working directory is — important when launchd/systemd runs us in the bg.
+_ENV = Path(__file__).resolve().parents[2] / ".env"
+load_dotenv(_ENV if _ENV.exists() else None)
 
 
 def _split_ids(raw: str | None) -> set[int]:

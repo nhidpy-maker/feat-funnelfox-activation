@@ -66,7 +66,15 @@ public struct SigningConfig: Sendable {
 public struct TimestampConfig: Sendable {
 
     /// Path relative so với `baseURL` (vd: "api/timestamp").
+    /// Bỏ qua nếu `url` được set.
     public let path: String
+
+    /// Full URL endpoint timestamp. Nếu set, SDK dùng **verbatim** — bỏ qua
+    /// `baseURL` + `path`. Dùng khi endpoint timestamp nằm ở host/base khác
+    /// với các API còn lại.
+    ///
+    /// Precedence: `url` > (`baseURL` + `path`).
+    public let url: URL?
 
     /// Tên header sẽ inject timestamp (mặc định `x-api-timestamp`).
     public let headerName: String
@@ -76,11 +84,13 @@ public struct TimestampConfig: Sendable {
     public let parser: @Sendable (Data) throws -> Int
 
     public init(
-        path: String,
+        path: String = "",
+        url: URL? = nil,
         headerName: String = "x-api-timestamp",
         parser: @escaping @Sendable (Data) throws -> Int = TimestampConfig.defaultParser
     ) {
         self.path = path
+        self.url = url
         self.headerName = headerName
         self.parser = parser
     }

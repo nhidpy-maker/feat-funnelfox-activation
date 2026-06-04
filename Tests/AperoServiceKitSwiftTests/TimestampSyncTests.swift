@@ -114,6 +114,103 @@ final class TimestampSyncTests: XCTestCase {
             XCTFail("Unexpected error \(error)")
         }
     }
+
+    // MARK: - Offset behavior
+
+    /// Sau khi sync với giờ server tương lai cố định, `currentTimestamp()` phải ≈ giờ server
+    /// (giờ máy + offset), lớn hơn hẳn giờ máy hiện tại.
+    func testCurrentTimestampUsesServerOffset() async throws {
+        let serverTs = 2_000_000_000_000 // ~2033, xa giờ máy hiện tại
+        MockURLProtocol.responder = { req in
+            let body = #"{"data":{"timestamp":2000000000000,"timestampIso":"2033-05-18T03:33:20.000Z"}}"#
+            let resp = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (resp, Data(body.utf8))
+        }
+        let cfg = ApeConfig(
+            appName: "T", baseURL: baseURL,
+            timestampConfig: TimestampConfig(path: "api/timestamp"),
+            sessionConfiguration: makeMockSessionConfig()
+        )
+        let client = ApeClient(config: cfg)
+        _ = try await client.serverTimestamp() // sync offset
+        let ts = await client.currentTimestamp()
+        XCTAssertNotNil(ts)
+        // ≈ serverTs trong dung sai (network+exec), nhưng phải >> giờ máy thật.
+        XCTAssertEqual(Double(ts!), Double(serverTs), accuracy: 2000)
+    }
+
+    /// Chứng minh timestamp KHÔNG còn đóng băng: hai lần đọc cách nhau một khoảng thời gian
+    /// phải tăng dần (tự trôi theo đồng hồ máy).
+    func testCurrentTimestampAdvancesOverTime() async throws {
+        MockURLProtocol.responder = { req in
+            let body = #"{"data":{"timestamp":2000000000000,"timestampIso":"2033-05-18T03:33:20.000Z"}}"#
+            let resp = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (resp, Data(body.utf8))
+        }
+        let cfg = ApeConfig(
+            appName: "T", baseURL: baseURL,
+            timestampConfig: TimestampConfig(path: "api/timestamp"),
+            sessionConfiguration: makeMockSessionConfig()
+        )
+        let client = ApeClient(config: cfg)
+        _ = try await client.serverTimestamp() // sync offset
+        let first = await client.currentTimestamp()
+        try await Task.sleep(nanoseconds: 50_000_000) // 50ms
+        let second = await client.currentTimestamp()
+        XCTAssertNotNil(first)
+        XCTAssertNotNil(second)
+        XCTAssertGreaterThan(second!, first!)
+    }
+
+    /// Chưa sync được (endpoint timestamp fail) → fallback giờ máy thuần, không đóng băng.
+    func testFallbackToLocalWhenNotSynced() async {
+        MockURLProtocol.responder = { req in
+            let resp = HTTPURLResponse(url: req.url!, statusCode: 500, httpVersion: nil, headerFields: nil)!
+            return (resp, Data("error".utf8))
+        }
+        let cfg = ApeConfig(
+            appName: "T", baseURL: baseURL,
+            timestampConfig: TimestampConfig(path: "api/timestamp"),
+            sessionConfiguration: makeMockSessionConfig()
+        )
+        let client = ApeClient(config: cfg)
+        await client.refreshTimestamp() // fail-silent, offset vẫn nil
+        let ts = await client.currentTimestamp()
+        let localNow = Int(Date().timeIntervalSince1970 * 1000)
+        XCTAssertNotNil(ts)
+        // ≈ giờ máy hiện tại (offset = 0).
+        XCTAssertEqual(Double(ts!), Double(localNow), accuracy: 2000)
+    }
+
+    /// `TimestampConfig.url` được dùng verbatim, bỏ qua `baseURL`.
+    func testCustomTimestampURLUsedVerbatim() async throws {
+        let customURL = URL(string: "https://other-host.example.net/ts-endpoint")!
+        let hitCustomURL = LockedFlag()
+        MockURLProtocol.responder = { req in
+            if req.url?.absoluteString == customURL.absoluteString {
+                hitCustomURL.set()
+            }
+            let body = #"{"data":{"timestamp":2000000000000,"timestampIso":"2033-05-18T03:33:20.000Z"}}"#
+            let resp = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (resp, Data(body.utf8))
+        }
+        let cfg = ApeConfig(
+            appName: "T", baseURL: baseURL,
+            timestampConfig: TimestampConfig(url: customURL),
+            sessionConfiguration: makeMockSessionConfig()
+        )
+        let client = ApeClient(config: cfg)
+        let st = try await client.serverTimestamp()
+        XCTAssertEqual(st.timestamp, 2_000_000_000_000)
+        XCTAssertTrue(hitCustomURL.value, "Request phải đi tới custom URL, không phải baseURL")
+    }
+}
+
+private final class LockedFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _v = false
+    var value: Bool { lock.lock(); defer { lock.unlock() }; return _v }
+    func set() { lock.lock(); _v = true; lock.unlock() }
 }
 
 private final class Counter: @unchecked Sendable {

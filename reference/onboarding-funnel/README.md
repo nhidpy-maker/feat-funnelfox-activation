@@ -1,57 +1,58 @@
 # Reference: onboarding-funnel
 
-Harvested 2026-06-04 from `~/english-onboarding-editor` (git: `english-onboarding-editor`,
-last touched 2026-05-21). **Reference only — not a contract.**
+Khai thác ngày 2026-06-04 từ `~/english-onboarding-editor` (git repo:
+`english-onboarding-editor`, commit cuối 2026-05-21). **Chỉ là tài liệu tham khảo — KHÔNG
+phải contract.** Nó gợi ý chứ không ràng buộc production SoT.
 
-## What it is
+## Đây là gì
 
-A **web admin editor** (Next.js) for authoring the iOS app's **config-driven onboarding
-flow**. Product/growth people build the screen sequence (splash → stories → questions →
-paywall → summary → loading → learning-path), version it, A/B-weight multiple flows, and
-**publish** the result to **Firebase Remote Config** as the `onboarding_active` JSON
-parameter that the iOS app reads at launch.
+Một **web admin editor** (Next.js) để soạn **luồng onboarding config-driven** của app iOS.
+Người làm product/growth dựng chuỗi màn hình (splash → stories → questions → paywall →
+summary → loading → learning-path), version hoá, gán **A/B weight** cho nhiều flow, rồi
+**publish** kết quả lên **Firebase Remote Config** dưới dạng tham số JSON `onboarding_active`
+mà app iOS đọc lúc khởi động.
 
-In SoT terms it is the **authoring tool that feeds** the production `onboarding` feature
-(`features/onboarding/spec.md`): that spec says the app loads its screen sequence from
-`RemoteConfigStore` with a bundled-JSON fallback — *this editor is what produces that
-remote config*. The two must agree on the JSON shape (see `CONFLICTS.md`).
+Xét theo SoT, đây là **công cụ authoring nuôi dữ liệu cho** feature `onboarding` production
+(`features/onboarding/spec.md`): spec đó nói app nạp chuỗi màn hình từ `RemoteConfigStore`
+với bundled-JSON fallback — *editor này chính là thứ sinh ra remote config đó*. Hai bên phải
+thống nhất về shape JSON (xem `CONFLICTS.md`).
 
-## Status
+## Trạng thái
 
-**Prototype / pre-production.** Builds and is well-tested at the unit/integration level
-(~50 vitest files), but three external integrations are stubbed pending secrets
-(spec §7, see source README):
-- **Firebase** service account — Firestore works on the local emulator; the real Remote
-  Config `publishTemplate` call throws until creds land (caught → surfaced as HTTP 400).
-- **Strapi** image upload — `/api/upload` returns 500; paste direct image URLs instead.
-- **Google OAuth** — NextAuth sign-in can't complete; auth-gated E2E tests are skipped.
+**Prototype / tiền-production.** Build được và có test khá đầy đủ ở mức unit/integration
+(~50 file vitest), nhưng ba tích hợp ngoài đang bị stub vì thiếu secret (spec §7, xem README
+của repo nguồn):
+- **Firebase** service account — Firestore chạy được trên local emulator; lời gọi Remote
+  Config `publishTemplate` thật sẽ throw cho tới khi có credential (được catch → trả HTTP 400).
+- **Strapi** image upload — `/api/upload` trả 500; tạm thời dán URL ảnh trực tiếp.
+- **Google OAuth** — NextAuth sign-in chưa hoàn tất; các E2E test cần auth bị skip.
 
-Firestore security rules are still `allow read, write: if true` (emulator-only; "production
-rules added in Phase C" — `firestore.rules`). Not yet deployed.
+Firestore security rules vẫn là `allow read, write: if true` (chỉ cho emulator; comment ghi
+"production rules added in Phase C" — `firestore.rules`). Chưa deploy thật.
 
 ## Tech stack
 
-- **Next.js 16** App Router, React 19, on port **4002**
-- **Firestore** (via `firebase-admin`) — flows, snapshots, active_config
-- **Firebase Remote Config** — the `onboarding_active` JSON param consumed by iOS
-- **NextAuth v5** (Google provider, email-whitelisted) for admin auth
-- **Strapi** for image hosting
-- **Zod 4** for all data shapes (the real gold — see `schema-and-screens.md`)
-- **Vitest** + Testing Library; **Playwright** for E2E
+- **Next.js 16** App Router, React 19, chạy port **4002**
+- **Firestore** (qua `firebase-admin`) — flows, snapshots, active_config
+- **Firebase Remote Config** — tham số JSON `onboarding_active` mà iOS tiêu thụ
+- **NextAuth v5** (Google provider, lọc theo email whitelist) cho admin auth
+- **Strapi** để host ảnh
+- **Zod 4** cho toàn bộ data shape (đây mới là "vàng" — xem `schema-and-screens.md`)
+- **Vitest** + Testing Library; **Playwright** cho E2E
 
-## Map of the interesting parts
+## Bản đồ các phần đáng đọc
 
-| Area | Where | Note |
+| Vùng | Vị trí | Ghi chú |
 |---|---|---|
-| **Data model / screen schemas** | `src/schema/*` | The canonical onboarding JSON shape. See `schema-and-screens.md`. |
-| **Publish pipeline** | `src/server/publish.ts`, `src/lib/remote-config.ts` | Validate → Firestore → Remote Config. See `architecture.md`. |
-| **Versioning (snapshot/revert)** | `src/server/snapshots.ts`, `src/app/api/flows/[id]/revert` | Immutable snapshots, non-destructive revert. |
-| **Canonical screen IDs** | `src/schema/canonical-screen-id.ts` | screen.id == exact Figma frame name. |
-| **Live preview engine** | `src/components/preview/*` | iPhone-frame renderers per screen type. |
-| **JSON diff** | `src/lib/diff.ts` | Recursive path-based diff for the history view. |
+| **Data model / screen schemas** | `src/schema/*` | Shape JSON onboarding chuẩn. Xem `schema-and-screens.md`. |
+| **Publish pipeline** | `src/server/publish.ts`, `src/lib/remote-config.ts` | Validate → Firestore → Remote Config. Xem `architecture.md`. |
+| **Versioning (snapshot/revert)** | `src/server/snapshots.ts`, `src/app/api/flows/[id]/revert` | Snapshot bất biến, revert không phá huỷ. |
+| **Canonical screen IDs** | `src/schema/canonical-screen-id.ts` | screen.id == đúng tên frame Figma. |
+| **Live preview engine** | `src/components/preview/*` | Renderer trong khung iPhone theo từng loại màn hình. |
+| **JSON diff** | `src/lib/diff.ts` | Diff đệ quy theo path cho màn history. |
 
-## Notes in this folder
+## Các note trong thư mục này
 
-- `architecture.md` — Firestore data model, publish pipeline, snapshot/revert versioning, auth.
-- `schema-and-screens.md` — the onboarding screen/flow/active-config Zod schemas (the data contract).
-- `CONFLICTS.md` — where this prototype disagrees with the production SoT. **Read this.**
+- `architecture.md` — Firestore data model, publish pipeline, versioning snapshot/revert, auth.
+- `schema-and-screens.md` — Zod schema cho screen/flow/active-config (data contract).
+- `CONFLICTS.md` — những chỗ prototype này lệch với production SoT. **Hãy đọc cái này.**

@@ -29,7 +29,19 @@ and a heads-up to the affected feature teams.
 - Good → **Merge**. Off → comment or **Close**; the cursor already advanced, so it won't
   re-propose the same thing.
 
-## Required GitHub settings (one time)
+## ⚠️ Current enforcement: SOFT gate (free plan)
+This org is on GitHub's free plan, where **rulesets are NOT enforced on private repos**.
+So the rules below are *configured but not technically blocking yet*:
+- The digest **only ever opens PRs** — it never pushes SoT changes straight to `main`.
+- The real "please review" signal is the **Discord ping in `#sot-review`**, plus the PR.
+- The gate is therefore **team discipline**: everything goes through a PR the PM merges.
+  Nobody should push SoT/contract changes directly to `main` even though GitHub allows it.
+
+To make the gate **hard-enforced** (block direct pushes, force CODEOWNERS review), upgrade
+the org to **GitHub Team** — the ruleset + CODEOWNERS already configured here activate
+automatically, no rework needed.
+
+## Required GitHub settings (one time, once on GitHub Team)
 Settings → Branches → add a rule for `main`:
 - ✅ Require a pull request before merging
 - ✅ Require review from Code Owners  ← this is what enforces the PM gate

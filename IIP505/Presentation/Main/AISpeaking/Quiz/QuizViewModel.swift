@@ -25,8 +25,8 @@ final class QuizViewModel: BaseViewModel {
         case finished       // Tất cả quiz đã hoàn thành
     }
 
-    /// Text mascot đọc ở màn Quiz Start. Wording chờ content team chốt — gom hằng số để dễ đổi.
-    static let introText = "Now let's test what you learned!"
+    /// Text mascot đọc ở màn Quiz Start (chuyển tiếp từ roleplay sang quiz). Gom hằng số để dễ đổi.
+    static let introText = "That's a wrap on the roleplay! Now let's see how you did."
 
     // MARK: - Exposed state
 

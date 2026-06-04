@@ -30,6 +30,9 @@ final class ScenarioDetailViewModel: BaseViewModel {
     private(set) var state: ViewState<LessonDetail> = .idle
     private(set) var step: ScenarioStep = .situation
     private(set) var isStartingLesson: Bool = false
+    /// Có giá trị khi lesson đã học xong nhưng chưa chấm điểm (`pendingScore == true`):
+    /// View sẽ redirect thẳng sang màn chấm điểm thay vì hiển thị scenario.
+    private(set) var pendingScoreConversationId: String?
     private(set) var activeSheet: ScenarioDetailSheet?
     private(set) var autoStartCountdown: Int?
 
@@ -82,6 +85,15 @@ final class ScenarioDetailViewModel: BaseViewModel {
             let detail = try await getLessonDetailUseCase.execute(
                 .init(id: lessonId, source: source)
             )
+            // Đã học xong nhưng chưa chấm điểm → không hiển thị/phát audio scenario, giữ
+            // spinner và để View redirect sang màn chấm điểm với pendingScoreConversationId.
+            if detail.pendingScore {
+                if let convId = detail.pendingScoreConversationId {
+                    pendingScoreConversationId = convId
+                    return
+                }
+                AppLogger.app.warning("pendingScore=true nhưng pendingScoreConversationId=nil cho lesson \(self.lessonId) — mở scenario bình thường")
+            }
             state = .loaded(detail)
             playSectionAudio(for: step, detail: detail)
         } catch {

@@ -76,10 +76,20 @@ enum LearningPathItemState {
 @MainActor
 @Observable
 class HomeViewModel: BaseViewModel {
+    /// Điểm đến sau khi tap một lesson `current`: học mới hay tiếp tục chấm điểm (pendingScore).
+    enum LessonEntry {
+        case newLesson(id: String)
+        case resumeScoring(conversationId: String)
+    }
+
     var streak: Int = 2
     var isPro: Bool = true
     private(set) var weeklyTarget: WeeklyTarget?
     private(set) var state: ViewState<[LearningPathItem]> = .idle
+
+    /// Đang fetch lesson detail sau khi tap để quyết định nhánh điều hướng.
+    private(set) var isResolvingLesson = false
+    private(set) var resolveError: String?
 
     @ObservationIgnored
     @Injected(\.getLessonsUseCase) private var getLessonsUseCase
@@ -87,9 +97,40 @@ class HomeViewModel: BaseViewModel {
     @ObservationIgnored
     @Injected(\.getWeeklyTargetUseCase) private var getWeeklyTargetUseCase
 
+    @ObservationIgnored
+    @Injected(\.getLessonDetailUseCase) private var getLessonDetailUseCase
+
     init() {
         Task { await loadLessons() }
         Task { await loadWeeklyTarget() }
+    }
+
+    /// Tap lesson `current`: fetch detail để đọc `pendingScore`, rồi quyết định
+    /// vào màn chấm điểm (đã học xong nhưng chưa chấm) hay flow học mới.
+    func resolveLessonEntry(id: String) async -> LessonEntry? {
+        guard !isResolvingLesson else { return nil }   // chặn double-tap push 2 lần
+        resolveError = nil
+        isResolvingLesson = true
+        defer { isResolvingLesson = false }
+        do {
+            let detail = try await getLessonDetailUseCase.execute(.init(id: id, source: .lp))
+            if detail.pendingScore {
+                if let convId = detail.pendingScoreConversationId {
+                    return .resumeScoring(conversationId: convId)
+                }
+                // Bất thường từ BE: đã học xong nhưng thiếu conversationId → mở như bài mới.
+                AppLogger.app.warning("pendingScore=true nhưng pendingScoreConversationId=nil cho lesson \(id) — fallback học mới")
+            }
+            return .newLesson(id: id)
+        } catch {
+            AppLogger.app.error("Failed to resolve lesson entry: \(error.localizedDescription)")
+            resolveError = error.localizedDescription
+            return nil
+        }
+    }
+
+    func dismissResolveError() {
+        resolveError = nil
     }
 
     func loadLessons() async {

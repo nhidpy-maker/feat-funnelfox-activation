@@ -30,6 +30,11 @@ struct HomeCoordinatorView: View {
                     },
                     onStartConversation: {
                         router.push(.toSpeaking(id: id))
+                    },
+                    onResumeScoring: { conversationId in
+                        // Đã học xong nhưng chưa chấm điểm → thay stack bằng Summary để
+                        // back/close quay về Home, không kẹt ở ScenarioDetail.
+                        router.replace(with: .toSummary(conversationId: conversationId))
                     }
                 ).toolbar(.hidden, for: .navigationBar)
             )

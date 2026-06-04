@@ -8,15 +8,18 @@ struct ScenarioDetailView: View {
     @Environment(\.scenePhase) private var scenePhase
     private let onBack: () -> Void
     private let onStartConversation: () -> Void
+    private let onResumeScoring: (String) -> Void
 
     init(
         viewModel: ScenarioDetailViewModel,
         onBack: @escaping () -> Void = {},
-        onStartConversation: @escaping () -> Void = {}
+        onStartConversation: @escaping () -> Void = {},
+        onResumeScoring: @escaping (String) -> Void = { _ in }
     ) {
         _viewModel = State(initialValue: viewModel)
         self.onBack = onBack
         self.onStartConversation = onStartConversation
+        self.onResumeScoring = onResumeScoring
     }
 
     private var continueButtonTitle: String {
@@ -136,6 +139,11 @@ struct ScenarioDetailView: View {
                 .onChanged { _ in viewModel.resetIdleTimer() }
         )
         .task { await viewModel.loadDetail() }
+        .onChange(of: viewModel.pendingScoreConversationId) { _, convId in
+            // Lesson đã học xong nhưng chưa chấm điểm → vào thẳng màn chấm điểm.
+            guard let convId else { return }
+            onResumeScoring(convId)
+        }
         .onDisappear { viewModel.onScreenDisappear() }
         .onChange(of: viewModel.isSpeaking) { _, speaking in
             mascotController.chatState = speaking ? "speaking" : "idle"

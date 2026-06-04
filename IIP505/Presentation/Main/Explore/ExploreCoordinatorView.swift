@@ -39,6 +39,10 @@ struct ExploreCoordinatorView: View {
                     onBack: { router.pop() },
                     onStartConversation: {
                         router.push(.toSpeaking(lessonId: lessonId))
+                    },
+                    onResumeScoring: { conversationId in
+                        // Đã học xong nhưng chưa chấm điểm → vào thẳng màn chấm điểm.
+                        router.replace(with: .toSummary(conversationId: conversationId))
                     }
                 ).toolbar(.hidden, for: .navigationBar)
             )

@@ -11,11 +11,9 @@ import FactoryKit
 struct HomeView: View {
     @Injected(\.paywallGate) private var paywallGate
     @State private var viewModel = Container.shared.homeViewModel()
-    @State private var showWelcomeBack = false
     @State private var showAdaptivePath = false
     @State private var sheetHeight: CGFloat = 0
     @State private var isCurrentItemVisible = false
-    @State private var selectedLessonId: String?
     @Environment(Router<HomeRoute>.self) private var router
 
     var body: some View {
@@ -33,8 +31,18 @@ struct HomeView: View {
                 LearningPathView(items: items) { item in
                     switch item.state {
                     case .current:
-                        selectedLessonId = item.id
-                        showWelcomeBack = true
+                        // Fetch lesson detail để đọc pendingScore rồi quyết định nhánh:
+                        // tiếp tục chấm điểm (đã học xong nhưng chưa chấm) hay học mới.
+                        let lessonId = item.id
+                        Task {
+                            guard let entry = await viewModel.resolveLessonEntry(id: lessonId) else { return }
+                            switch entry {
+                            case .newLesson(let id):
+                                router.push(.toScenarioDetail(id: id))
+                            case .resumeScoring(let conversationId):
+                                router.push(.toSummary(conversationId: conversationId))
+                            }
+                        }
                     case .completed:
                         return
                     case .locked:
@@ -104,23 +112,6 @@ struct HomeView: View {
                 .ignoresSafeArea()
         )
         .ignoresSafeArea(edges: .bottom)
-        .sheet(isPresented: $showWelcomeBack) {
-            WelcomeBackSheetContent(
-                onResume: {
-                    showWelcomeBack = false
-                    guard let id = selectedLessonId else { return }
-                    router.push(.toSpeaking(id: id))
-                },
-                onStartOver: {
-                    showWelcomeBack = false
-                    guard let id = selectedLessonId else { return }
-                    router.push(.toScenarioDetail(id: id))
-                }
-            )
-            .presentationDragIndicator(.hidden)
-            .presentationBackground(.white)
-            .ios26BottomSheet(fraction: 0.38)
-        }
         .dynamicHeightSheet(
             isPresented: $showAdaptivePath,
             title: "Adaptive Learning Path",
@@ -133,6 +124,37 @@ struct HomeView: View {
         }
         } // ScrollViewReader
         .coordinateSpace(name: "homeScroll")
+        .overlay {
+            if viewModel.isResolvingLesson {
+                ZStack {
+                    Color.black.opacity(0.15).ignoresSafeArea()
+                    ProgressView()
+                        .padding(20)
+                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+                }
+                .transition(.opacity)
+            }
+        }
+        .overlay(alignment: .top) {
+            if let message = viewModel.resolveError {
+                Text(message)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(
+                        RoundedRectangle(cornerRadius: 12)
+                            .fill(Color.black.opacity(0.75))
+                    )
+                    .padding(.top, 12)
+                    .padding(.horizontal, 20)
+                    .transition(.opacity)
+                    .task {
+                        try? await Task.sleep(nanoseconds: 3_000_000_000)
+                        viewModel.dismissResolveError()
+                    }
+            }
+        }
         .onChange(of: router.path.isEmpty) { _, isEmpty in
             // Quay về Home từ Speaking/Quiz/Summary (stack rỗng) → refresh
             // Learning Path + Personal Target để reflect lesson vừa hoàn thành.

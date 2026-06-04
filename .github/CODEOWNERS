@@ -1,14 +1,14 @@
 # Who must approve a PR before it can merge. GitHub enforces this automatically
 # once branch protection ("Require review from Code Owners") is on for `main`.
 #
-# Replace @trungpt with your GitHub username / team handle.
+# PM = @TrungPTapero (the merge gate for this app's SoT).
 
 # Default: PM reviews everything that lands in the SoT.
-*                       @trungpt
+*                       @TrungPTapero
 
 # THE GATE: any change to a shared contract REQUIRES the PM. No exceptions —
 # this blocks agent PRs and other devs' PRs alike until you sign off.
-/contracts/             @trungpt
+/contracts/             @TrungPTapero
 
 # Feature specs are PM-owned product decisions.
-/features/*/spec.md     @trungpt
+/features/*/spec.md     @TrungPTapero

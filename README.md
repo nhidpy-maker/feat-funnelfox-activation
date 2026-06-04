@@ -48,7 +48,8 @@ tooling/          the Python machinery (bot + digest + PR automation) — see to
 ## Start here
 1. `CHAT-GUIDE.md` — **(cả team)** cách chat để hệ thống tự ghi nhớ quyết định.
 2. `DEV-GUIDE.md` — **(dev)** cách dùng SoT này để build 1 feature với Claude Code.
-3. `WORKFLOW.md` — the day-to-day loop and how features ship in parallel into one build.
+3. `PO-GUIDE.md` — **(PO/PM)** duyệt PR, viết spec, làm feature v2, gác cổng contract.
+4. `WORKFLOW.md` — the day-to-day loop and how features ship in parallel into one build.
 4. `CONTRIBUTING.md` — PR rules + the contract-change process.
 5. `tooling/README.md` — run the bot + digest, and deploy.
 6. `features/lesson/` — a fully worked example feature.

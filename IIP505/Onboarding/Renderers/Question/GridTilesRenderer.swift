@@ -34,9 +34,21 @@ struct GridTilesRenderer: View {
     private var isMultiSelect: Bool { (input.maxSelections ?? 1) > 1 }
     private var maxSelections: Int { max(1, input.maxSelections ?? 1) }
 
-    init(input: GridTilesInput, onCommit: @escaping (AnswerValue) -> Void) {
+    init(input: GridTilesInput,
+         onCommit: @escaping (AnswerValue) -> Void,
+         initialAnswer: AnswerValue? = nil) {
         self.input = input
         self.onCommit = onCommit
+        // Seed selection from a previously committed answer so navigating
+        // back to this screen restores the user's prior pick(s) — both
+        // single-tile and multi-pill modes.
+        let seeded = TilesState()
+        switch initialAnswer {
+        case .single(let v):  seeded.selectedValue = v
+        case .multi(let arr): seeded.multiSelected = Set(arr)
+        default: break
+        }
+        _state = State(initialValue: seeded)
     }
 
     var selectedValue: String? {

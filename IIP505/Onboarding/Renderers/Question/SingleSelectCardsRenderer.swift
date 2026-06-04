@@ -25,11 +25,17 @@ struct SingleSelectCardsRenderer: View {
     init(input: SingleSelectCardsInput,
          onCommit: @escaping (AnswerValue) -> Void,
          ctaText: String = "Continue",
-         heroImageUrl: String? = nil) {
+         heroImageUrl: String? = nil,
+         initialAnswer: AnswerValue? = nil) {
         self.input = input
         self.onCommit = onCommit
         self.ctaText = ctaText
         self.heroImageUrl = heroImageUrl
+        // Seed selection from a previously committed answer so navigating
+        // back to this screen restores the user's prior pick.
+        let seeded = CardsState()
+        if case .single(let v) = initialAnswer { seeded.selectedValue = v }
+        _state = State(initialValue: seeded)
     }
 
     var selectedValue: String? {

@@ -28,12 +28,21 @@ struct TextInputRenderer: View {
          fieldKey: String,
          onCommit: @escaping (AnswerValue) -> Void,
          ctaText: String = "Continue",
-         draftStore: OnboardingDraftStore = OnboardingDraftStore()) {
+         draftStore: OnboardingDraftStore = OnboardingDraftStore(),
+         initialAnswer: AnswerValue? = nil) {
         self.input = input
         self.fieldKey = fieldKey
         self.onCommit = onCommit
         self.ctaText = ctaText
         self.draftStore = draftStore
+        // Seed text from a previously committed answer so navigating back
+        // restores the user's prior input. The `.onAppear` draft-fallback
+        // only fires when this seed leaves the text empty.
+        let seeded = TextState()
+        if case .text(let t) = initialAnswer {
+            seeded.text = String(t.prefix(input.maxLength))
+        }
+        _state = State(initialValue: seeded)
     }
 
     var text: String {

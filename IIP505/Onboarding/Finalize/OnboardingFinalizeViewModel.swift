@@ -107,6 +107,12 @@ final class OnboardingFinalizeViewModel {
     /// is taken from `loading_spec.min_duration_ms` (RC-controlled).
     private static let defaultSubmissionTimeoutSeconds: TimeInterval = 120
 
+    /// Minimum time the LoadingRenderer stays on screen once we enter
+    /// `.submitting`, regardless of how fast the API returns. Decoupled
+    /// from `loading_spec.min_duration_ms` (which is the API timeout) so
+    /// shortening the perceived wait doesn't also shorten the timeout.
+    private static let minVisibleLoadingMs: Int = 8000
+
     private var submissionTimeoutSeconds: TimeInterval {
         content.loadingSpec.map { TimeInterval($0.minDurationMs) / 1000 }
             ?? Self.defaultSubmissionTimeoutSeconds
@@ -119,12 +125,12 @@ final class OnboardingFinalizeViewModel {
         let submission = profile.makeSubmission()
         do {
             let path = try await raceSubmission(submission)
-            // Floor — keep loading visible at least `minDurationMs` from the
-            // moment we entered .submitting. This is "min visible time", NOT
-            // an additive hold, so a slow POST doesn't pay the floor twice.
+            // Floor — keep loading visible at least `minVisibleLoadingMs`
+            // from the moment we entered `.submitting`. This is "min visible
+            // time", NOT an additive hold, so a slow POST doesn't pay the
+            // floor twice.
             let elapsedMs = Int(Date().timeIntervalSince(submissionStart) * 1000)
-            let minHoldMs = max(0, content.loadingSpec?.minDurationMs ?? 0)
-            let remainingMs = max(0, minHoldMs - elapsedMs)
+            let remainingMs = max(0, Self.minVisibleLoadingMs - elapsedMs)
             if remainingMs > 0 {
                 try? await Task.sleep(for: .milliseconds(remainingMs))
             }

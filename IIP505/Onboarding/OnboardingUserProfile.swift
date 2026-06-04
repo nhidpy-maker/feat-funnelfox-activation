@@ -23,6 +23,11 @@ final class OnboardingUserProfile {
         persist()
     }
 
+    func remove(for key: String) {
+        guard answers.removeValue(forKey: key) != nil else { return }
+        persist()
+    }
+
     func answer(for key: String) -> AnswerValue? {
         answers[key]
     }

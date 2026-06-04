@@ -112,17 +112,21 @@ final class OnboardingEngine {
 
     var currentScreenId: String { currentScreen?.id ?? "" }
 
-    /// Total questions in the given section number across the flow.
-    /// Used by `QuestionRenderer` to draw the right number of segments
-    /// in the top progress bar (e.g. section 1 has 5 questions → 5 bars).
-    func questionsInSection(_ section: Int) -> Int {
-        var count = 0
-        for screen in flow.screens where screen.enabled {
-            if case .question(let q) = screen.spec, q.section == section {
-                count += 1
-            }
+    /// 1-based position of the current question among all enabled question
+    /// screens in the flow, and the total enabled-question count. Drives the
+    /// continuous progress bar in `QuestionRenderer`. Disabled screens (those
+    /// bucketed out for this user) are excluded so the bar always reaches
+    /// 100% by the final question.
+    func questionProgress(forCurrentIndex idx: Int? = nil) -> (position: Int, total: Int) {
+        let target = idx ?? currentIndex
+        var position = 0
+        var total = 0
+        for (i, screen) in flow.screens.enumerated() where screen.enabled {
+            guard case .question = screen.spec else { continue }
+            total += 1
+            if i <= target { position += 1 }
         }
-        return max(count, 1)
+        return (position: max(position, 1), total: max(total, 1))
     }
 
     /// Whether a back button should be shown on the current screen.
@@ -346,9 +350,10 @@ struct OnboardingEngineView: View {
                 }
             }
         case .question(let q):
+            let progress = engine.questionProgress()
             QuestionRenderer(spec: q,
-                             sectionCount: engine.flow.sectionCount,
-                             sectionTotal: engine.questionsInSection(q.section),
+                             questionPosition: progress.position,
+                             questionTotal: progress.total,
                              flowId: engine.flow.flowId,
                              profile: engine.profile,
                              analytics: engine.analytics,

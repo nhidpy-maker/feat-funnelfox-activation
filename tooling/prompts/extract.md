@@ -23,6 +23,15 @@ a wrong edit wastes the PM's review time.
 - Don't restate things already in the SoT. Only write the delta.
 - Don't touch `raw/`, `tooling/`, or any framework file.
 
+## Channel → where it goes
+- `#feat-<x>` (e.g. #feat-onboarding) → that feature's `features/<x>/spec.md`
+  (strip the `feat-` prefix: #feat-ai-speaking → features/ai-speaking/).
+- `#decisions` → a numbered file in `decisions/` (cross-cutting product decisions).
+- `#api`, `#database`, `#event-tracking`, `#contracts` → these concern shared contracts.
+  **Do NOT edit `contracts/`.** Only flag the needed change under "CONTRACT CHANGES NEEDED".
+- If a `features/<x>/` folder doesn't exist yet for a feature being discussed, you MAY
+  create it with a `spec.md` (copy the shape of an existing feature spec).
+
 ## Rules for the edits
 - Cite the source message id(s) in every decision/spec change you write, e.g.
   `(source: discord msg 1182…, 1182…)`. Provenance is mandatory.

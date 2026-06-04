@@ -1,11 +1,17 @@
 import Foundation
 
-/// Thread-safe cache + fetch logic cho server timestamp.
+/// Thread-safe sync logic cho server timestamp theo cơ chế **offset**.
+///
+/// Thay vì đóng băng giá trị tuyệt đối lấy 1 lần, manager lưu `offset = giờ_server − giờ_máy`
+/// tại thời điểm sync. Mỗi request lấy `giờ_máy_hiện_tại + offset` → luôn ra giờ khớp server
+/// tươi mà không cần gọi lại endpoint timestamp. Đồng hồ máy chạy đều 1s/1s nên phần "trôi"
+/// lấy từ máy, `offset` chỉ bù phần lệch tuyệt đối.
 ///
 /// Lifecycle:
-/// 1. `ApeClient.init` → spawn Task gọi `prewarm()` background.
-/// 2. Mỗi request gọi `currentTimestamp()` → trả về cache hoặc fallback local time.
+/// 1. `ApeClient.init` → spawn Task gọi `prewarm()` background (sync offset 1 lần).
+/// 2. Mỗi request gọi `currentTimestamp()` → giờ máy + offset.
 /// 3. Nếu nhận `ERR05` (signature expired), `HTTPClient` tự gọi `refresh()` + retry 1 lần.
+/// 4. App về foreground: caller có thể gọi `refreshTimestamp()` để re-sync offset.
 ///
 /// Đây là `actor` → mọi access tự động thread-safe.
 actor TimestampManager {
@@ -13,7 +19,9 @@ actor TimestampManager {
     private let config: TimestampConfig
     private let baseURL: URL
     private let session: URLSession
-    private var cachedTimestamp: Int?
+    /// Chênh lệch (giờ_server − giờ_máy) tại lúc sync, đơn vị ms.
+    /// `nil` = chưa sync → `currentTimestamp()` trả giờ máy thuần (tự trôi đúng).
+    private var offsetMillis: Int?
     private var hasPrewarmed: Bool = false
 
     init(config: TimestampConfig, baseURL: URL, session: URLSession) {
@@ -22,10 +30,10 @@ actor TimestampManager {
         self.session = session
     }
 
-    /// Trả về timestamp đang cache, hoặc local time nếu chưa có.
-    /// Đơn vị: milliseconds.
+    /// Trả về giờ server ước lượng = giờ máy hiện tại + offset.
+    /// Chưa sync (offset nil) → giờ máy thuần. Đơn vị: milliseconds.
     func currentTimestamp() -> Int {
-        cachedTimestamp ?? Self.localTimestampMillis()
+        Self.localTimestampMillis() + (offsetMillis ?? 0)
     }
 
     /// Fetch + cache server timestamp. Gọi khi `ApeClient` init.
@@ -36,24 +44,19 @@ actor TimestampManager {
         await refresh()
     }
 
-    /// Force refresh timestamp từ server. Caller có thể gọi explicit.
-    /// Fail-silent: nếu fetch fail, giữ nguyên cache cũ (hoặc fallback local time).
+    /// Force re-sync offset từ server. Caller có thể gọi explicit (vd app về foreground).
+    /// Fail-silent: nếu fetch fail, giữ nguyên offset cũ (chưa sync thì vẫn nil →
+    /// `currentTimestamp()` trả giờ máy thuần).
     func refresh() async {
-        do {
-            let server = try await fetchServerTimestamp()
-            cachedTimestamp = Int(server.timestamp)
-        } catch {
-            if cachedTimestamp == nil {
-                cachedTimestamp = Self.localTimestampMillis()
-            }
-        }
+        _ = try? await fetchServerTimestamp()
     }
 
     /// Fetch full `ServerTimestamp` (epoch ms + ISO). Throw nếu fetch/parse fail.
-    /// Đồng thời update cache khi success — dùng cho cả `ApeClient.serverTimestamp()`
-    /// và `refresh()`.
+    /// Đồng thời cập nhật `offsetMillis` khi success — dùng cho cả
+    /// `ApeClient.serverTimestamp()` và `refresh()`.
     func fetchServerTimestamp() async throws -> ServerTimestamp {
-        let url = baseURL.appendingPathComponent(config.path)
+        // Precedence: url (verbatim) > baseURL + path.
+        let url = config.url ?? baseURL.appendingPathComponent(config.path)
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
         request.timeoutInterval = 15
@@ -74,7 +77,8 @@ actor TimestampManager {
         }
         // Parse full envelope (`data.timestamp` + `data.timestampIso`).
         let server = try Self.parseServerTimestamp(data: data, fallbackParser: config.parser)
-        cachedTimestamp = Int(server.timestamp)
+        // Tính offset: chụp giờ máy ngay sau khi parse xong (offset thuần, không bù half-RTT).
+        offsetMillis = Int(server.timestamp) - Self.localTimestampMillis()
         return server
     }
 

@@ -32,6 +32,11 @@ a wrong edit wastes the PM's review time.
 - If a `features/<x>/` folder doesn't exist yet for a feature being discussed, you MAY
   create it with a `spec.md` (copy the shape of an existing feature spec).
 
+## Ngôn ngữ / Language
+Viết MỌI nội dung văn xuôi (decisions, spec, glossary, summary) bằng **tiếng Việt**.
+GIỮ NGUYÊN tiếng Anh: tên file, tên endpoint/field/bảng, ký hiệu code, tên flag, thuật ngữ
+kỹ thuật đã chuẩn. (Mục tiêu: người Việt đọc hiểu, nhưng định danh kỹ thuật không bị dịch sai.)
+
 ## Rules for the edits
 - Cite the source message id(s) in every decision/spec change you write, e.g.
   `(source: discord msg 1182…, 1182…)`. Provenance is mandatory.

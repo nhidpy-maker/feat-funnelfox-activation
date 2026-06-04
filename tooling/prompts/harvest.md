@@ -32,6 +32,11 @@ artifacts, `*.xcassets` binaries (but DO read color/asset *names* for design tok
    when the name matches** (this repo already has onboarding/report/explore/ai-speaking/
    monetization/home/…); create a new folder only for a genuinely new feature.
 
+## Ngôn ngữ / Language
+Viết MỌI văn xuôi (decisions, CONVENTIONS, spec, glossary, summary) bằng **tiếng Việt**.
+GIỮ tiếng Anh: tên endpoint/field/bảng/cột, ký hiệu code, tên flag/file, thuật ngữ kỹ thuật
+chuẩn. Trong `contracts/`, định danh kỹ thuật giữ nguyên — chỉ phần mô tả là tiếng Việt.
+
 ## Rules
 - **Cite the source file path** for every non-trivial claim, e.g. `(src: IIP505/doc/…md)`.
 - Capture what IS, not what should be. If something is mock/placeholder, label it.

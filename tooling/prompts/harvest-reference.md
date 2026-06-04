@@ -25,6 +25,10 @@ Read its `CLAUDE.md`/`README`/`doc/` first, then Glob/Grep/Read. Ignore `.git`, 
    different data shapes, different design tokens, a different approach to the same feature.
    For each: "Reference says X / Production says Y → PM decides." If nothing conflicts, say so.
 
+## Ngôn ngữ / Language
+Viết MỌI văn xuôi bằng **tiếng Việt**. GIỮ tiếng Anh: tên file/endpoint/field, ký hiệu code,
+thuật ngữ kỹ thuật chuẩn.
+
 ## Rules
 - Capture what IS in this code, labeled honestly (prototype/mock/experimental).
 - Don't restate production knowhow that's already in the SoT — only the delta/unique parts.

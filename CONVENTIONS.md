@@ -76,3 +76,18 @@ Resources/Fonts/      Bricolage Grotesque .ttf (auto-bundled via PBXFileSystemSy
 - `RevenueCatManager.isPremium` có các dòng test-toggle bị comment — đảm bảo kiểm tra entitlement thật mới là cái được biên dịch vào.
 - Re-target được hiện thực bằng cách **gọi lại endpoint onboarding**, không phải một API retarget riêng.
 - Code chết/không dùng: một số `Home/Components/*SheetContent.swift`, `LearningPathAnimationDemo.swift`, `STTServiceStub`/`TTSServiceStub`, `SpeakingScore` (đã bị `SessionScore` thay thế), `AISpeakingSceneDIContainer.swift`.
+
+## Phụ lục — quy ước engine logic (BA spec, thu từ `/private/tmp/languoso-logic-docs`)
+> Áp dụng cho dev/agent hiện thực engine BE/AI (chấm điểm, learning-path, badge/streak). **Design intent, chưa ship** —
+> đối chiếu `decisions/0004-learning-engine-logic.md` và `features/learning-path/spec.md`. Đây là quy ước nghiệp vụ, không phải code iOS.
+- **Thang điểm nhất quán** — đừng trộn: item (vocab/phrase/mission/quiz) chấm **0 / 0.5 / 1.0**; dim D1–D6 **0.0–1.0** continuous;
+  `L_score` **0–100**; `LessonScore` (card) là **Int**, `SessionScore` (sau session) là **Float**. Công thức trọng số cố định `0.25V + 0.25P + 0.50M`.
+- **Mọi LLM call phải có fallback rule-based/deterministic** (timeout ~5–10s → retry → fallback). Không bao giờ để LLM fail chặn flow user.
+  (vd: weekly review, init path, mascot intro, lesson scoring đều có nhánh fallback.)
+- **LLM không sáng tác content text** trong learning-path — chỉ pick (Mode A) hoặc ráp element (Mode B); mọi item có `source_element_id`.
+- **Pre-compute thay vì để LLM tính** các con số (available_options, progress_ratio, coverage) — tránh hallucinate; LLM chỉ *chọn*/diễn đạt.
+- **Copy tiếng Việt giọng đồng hành** cho text hướng tới user (weekly suggestion, checkpoint name): xưng "mình/bạn"; TRÁNH từ tiêu cực
+  (quá, chậm, không kịp, thất bại, tham vọng, vấn đề); DÙNG từ tích cực (cùng, thoải mái, vừa sức, đều, gợi ý). `cp_name` ≤40 ký tự, cấm số/dim-name/generic.
+- **NCKH-citation discipline**: các ngưỡng (Lw=18, 3-lesson batch, max-2-lỗi feedback, CEFR jump 50/100/125) đều bám nghiên cứu —
+  khi đổi số, ghi lại cơ sở (xem các bảng "NCKH"/"Pedagogy" trong tài liệu nguồn).
+- **Hint luôn neo Topic Anchor, không neo câu user** (chống drift dồn) — nguyên tắc kiến trúc, không chỉ là tinh chỉnh prompt.

@@ -31,6 +31,18 @@ checklist mission, các lỗi hàng đầu, badge kỹ năng yếu nhất, và C
 - [ ] AC3: Dimension toàn-không kích hoạt partial-summary fallback (ẩn dimension).
 - [ ] AC4: Có lesson kế tiếp → CTA "Start next lesson"; không có → "completed the path" + về home.
 
+## Logic engine — chấm điểm & overall (BA spec; src: `AI-Speaking/logic-cham-diem-lesson-overall.md`)
+> Cách BE/LLM tính ra `SessionScore` mà màn này render. Design intent. Xem `decisions/0004-learning-engine-logic.md` §1.
+- **1 LLM call** sau Talk + Quiz, input = full transcript + 5 quiz results + lesson metadata → output 6 dim (sub-dim),
+  `vocab_scores`/`phrase_scores`/`mission_scores`, `weakest_dim`/`weakest_sub_dim`, `lesson_feedback`.
+- **Công thức**: `V_score = Σvocab/5×100`, `P_score = Σphrase/3×100`, `M_score = Σmission/3×100`;
+  `L_score = 0.25·V + 0.25·P + 0.50·M`. Mỗi item chấm **0/0.5/1.0**. Final gộp quiz: `V_final = (talk_vocab+quiz_vocab)/(5+quiz_vocab_count)×100` (tương tự P).
+- **Text feedback per lesson** (NCKH-backed): khen trước → chỉ 1–2 lỗi chính có ví dụ sửa ("You said X → correct: Y") → 1 gợi ý actionable. Max 2 lỗi (cognitive load). Tiếng Anh + native language.
+- **Overall mỗi 3 lesson**: buffer 3 lesson → trung bình → weighted update `overall.L_score`/dims theo `batch_count`;
+  LLM sinh progress summary (strongest/focus/encouragement) + trend từng dim. UI checkpoint "X/Y lessons".
+- ⚠️ 6 dim engine-internal thang **0.0–1.0**; nhưng `LessonScore` (card) là **Int**, `SessionScore` là **Float** (xem `glossary.md` "Score"). Khớp scale khi map.
+
 ## Câu hỏi còn mở
 - Copy lẫn VN/EN ở các trạng thái loading/error — chuẩn hoá theo locale?
 - Mock `SkillProgress.mockSkills` v.v. chỉ dùng DEBUG/Preview — xác nhận không rò sang release.
+- (BA) Overall update mỗi 3 lesson + `last_overall_feedback` — endpoint `/learning/session/overall` hiện là doc-only; ai trigger batch (BE cron hay client)?

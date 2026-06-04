@@ -32,7 +32,17 @@ người dùng và render **learning path** do AI sinh. Chạy một lần trư�
 - [ ] AC4: Bước submit hiển thị loading ≥8s, xử lý response/timeout/disconnect, và hỗ trợ retry.
 - [ ] AC5: Khi thành công, màn learning-path render và onboarding được đánh dấu hoàn tất.
 
+## Logic engine — "Help me decide" duration (BA spec; src: `Learning-Path/help-me-decide-spec.md`)
+> Logic BE đứng sau sentinel `deadline_weeks = 999` ("help me decide") mà client gửi. Design intent ("Draft · chờ confirm").
+- Input: `current_cefr` + `target_cefr` (không thu `study_days_per_week` — đã bỏ khỏi OB flow).
+- **Jump table** số bài/bậc: A1→A2 **50** · A2→B1 **100** · B1→B2/B2→C1/C1→C2 **125** · maintain (gap=0) **40** (nhảy nhiều bậc cộng dồn từng leg).
+- **LPW default** theo level bắt đầu (Fogg *Tiny Habits*): A1=**3**, A2=**4**, B1/B2/C1=**5**.
+- Tính từng leg: `leg_weeks = ceil(leg_lessons / LPW[from_level])` → cộng dồn `total_weeks` → `total_months = round(total_weeks/4.33, 1)`.
+- Output OB: `{ deadline_weeks, lessons_per_week (= LPW default, source of truth), display_months, warning }`.
+  UI: "Khoảng X tháng" + "X bài/tuần". **Guardrail**: `total_months > 24` → warning gợi ý thu hẹp target.
+- Liên hệ: `lessons_per_week` này feed engine `learning-path` (Lw); KHÁC với hành vi client "luôn gửi nil" ở dưới — spec này đặt LPW auto từ CEFR.
+
 ## Câu hỏi mở
-- `studyDaysPerWeek` / `lessonsPerWeek` / `accent` luôn được gửi nil — có chủ đích cho v1?
+- `studyDaysPerWeek` / `lessonsPerWeek` / `accent` luôn được gửi nil — có chủ đích cho v1? (BA spec "Help me decide" muốn FE set `lessons_per_week` auto từ CEFR — đối chiếu.)
 - Một config JSON default-paywall hardcode (TODO) nằm trong engine — thay bằng remote config?
 - Đồng bộ FunnelFox/Stripe (`/subscriptions/stripe/register`) chỉ là doc-only / phía web — có cần luồng claim phía app không?

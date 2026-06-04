@@ -45,13 +45,17 @@ def push(repo: Path, branch: str) -> None:
 
 def open_pr(repo: Path, github_repo: str, base: str, branch: str,
             title: str, body: str, labels: list[str]) -> str:
-    """Create a PR via gh and return its URL."""
-    args = ["gh", "pr", "create",
-            "--repo", github_repo,
-            "--base", base,
-            "--head", branch,
-            "--title", title,
-            "--body", body]
-    for lab in labels:
-        args += ["--label", lab]
-    return run(args, repo)
+    """Create a PR via gh and return its URL. Labels are best-effort (a missing
+    label must never block the PR)."""
+    url = run(["gh", "pr", "create",
+               "--repo", github_repo,
+               "--base", base,
+               "--head", branch,
+               "--title", title,
+               "--body", body], repo)
+    if labels:
+        args = ["gh", "pr", "edit", url, "--repo", github_repo]
+        for lab in labels:
+            args += ["--add-label", lab]
+        run(args, repo, check=False)  # don't fail the run if a label is absent
+    return url

@@ -28,7 +28,7 @@ trao các cột mốc (checkpoint + tới 61 "wins"). Mục tiêu: luôn cho use
   (≥1.2 & ≥65 → +1; ≤0.6 hoặc <50 → −1; min 3, max 21); tính `needed_lpw_to_finish` + alignment (behind/on_track/ahead) +
   `projected_completion_date`; **off-track retarget** khi `days_since_last_lesson ≥ 7` (blocking modal: keep/retarget/dismiss). (src: `tong-hop-lp-ver1.md` §4.6)
 - **Lessons-per-week (Lw)** (src: `logic-lesson-per-week.md`): Lw **derived** `ceil(N_remaining/weeks_remaining)`, hiển thị box
-  "Mục tiêu tuần này" ở Home; **chỉ cảnh báo khi Lw > 18** → LLM gợi ý hạ target / dời deadline (fallback rule-based khi LLM fail >5s); no escalation.
+  "Mục tiêu tuần này" ở Home; **chỉ cảnh báo khi Lw > 30** (chốt — `decisions/0005`, ghi đè ngưỡng 18 trong doc) → LLM gợi ý hạ target / dời deadline (fallback rule-based khi LLM fail >5s); no escalation.
 - **Checkpoints** (4, sinh ở OB): hiển **plain marker** trên path (không status visual), passive achieve khi `overall[target_dim] ≥ target_score`. `cp_name` ≤40 ký tự, bám `specific_target`, cấm số/dim-name/generic. (src: `tong-hop-lp-ver1.md` §3.5, §4.7)
 - **Achievement / Wins** (tới 61): 5 Quality + **36 Per-Dim×CEFR** (≥5 lessons CEFR đó AND `dim_subset_avg ≥ threshold`) + 4 Streak (5/10/25/50 pass liên tiếp) + 4 Path Progress (25/50/75/100%) + 6 CEFR Halfway + 6 CEFR Mastered. Display max 3 inline/event theo priority. (src: `logic-update-lp-checkpoint-v2.md` §2–3, §A, §E)
 - **Pool coverage**: đo % pool đáp ứng `specific_target` (80/20 high/medium) → `gap_summary` + `missing_topics_hint` cho content team. (src: `tong-hop-lp-ver1.md` §3.7)
@@ -43,12 +43,17 @@ trao các cột mốc (checkpoint + tới 61 "wins"). Mục tiêu: luôn cho use
 - `contracts/design/tokens.json` → palette checkpoint/path (qua `home`/`gamification`).
 
 ## Tiêu chí nghiệm thu (← cổng CI — BA spec, chưa gate được bằng máy)
-- [ ] AC1: INIT sinh đúng **30 slot** (≤30% Mode B), mỗi slot có `source_element_id`; LLM Call #1 fail → fallback rule-based vẫn cho vào Paywall.
+- [ ] AC1: INIT sinh **batch 30 bài đầu** (= số HIỂN THỊ; tổng path thật = CEFR jump-table — `decisions/0005`) (≤30% Mode B), mỗi slot có `source_element_id`; LLM Call #1 fail → fallback rule-based vẫn cho vào Paywall.
 - [ ] AC2: PASS LESSON gate ở `L_score ≥ 50`; fail chèn 🔴 (max 2/node) đếm vào `total_lessons`.
 - [ ] AC3: PASS LEVEL ở ≥70% subset + `L_avg ≥ T_L[X]` → skip phần còn lại, jump CEFR; fail → Remedial 5 bài 1 vòng.
-- [ ] AC4: Lw derived đúng `ceil(N_remaining/weeks_remaining)`; **chỉ** Lw>18 mới gọi LLM gợi ý; fallback khi LLM timeout.
+- [ ] AC4: Lw derived đúng `ceil(N_remaining/weeks_remaining)`; **chỉ** Lw>30 mới gọi LLM gợi ý; fallback khi LLM timeout.
 - [ ] AC5: Weekly review điều chỉnh LPW theo `velocity_ratio`+`avg_L` (min 3/max 21); off-track modal khi nghỉ ≥7 ngày.
 - [ ] AC6: Wins trao 1 lần/win; Per-Dim star chỉ fire khi ≥5 lessons CEFR đó; display max 3 inline/event theo priority.
+
+## Đã chốt (2026-06-04 — xem `decisions/0005`)
+- **`total_lessons` = CEFR jump-table** (50/100/125/maintain 40, cộng dồn multi-level) — độ dài lộ trình thật. **"30 bài" chỉ là batch HIỂN THỊ** ở Plan Reveal + lô reveal đầu; app reveal dần phần còn lại (rolling).
+- **LPW auto theo CEFR** (A1=3, A2=4, B1/B2/C1=5), user không chọn; **cảnh báo khi > 30 bài/tuần** (ghi đè 18). Weekly review vẫn auto-adjust ±1 (min 3 / max 21).
+- **Bỏ `study_days_per_week`** (xem `onboarding/spec.md`). Product = **IIP506** (code repo dán nhãn IIP505 = cùng sản phẩm).
 
 ## Câu hỏi còn mở (từ tài liệu — "Open items")
 - LLM model (Gemini Flash vs Haiku vs GPT-4o-mini)? Rolling extend tới đâu khi gần done 30 bài?
@@ -62,4 +67,5 @@ trao các cột mốc (checkpoint + tới 61 "wins"). Mục tiêu: luôn cho use
 |---|---|---|---|---|
 | LP v3 (sizing) | `feature.learning-path` | draft (BA) | init 30 bài + Mode A/B + 4 CP + pool coverage | `decisions/0004-learning-engine-logic.md` |
 | checkpoint v5.1 | — | draft (BA) | pass level ở 70% subset, bỏ dim_avg gate, 61 wins | `decisions/0004-learning-engine-logic.md` |
-| Lw (lessons-per-week) | — | draft (BA) | Lw derived, cảnh báo >18, weekly cron | `decisions/0004-learning-engine-logic.md` |
+| Lw (lessons-per-week) | — | draft (BA) | Lw derived, weekly cron | `decisions/0004-learning-engine-logic.md` |
+| reconcile | `feature.learning-path` | accepted | total=CEFR jump-table (30=display), LPW auto + cảnh báo >30, bỏ study_days, product=IIP506 | `decisions/0005-lp-lpw-onboarding-iip506.md` |

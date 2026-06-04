@@ -74,7 +74,7 @@ cat > "$DIGEST_PLIST" <<PLIST
     <dict>
       <key>PYTHONPATH</key><string>$REPO/tooling/src</string>
       <key>PYTHONUNBUFFERED</key><string>1</string>
-      <key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+      <key>PATH</key><string>$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
       <key>SSL_CERT_FILE</key><string>$CERTIFI</string>
     </dict>
   <key>StartInterval</key><integer>3600</integer>

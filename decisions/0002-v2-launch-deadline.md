@@ -1,4 +1,4 @@
-# 0002 — V2 launch deadline is 2026-06-12
+# 0002 — Deadline ra mắt V2 là 2026-06-12
 
 - **Date:** 2026-06-04
 - **Status:** accepted
@@ -6,10 +6,10 @@
 - **Source:** discord msg 1511951782660669440
 
 ## Decision
-The launch deadline for **V2** is **2026-06-12** ("Chốt: deadline ra mắt bản V2 là 12/06/2026").
+Deadline ra mắt cho **V2** là **2026-06-12** ("Chốt: deadline ra mắt bản V2 là 12/06/2026").
 
 ## Why
-Confirmed ("chốt") release target for the V2 build.
+Mục tiêu phát hành cho build V2 đã được xác nhận ("chốt").
 
 ## Consequences
-- Feature work targeting V2 must land and ship-ready by 2026-06-12.
+- Mọi công việc feature nhắm tới V2 phải hoàn tất và sẵn sàng ship trước 2026-06-12.

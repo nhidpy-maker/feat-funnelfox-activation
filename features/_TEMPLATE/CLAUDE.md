@@ -1,20 +1,20 @@
-# <NAME> feature — agent context
+# <NAME> feature — ngữ cảnh cho agent
 
-You are working ONLY on the **<NAME>** feature. Load this before writing code.
+Bạn CHỈ làm việc trên feature **<NAME>**. Đọc file này trước khi viết code.
 
-## Read first (contracts — obey, never invent)
+## Đọc trước (contract — tuân theo, không tự bịa)
 - API: `../../contracts/api/openapi.yaml` → <endpoints>
 - DB: `../../contracts/db/schema.sql` → <tables>
 - Design: `../../contracts/design/tokens.json`
-- Vocabulary: `../../glossary.md`
-- What to build + grading: `./spec.md`
+- Từ vựng: `../../glossary.md`
+- Cần build gì + chấm điểm: `./spec.md`
 
-## Rules
-1. Stay in your lane — touch only <NAME> code + flag `feature.<name>`.
-2. Depend on contracts, not other features. Missing contract → flag a contract PR, don't work around.
-3. Self-test against the acceptance criteria 1:1.
-4. No hardcoded design values — use `tokens.json`.
-5. Build behind `feature.<name>` so it can ship dark.
+## Quy tắc
+1. Ở đúng phần việc của mình — chỉ động vào code <NAME> + flag `feature.<name>`.
+2. Phụ thuộc vào contract, không phụ thuộc vào feature khác. Thiếu contract → mở PR contract, đừng đi đường vòng.
+3. Tự kiểm thử khớp 1:1 với tiêu chí nghiệm thu.
+4. Không hardcode giá trị design — dùng `tokens.json`.
+5. Build sau flag `feature.<name>` để có thể ship dark.
 
-## Workflow
-- Branch `feat/<name>-<desc>` → implement → AC tests → PR → CI gate → merge to build.
+## Quy trình
+- Branch `feat/<name>-<desc>` → implement → test AC → PR → cổng CI → merge vào build.

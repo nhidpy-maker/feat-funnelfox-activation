@@ -2,35 +2,35 @@
 
 > **Owner (PM):** trungpt · **Status:** harvested (draft) · **Flag:** `feature.gamification`
 > Discord channel: **#feat-gamification**
-> PM owns this file. The digest agent may append/adjust it from chat decisions in
-> #feat-gamification; every change lands via a PR you approve.
-> _Body below reverse-engineered from Home/Onboarding components (src: IIP505)._
+> PM sở hữu file này. Digest agent có thể bổ sung/điều chỉnh từ các quyết định chat trong
+> #feat-gamification; mọi thay đổi đều qua PR bạn duyệt.
+> _Phần thân bên dưới được reverse-engineer từ các component Home/Onboarding (src: IIP505)._
 
-## Purpose
-Lightweight progress motivation woven into other screens: a **weekly lesson target**, a
-**streak badge**, and learning-path **checkpoint** bubbles. There is **no** XP/points/levels
-economy in the current code.
+## Mục đích
+Động lực tiến độ nhẹ nhàng được đan vào các màn hình khác: một **mục tiêu lesson theo tuần**, một
+**streak badge**, và các bong bóng **checkpoint** trên learning path. Code hiện tại **không** có
+nền kinh tế XP/điểm/level nào.
 
-## In scope (what actually exists)
-- **Weekly target** (real, server-backed): `WeeklyTarget {goal, targetPerWeek, completedThisWeek}` derived from the user profile (`UserMapper.toWeeklyTarget` ← `GET /auth/me`). Rendered on Home by `PersonalTargetCardView`: goal, "X/Y lessons" this week, info tooltip, and a warning row when `targetPerWeek > 30`. (src: `Domain/Entities/WeeklyTarget.swift`, `Home/Components/PersonalTargetCardView.swift`)
-- **Path checkpoints** (real, server-backed): `LearningPathCheckpoint {atLesson, type, message}` rendered as `CheckPoint` bubbles (3 palettes: pathProgress/quality/perDim) on both the onboarding path and the Home path. (src: `Home/Components/CheckPoint.swift`)
-- **Streak badge** (UI exists, data is a **hardcoded placeholder**): `HomeHeaderView.StreakBadgeView` (flame + count). `HomeViewModel.streak = 2` is hardcoded — no streak calculation/persistence. The badge views also appear unplaced in the live header layout.
+## Trong phạm vi (những gì thực sự đang có)
+- **Mục tiêu tuần** (thật, có server hậu thuẫn): `WeeklyTarget {goal, targetPerWeek, completedThisWeek}` lấy từ profile người dùng (`UserMapper.toWeeklyTarget` ← `GET /auth/me`). Render trên Home bởi `PersonalTargetCardView`: mục tiêu, "X/Y lessons" tuần này, tooltip thông tin, và một hàng cảnh báo khi `targetPerWeek > 30`. (src: `Domain/Entities/WeeklyTarget.swift`, `Home/Components/PersonalTargetCardView.swift`)
+- **Checkpoint trên path** (thật, có server hậu thuẫn): `LearningPathCheckpoint {atLesson, type, message}` render thành các bong bóng `CheckPoint` (3 palette: pathProgress/quality/perDim) trên cả path onboarding lẫn path Home. (src: `Home/Components/CheckPoint.swift`)
+- **Streak badge** (UI có, dữ liệu là **placeholder hardcode**): `HomeHeaderView.StreakBadgeView` (ngọn lửa + số đếm). `HomeViewModel.streak = 2` đang hardcode — không có tính toán/lưu streak. Các view badge này cũng chưa được đặt vào layout header thực tế.
 
-## Out of scope / absent
-- No XP, points, coins, levels, leaderboards, achievements, daily-streak persistence, or rewards system. CEFR "starting point"/"target level" pills are informational, not rewards.
-- Weekly-target data comes from the profile (owned by Home's data needs); paywall (pro badge) → `monetization`.
+## Ngoài phạm vi / chưa có
+- Không có XP, điểm, coin, level, leaderboard, achievement, lưu daily-streak, hay hệ thống reward. Các pill CEFR "starting point"/"target level" chỉ mang tính thông tin, không phải reward.
+- Dữ liệu mục tiêu tuần đến từ profile (thuộc nhu cầu dữ liệu của Home); paywall (pro badge) → `monetization`.
 
-## Contracts this feature depends on
-- `contracts/api/openapi.yaml` → `GET /auth/me` (weekly target); learning-path/lesson responses supply checkpoints.
+## Contract mà feature này phụ thuộc
+- `contracts/api/openapi.yaml` → `GET /auth/me` (mục tiêu tuần); các response learning-path/lesson cung cấp checkpoint.
 - `contracts/db/schema.sql` → `WeeklyTarget`, `LearningPathCheckpoint`, `LessonCheckpointType`, `Lesson.checkpoint`.
-- `contracts/design/tokens.json` → `color.component.badge` (streak/pro), `color.component.learningPath` (checkpoint palettes).
+- `contracts/design/tokens.json` → `color.component.badge` (streak/pro), `color.component.learningPath` (palette checkpoint).
 
-## Acceptance criteria  (← đây là cổng CI)
-- [ ] AC1: Weekly target card shows real `completedThisWeek/targetPerWeek` from the profile + the >30 warning.
-- [ ] AC2: Checkpoint bubbles render at their `atLesson` positions with the right palette.
-- [ ] AC3 (gap): Streak reflects a real computed value (currently hardcoded `2`).
+## Tiêu chí nghiệm thu  (← đây là cổng CI)
+- [ ] AC1: Card mục tiêu tuần hiển thị `completedThisWeek/targetPerWeek` thật từ profile + cảnh báo >30.
+- [ ] AC2: Bong bóng checkpoint render đúng vị trí `atLesson` với đúng palette.
+- [ ] AC3 (gap): Streak phản ánh giá trị tính toán thật (hiện đang hardcode `2`).
 
-## Open questions
-- Is a real **streak** (daily/weekly) in scope, or is the badge cosmetic for now?
-- Checkpoint palette is derived by array index, **ignoring** the backend `type` string (which is "currently free-form") — should it honor the server type?
-- Any appetite for a fuller gamification layer (XP/levels/achievements), or keep it minimal?
+## Câu hỏi còn mở
+- Một **streak** thật (daily/weekly) có nằm trong phạm vi không, hay badge chỉ mang tính trang trí lúc này?
+- Palette checkpoint đang suy ra theo index mảng, **bỏ qua** chuỗi `type` từ backend (vốn "hiện đang free-form") — có nên tôn trọng type của server không?
+- Có nhu cầu cho một lớp gamification đầy đủ hơn (XP/level/achievement) không, hay giữ tối giản?

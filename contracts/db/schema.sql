@@ -1,49 +1,49 @@
--- DATA CONTRACT — HARVESTED from the existing iOS app (IIP505 / "Languoso"), 2026-06-04.
--- PM-gated. Change via a contracts/ PR.
+-- DATA CONTRACT — HARVEST từ app iOS hiện có (IIP505 / "Languoso"), 2026-06-04.
+-- Do PM kiểm soát. Thay đổi qua một PR trong contracts/.
 --
--- ⚠️ THIS IS A MOBILE APP WITH **NO LOCAL SQL DATABASE**.
--- The only client-side persistence is the iOS Keychain (auth tokens, src:
--- Data/TokenStorage.swift) and UserDefaults (onboarding resume/flow-bucket state).
--- All shared data lives on the backend (see contracts/api/openapi.yaml).
+-- ⚠️ ĐÂY LÀ APP MOBILE **KHÔNG CÓ SQL DATABASE CỤC BỘ**.
+-- Persistence duy nhất ở phía client là iOS Keychain (auth token, src:
+-- Data/TokenStorage.swift) và UserDefaults (trạng thái onboarding resume/flow-bucket).
+-- Mọi dữ liệu dùng chung nằm ở backend (xem contracts/api/openapi.yaml).
 --
--- So instead of tables, this file captures the **in-memory Swift DOMAIN ENTITIES** —
--- the data shapes every feature passes around. These are structs/enums under
--- IIP505/Domain/Entities/, produced from SDK DTOs by IIP505/Data/Mappers/*.
--- They are written below as commented model blocks (NOT real DDL). `?` = optional.
--- "from X" = the Mapper / SDK call that produces it. Server field shapes are in the
--- OpenAPI contract; the renames below are where the Swift name differs from the API.
+-- Nên thay vì các bảng, file này ghi lại các **DOMAIN ENTITY Swift trong bộ nhớ** —
+-- các shape dữ liệu mà mọi feature truyền qua lại. Đây là struct/enum nằm dưới
+-- IIP505/Domain/Entities/, được tạo từ SDK DTO bởi IIP505/Data/Mappers/*.
+-- Chúng được viết dưới đây dưới dạng các khối model trong comment (KHÔNG phải DDL thật). `?` = optional.
+-- "from X" = lời gọi Mapper / SDK tạo ra nó. Shape field phía server nằm trong
+-- OpenAPI contract; các rename dưới đây là chỗ tên Swift khác với tên API.
 
 -- ════════════════════════════════════════════════════════════════════════════
 -- AUTH / USER
 -- ════════════════════════════════════════════════════════════════════════════
--- AuthSession (struct)            -- from AuthMapper ← sdk.auth.login
+-- AuthSession (struct)            -- từ AuthMapper ← sdk.auth.login
 --   user: User; accessToken: String; refreshToken: String
 --
--- User (struct)                   -- from UserMapper ← sdk.auth.login / sdk.auth.me
+-- User (struct)                   -- từ UserMapper ← sdk.auth.login / sdk.auth.me
 --   id, deviceId: String; isActive: Bool; createdAt: Date
 --   displayName?, nativeLocale?, targetLanguageId?, currentLevelId?: String
 --   age?: Int; onboardingCompletedAt?: Date
 --   email?, avatar?, timezone?: String; updatedAt?: Date
 --   lwRequired?, weeklyLessonsCompleted?: Int
 --   learningPath?: UserLearningPath; onboardingData?: UserOnboardingData
---   -- NOTE: mapper currently leaves `age` nil.
+--   -- LƯU Ý: mapper hiện để `age` là nil.
 --
--- UserLearningPath (struct)       -- compact summary embedded in User (from /auth/me)
+-- UserLearningPath (struct)       -- tóm tắt gọn nhúng trong User (từ /auth/me)
 --   pace?, target?: String; lwRequired?, totalLessonsToTarget?: Int
 --
--- UserOnboardingData (struct)     -- onboarding answers embedded in User
+-- UserOnboardingData (struct)     -- các câu trả lời onboarding nhúng trong User
 --   currentCEFR?, targetCEFR?, specificTarget?, l1Language?: String
 --   topics: [String]; deadlineWeeks?: Int
 
 -- ════════════════════════════════════════════════════════════════════════════
 -- ONBOARDING / LEARNING PATH
 -- ════════════════════════════════════════════════════════════════════════════
--- OnboardingSubmission (struct)   -- request → OnboardingMapper.toSDKRequest
+-- OnboardingSubmission (struct)   -- request → OnboardingMapper.toSDKRequest (gửi đi)
 --   userName?: String; age?: Int; currentCEFR: CEFRLevel; targetCEFR?: CEFRLevel
 --   specificTarget?: String; topics?: [String]; deadlineWeeks?, studyDaysPerWeek?, lessonsPerWeek?: Int
 --   persona?, accent?, feedbackStyle?: String; l1Language: String; targetLanguage: String
 --
--- LearningPath (struct)           -- from OnboardingMapper ← sdk.learning.onboarding
+-- LearningPath (struct)           -- từ OnboardingMapper ← sdk.learning.onboarding
 --   user: LearningPathUser; totalLessonsToTarget, totalLessonsJourney, lwRequired, lessonsPerDay: Int
 --   selectedContexts: [String]; pace: String; levelDistribution: [String:Int]
 --   lessons: [LearningPathLesson]; checkpoints: [LearningPathCheckpoint]; first3Details: [LearningPathLessonDetail]
@@ -52,12 +52,12 @@
 --   name?: String; currentCefr: String; targetCefr?, goal?, deadline?: String
 --   deadlineWeeks?: Int; l1Language, targetLanguage: String; studyDaysPerWeek?: Int; lwRequired: Int
 --
--- LearningPathLesson (struct)     -- planned roadmap entry
+-- LearningPathLesson (struct)     -- một entry roadmap đã lên kế hoạch
 --   order: Int; lessonRef, lessonId, level: String; phase?, context?, topic?, scenarioTitle?, backgroundScenario?: String
 --
 -- LearningPathCheckpoint (struct) -- atLesson: Int; type, message: String
 --
--- LearningPathLessonDetail (struct) -- prefetched detail for the first 3 lessons
+-- LearningPathLessonDetail (struct) -- chi tiết prefetch cho 3 lesson đầu tiên
 --   order: Int; lessonRef: String; setup?: String; level: String
 --   scenarioTitle?, scenarioDescription?: String; timeTalk?, timeQuiz?: Int
 --   contextName?, topicName?, introLesson?: String
@@ -69,7 +69,7 @@
 -- ════════════════════════════════════════════════════════════════════════════
 -- LESSONS / LESSON DETAIL
 -- ════════════════════════════════════════════════════════════════════════════
--- Lesson (struct)                 -- roadmap list item, from LessonMapper ← sdk.learning.listLessons
+-- Lesson (struct)                 -- item trong danh sách roadmap, từ LessonMapper ← sdk.learning.listLessons
 --   id, lessonRef: String; status: LessonStatus
 --   unlockedAt?, completedAt?: Date; lastScore?: LessonScore
 --   missions: [LessonMission]; scenario: LessonScenario; context: LessonContext; topic: LessonTopic; checkpoint?: LessonCheckpoint
@@ -78,13 +78,13 @@
 -- LessonCheckpointType (enum:String) quality | perDim | pathProgress
 -- LessonCheckpoint (struct)       type: LessonCheckpointType; message: String
 -- LessonMission (struct)          id, title: String; intro?, introAudioUrl?: String; order: Int
--- LessonScenario (struct)         id, title: String; description?, backgroundImageUrl?: String  (SDK backgroundImg → backgroundImageUrl)
+-- LessonScenario (struct)         id, title: String; description?, backgroundImageUrl?: String  (SDK backgroundImg → đổi tên thành backgroundImageUrl)
 -- LessonContext (struct)          id, name: String
 -- LessonTopic (struct)            id, name: String
--- LessonScore (struct)            -- last-score summary on a list item; INTEGER dims
+-- LessonScore (struct)            -- tóm tắt điểm gần nhất trên một item danh sách; các chiều kiểu INTEGER
 --   overallScore, d1Pronunciation, d2Fluency, d3Grammar, d4Vocabulary, d5Task, d6Register: Int; topTip?: String
 --
--- LessonDetail (struct)           -- from LessonMapper ← sdk.learning.lessonDetail
+-- LessonDetail (struct)           -- từ LessonMapper ← sdk.learning.lessonDetail
 --   id, lessonRef: String; intro?, introAudioUrl?: String; timeTalk?, timeQuiz?: Int
 --   scenario: LessonScenario; level: CEFRLevel
 --   missions: [LessonMission]; vocabulary: [LessonVocabulary]; phrases: [LessonPhrase]; questions: [LessonQuestion]
@@ -93,7 +93,7 @@
 -- LessonPhrase (struct)           id, text: String; meaningTarget?, meaningNative?, audioUrl?: String; order: Int
 --
 -- CEFRLevel (enum:String, CaseIterable)  a1="A1" a2 b1 b2 c1 c2="C2"
---   + computed talkDurationInSec: A1/A2=300, B1/B2=420, C1/C2=600
+--   + giá trị computed talkDurationInSec: A1/A2=300, B1/B2=420, C1/C2=600
 
 -- ════════════════════════════════════════════════════════════════════════════
 -- QUIZ
@@ -104,12 +104,12 @@
 -- QuizAnswer (enum + assoc)       mcq(index:Int) | readAloud(text:String) | sentenceBuild(sentence:String)
 -- QuizEvaluation (struct)         quizId: String; quizType: LessonQuestionType; score: Double(0.0/0.5/1.0); feedback?: String
 --                                 quizCompleted, quizTotal: Int; allQuizCompleted: Bool
--- QuizEvaluationError (enum:Error)  alreadyAnswered   (HTTP 409/ERR111 → client scores locally)
+-- QuizEvaluationError (enum:Error)  alreadyAnswered   (HTTP 409/ERR111 → client tự chấm điểm cục bộ)
 
 -- ════════════════════════════════════════════════════════════════════════════
 -- SPEAKING SESSION
 -- ════════════════════════════════════════════════════════════════════════════
--- SessionScore (struct)           -- full AI grade, from SpeakingSessionMapper ← sdk.learning.scoreLesson; FLOAT dims
+-- SessionScore (struct)           -- điểm AI đầy đủ, từ SpeakingSessionMapper ← sdk.learning.scoreLesson; các chiều kiểu FLOAT
 --   lessonId: String; overallScore(LScore), vScore, pScore, mScore: Double
 --   d1Pronunciation..d6Register: Double; subDims: [String:[String:Double]]
 --   vocab/phrase/mission Completed+Total: Int; topMistakesTotal: Int
@@ -120,19 +120,19 @@
 -- SessionScoreLessonInfo (struct) scenarioTitle?, contextName?, topicName?, level?: String
 -- SessionScoreNextLesson (struct) lessonId?, scenarioTitle?, contextName?, topicName?, level?: String
 --
--- SpeakingSessionEvent (enum + assoc)  -- mapped from SDK stream events
+-- SpeakingSessionEvent (enum + assoc)  -- map từ các stream event của SDK
 --   textChunk(String) | turnComplete(botText:String?, hint:String?, missionMoment:Bool, completedMissions:[String])
 --   | ttsReady(URL) | ttsUnavailable | sessionFinished(quizIds:[String]) | error(String)
 --
--- SpeakingTranscript (struct)     text: String; isFinal: Bool          -- on-device STT chunk
+-- SpeakingTranscript (struct)     text: String; isFinal: Bool          -- chunk STT on-device
 -- RecordingOutput (struct)        audioFileUrl?: URL; transcript: String
 -- SpeakingSessionResult (struct)  sessionId: String; recordingOutputs: [RecordingOutput]; fullTranscript: String; durationSeconds: Int; completedAt: Date
--- ConversationSource (enum)       lp | explore   -- sent as `source` on POST /conversations + lesson-detail query
+-- ConversationSource (enum)       lp | explore   -- gửi dưới dạng `source` trong POST /conversations + query lesson-detail
 --
--- SpeakingScore (struct) — LEGACY/UNUSED (4-dim; superseded by SessionScore; no mapper references it)
+-- SpeakingScore (struct) — LEGACY/KHÔNG DÙNG (4 chiều; đã bị SessionScore thay thế; không mapper nào tham chiếu)
 
 -- ════════════════════════════════════════════════════════════════════════════
--- EXPLORE  (ExploreContext* = live API model; ContextConversation* = sample/preview only)
+-- EXPLORE  (ExploreContext* = model API thật; ContextConversation* = chỉ là mẫu/preview)
 -- ════════════════════════════════════════════════════════════════════════════
 -- ExploreContext (struct)         id, slug, name: String; order, topicCount, progressPercent: Int; thumbnailUrl?: String
 -- ExploreTopic (struct)           id, slug, name: String; order, progressPercent: Int; scenarios: [ExploreScenario]
@@ -140,22 +140,22 @@
 --                                 completedCount, totalCount, progressPercent: Int; state: ExploreScenarioState; availableLessons: [ExploreAvailableLesson]
 -- ExploreAvailableLesson (struct) lessonId: String; cefr: CEFRLevel; cefrOrder: Int; done, recommended: Bool
 -- ExploreScenarioState (enum:String) start | resume | startOver
--- ContextConversation / ConversationTopic / ConversationScenario  -- preview-sample model (no SDK mapper); Explore VM maps live API into these for the legacy card UI
+-- ContextConversation / ConversationTopic / ConversationScenario  -- model mẫu-preview (không có SDK mapper); Explore VM map API thật vào đây cho UI card cũ
 
 -- ════════════════════════════════════════════════════════════════════════════
 -- DASHBOARD / REPORT  (+ gamification: weekly target)
 -- ════════════════════════════════════════════════════════════════════════════
--- Dashboard (struct)              -- from DashboardMapper ← sdk.learning.dashboard
+-- Dashboard (struct)              -- từ DashboardMapper ← sdk.learning.dashboard
 --   status: LearningStatus; qualityScore: [DashboardQualityScoreEntry]; learningTime: DashboardLearningTime; overallScore?: DashboardOverallScore
 -- LearningStatus (enum)           starter | active | behind | offPace
 -- DashboardPeriod (enum:String)   week | month
--- DashboardQualityScoreEntry      date: String("YYYY-MM-DD"); avgScore?: Double (nil = no lesson that day)
+-- DashboardQualityScoreEntry      date: String("YYYY-MM-DD"); avgScore?: Double (nil = ngày đó không có lesson)
 -- DashboardLearningTimeEntry      label: String; date?: String; durationMinutes: Int
 -- DashboardLearningTime           period: DashboardPeriod; entries: [..]; totalMinutes: Int; avgMinutes?: Int
 -- DashboardOverallScore           lScore: Double; dims: [String:Double]; weakestDim?, strongestDim?: String
 --                                 trend?: [String:String]; lastOverallFeedback?: String; lastUpdatedAt?: Date
--- WeeklyTarget (struct)           goal: String; targetPerWeek, completedThisWeek: Int   -- DERIVED from User by UserMapper.toWeeklyTarget
--- LearningCard / CardType (enum:String) starter="Starter" active behind offPace="OffPace"  -- home card UI variant (in-app, mirrors LearningStatus)
+-- WeeklyTarget (struct)           goal: String; targetPerWeek, completedThisWeek: Int   -- DẪN XUẤT từ User bởi UserMapper.toWeeklyTarget
+-- LearningCard / CardType (enum:String) starter="Starter" active behind offPace="OffPace"  -- biến thể UI của card home (trong app, phản chiếu LearningStatus)
 
 -- ════════════════════════════════════════════════════════════════════════════
 -- MONETIZATION
@@ -163,4 +163,4 @@
 -- PaywallPlacement (enum:String)  onboardingPaywall201="onboarding_paywall_201" | onboardingPaywall202 |
 --                                 settings | lessonHomeClick="lesson_home_click" | lessonExploreClick |
 --                                 bannerReportClick | retargetReportClick
---   -- drives the RevenueCat offering shown; entitlement id = "pro". No DTO (RevenueCat-native).
+--   -- quyết định offering RevenueCat được hiển thị; entitlement id = "pro". Không có DTO (native của RevenueCat).

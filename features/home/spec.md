@@ -2,40 +2,40 @@
 
 > **Owner (PM):** trungpt · **Status:** harvested (draft) · **Flag:** `feature.home`
 > Discord channel: **#feat-home**
-> PM owns this file. The digest agent may append/adjust it from chat decisions in
-> #feat-home; every change lands via a PR you approve.
-> _Body below reverse-engineered from `Presentation/Main/Home/*` (src: IIP505)._
+> PM sở hữu file này. Digest agent có thể bổ sung/điều chỉnh từ các quyết định chat trong
+> #feat-home; mọi thay đổi đều qua PR bạn duyệt.
+> _Phần thân bên dưới được reverse-engineer từ `Presentation/Main/Home/*` (src: IIP505)._
 
-## Purpose
-The learner's adaptive **learning-path home** — the default tab. Shows the serpentine
-sequence of lessons toward the user's target, weekly-target progress, and is the entry
-point into the speaking-lesson flow (ScenarioDetail → Speaking → Quiz → Summary).
+## Mục đích
+**Home learning-path thích ứng** của người học — tab mặc định. Hiển thị chuỗi lesson uốn lượn
+hướng tới mục tiêu của người dùng, tiến độ mục tiêu tuần, và là điểm vào của luồng speaking-lesson
+(ScenarioDetail → Speaking → Quiz → Summary).
 
-## In scope
-- Loads the lesson list and renders an animated serpentine path (`LearningPathView`) with per-node state: `completed` (good/medium/bad by score: ≥80 good, ≥60 medium, else bad), `current`, `locked`. (src: `Home/Components/LearningPathView.swift`)
-- Tapping the **current** node fetches lesson detail to read `pendingScore`, then routes to either resume-scoring (→ Summary) or a new lesson (→ ScenarioDetail). Double-tap guarded via `isResolvingLesson`. (src: `HomeViewModel.swift`)
-- Tapping a **locked** node triggers `paywallGate.show(.lessonHomeClick)`; **completed** nodes are inert.
-- Header with streak + Pro badge; weekly-target card (`PersonalTargetCardView`) showing the goal + `completedThisWeek / targetPerWeek`, with an over-target warning when `targetPerWeek > 30`.
-- "Personalizing for you" banner → "Adaptive Learning Path" explainer bottom sheet.
-- "Jump to current" floating button (scroll-to via `ScrollViewReader`).
-- Reloads lessons + weekly target whenever the Home router path returns to empty.
+## Trong phạm vi
+- Tải danh sách lesson và render một path uốn lượn có animation (`LearningPathView`) với trạng thái từng node: `completed` (good/medium/bad theo score: ≥80 good, ≥60 medium, còn lại bad), `current`, `locked`. (src: `Home/Components/LearningPathView.swift`)
+- Chạm node **current** sẽ fetch lesson detail để đọc `pendingScore`, rồi điều hướng tới hoặc resume-scoring (→ Summary) hoặc một lesson mới (→ ScenarioDetail). Chặn double-tap qua `isResolvingLesson`. (src: `HomeViewModel.swift`)
+- Chạm node **locked** kích hoạt `paywallGate.show(.lessonHomeClick)`; node **completed** thì trơ.
+- Header có streak + Pro badge; card mục tiêu tuần (`PersonalTargetCardView`) hiển thị mục tiêu + `completedThisWeek / targetPerWeek`, kèm cảnh báo vượt mục tiêu khi `targetPerWeek > 30`.
+- Banner "Personalizing for you" → bottom sheet giải thích "Adaptive Learning Path".
+- Nút nổi "Jump to current" (cuộn tới qua `ScrollViewReader`).
+- Tải lại lesson + mục tiêu tuần mỗi khi router path của Home trở về rỗng.
 
-## Out of scope (owned elsewhere)
-- The speaking-lesson screens it pushes → owned by `scenario-detail`, `ai-speaking`, `quizz-practice`, `lesson-summary`.
-- Paywall UI → `monetization`. Streak/weekly-target data semantics → `gamification`.
+## Ngoài phạm vi (do nơi khác sở hữu)
+- Các màn speaking-lesson mà nó push → thuộc `scenario-detail`, `ai-speaking`, `quizz-practice`, `lesson-summary`.
+- UI paywall → `monetization`. Ngữ nghĩa dữ liệu streak/mục tiêu tuần → `gamification`.
 
-## Contracts this feature depends on
-- `contracts/api/openapi.yaml` → `GET /learning/lessons` (list), `GET /learning/lessons/{id}` (detail, to read `pendingScore`), `GET /auth/me` (weekly target is **derived** from the profile).
+## Contract mà feature này phụ thuộc
+- `contracts/api/openapi.yaml` → `GET /learning/lessons` (danh sách), `GET /learning/lessons/{id}` (detail, để đọc `pendingScore`), `GET /auth/me` (mục tiêu tuần được **suy ra** từ profile).
 - `contracts/db/schema.sql` → `Lesson`, `LessonStatus`, `LessonScore`, `LessonCheckpoint`, `WeeklyTarget`.
 - `contracts/design/tokens.json` → `color.component.learningPath`, `color.component.badge`, brand ramp.
 
-## Acceptance criteria  (← đây là cổng CI; feature không merge vào build tới khi xanh)
-- [ ] AC1: Path renders nodes in `completed`/`current`/`locked` states matching lesson status + score thresholds.
-- [ ] AC2: Tapping the current node with `pendingScore == true` routes to Summary (scoring); otherwise to ScenarioDetail.
-- [ ] AC3: Tapping a locked node opens the paywall at placement `lesson_home_click`.
-- [ ] AC4: Weekly-target card shows `completedThisWeek/targetPerWeek` and the >30 warning row.
-- [ ] AC5: Returning to Home reloads lessons + weekly target.
+## Tiêu chí nghiệm thu  (← đây là cổng CI; feature không merge vào build tới khi xanh)
+- [ ] AC1: Path render các node ở trạng thái `completed`/`current`/`locked` khớp lesson status + ngưỡng score.
+- [ ] AC2: Chạm node current khi `pendingScore == true` thì điều hướng tới Summary (scoring); ngược lại tới ScenarioDetail.
+- [ ] AC3: Chạm node locked mở paywall tại placement `lesson_home_click`.
+- [ ] AC4: Card mục tiêu tuần hiển thị `completedThisWeek/targetPerWeek` và hàng cảnh báo >30.
+- [ ] AC5: Quay lại Home thì tải lại lesson + mục tiêu tuần.
 
-## Open questions
-- `streak` and `isPro` are **hardcoded placeholders** in `HomeViewModel` (`streak = 2`, `isPro = true`) — wire to real data? (→ gamification / monetization)
-- Several `Home/Components/*SheetContent.swift` and `LearningPathAnimationDemo.swift` are dead/unused — keep or delete?
+## Câu hỏi còn mở
+- `streak` và `isPro` đang là **placeholder hardcode** trong `HomeViewModel` (`streak = 2`, `isPro = true`) — nối với dữ liệu thật? (→ gamification / monetization)
+- Một số file `Home/Components/*SheetContent.swift` và `LearningPathAnimationDemo.swift` là code chết/không dùng — giữ hay xoá?

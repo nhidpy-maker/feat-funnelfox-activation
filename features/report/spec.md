@@ -1,39 +1,39 @@
 # Feature: Report
 
 > **Owner (PM):** trungpt · **Status:** harvested (draft) · **Flag:** `feature.report`
-> Discord channel: **#feat-report**
-> PM owns this file. The digest agent may append/adjust it from chat decisions in
-> #feat-report; every change lands via a PR you approve.
-> _Body below reverse-engineered from `Presentation/Main/Report/*` (src: IIP505)._
+> Kênh Discord: **#feat-report**
+> PM sở hữu file này. Digest agent có thể bổ sung/chỉnh sửa từ các quyết định trong chat ở
+> #feat-report; mọi thay đổi đều đi qua một PR do bạn phê duyệt.
+> _Phần thân bên dưới được dựng ngược từ `Presentation/Main/Report/*` (src: IIP505)._
 
-## Purpose
-The learner **dashboard** (third tab) — overall L-Score, target/profile summary, per-skill
-breakdown, and two time-series charts (quality score + weekly learning time). Also the
-entry point to Settings and Language.
+## Mục đích
+**Dashboard** của người học (tab thứ ba) — L-Score tổng, tóm tắt target/profile, phân tích
+theo từng kỹ năng, và hai biểu đồ chuỗi thời gian (quality score + thời lượng học theo tuần).
+Đồng thời là điểm vào Settings và Language.
 
-## In scope
-- Loads dashboard overview + current user in parallel; computes `lScore`, the `CardType` (starter/active/behind/offPace from dashboard status), and the six `SkillProgress` dims (D1–D6). (src: `ReportViewModel.swift`)
-- `ProfileSummary`: avatar, display name, score ring; `TargetCardView` (onboarding target / CEFR / duration). Editing the target opens `TargetModifyBottomSheet` → **re-target gated behind** `paywallGate.show(.retargetReportClick)` (premium only).
-- `LearningCardView` status banner → `paywallGate.show(.bannerReportClick)`.
-- Two independent charts, each with its own period state (This week / This month) and lifecycle (`QualityChartHolder`, `WeeklyChartHolder`): period dropdown, skeleton loading, error + retry.
-- Settings entry via the leading nav button (pushes Setting within the Report stack).
+## Trong phạm vi
+- Nạp dashboard overview + người dùng hiện tại song song; tính `lScore`, `CardType` (starter/active/behind/offPace từ trạng thái dashboard), và sáu dim `SkillProgress` (D1–D6). (src: `ReportViewModel.swift`)
+- `ProfileSummary`: avatar, tên hiển thị, vòng score; `TargetCardView` (target onboarding / CEFR / thời lượng). Sửa target mở `TargetModifyBottomSheet` → **re-target được gate sau** `paywallGate.show(.retargetReportClick)` (chỉ premium).
+- Banner trạng thái `LearningCardView` → `paywallGate.show(.bannerReportClick)`.
+- Hai biểu đồ độc lập, mỗi cái có state period riêng (Tuần này / Tháng này) và vòng đời riêng (`QualityChartHolder`, `WeeklyChartHolder`): dropdown period, skeleton loading, error + retry.
+- Điểm vào Settings qua nút nav bên trái (push Setting trong stack Report).
 
-## Out of scope (owned elsewhere)
-- Settings & Language screens (pushed within this stack) → `setting`, `language`.
-- Paywall UI → `monetization`. Score computation → server-side.
+## Ngoài phạm vi (thuộc nơi khác)
+- Màn Settings & Language (push trong stack này) → `setting`, `language`.
+- UI paywall → `monetization`. Tính score → phía server.
 
-## Contracts this feature depends on
-- `contracts/api/openapi.yaml` → `GET /learning/dashboard?days&period` (called 3× — overview + per chart), `GET /auth/me`; re-target is implemented via `POST /learning/onboarding` (re-onboarding), then re-fetch `/auth/me`.
+## Các contract feature này phụ thuộc
+- `contracts/api/openapi.yaml` → `GET /learning/dashboard?days&period` (gọi 3 lần — overview + mỗi chart), `GET /auth/me`; re-target hiện thực qua `POST /learning/onboarding` (re-onboarding), rồi re-fetch `/auth/me`.
 - `contracts/db/schema.sql` → `Dashboard`, `DashboardLearningTime`, `DashboardOverallScore`, `DashboardPeriod`, `User`, `CardType`, `LearningStatus`.
-- `contracts/design/tokens.json` → chart colors, brand ramp, `color.semantic`.
+- `contracts/design/tokens.json` → màu chart, brand ramp, `color.semantic`.
 
 ## Acceptance criteria  (← đây là cổng CI)
-- [ ] AC1: Dashboard loads overall L-Score + 6 skill dims; skeleton + retry on failure.
-- [ ] AC2: Each chart has independent week/month period switching with its own load/error state.
-- [ ] AC3: Editing the target opens the paywall at `retarget_report_click`; on premium, submits re-target and refreshes the profile.
-- [ ] AC4: The status banner opens the paywall at `banner_report_click`.
+- [ ] AC1: Dashboard nạp được L-Score tổng + 6 skill dim; skeleton + retry khi thất bại.
+- [ ] AC2: Mỗi chart chuyển đổi period tuần/tháng độc lập với load/error state riêng.
+- [ ] AC3: Sửa target mở paywall tại `retarget_report_click`; khi premium, nộp re-target và refresh profile.
+- [ ] AC4: Banner trạng thái mở paywall tại `banner_report_click`.
 
-## Open questions
-- Charts fall back to `.preview` **mock** data on empty API responses — should empty render a true empty-state instead?
-- `targetCEFR` fixed to English in v1; `deadlineWeeks` UI works in months internally (`/4`, `*4`). Confirm intended.
-- Avatar edit + score tooltip handlers are empty stubs — in scope for v1?
+## Câu hỏi mở
+- Chart fallback về dữ liệu **mock** `.preview` khi API trả về rỗng — khi rỗng có nên render một empty-state thật không?
+- `targetCEFR` cố định là English ở v1; UI `deadlineWeeks` xử lý theo tháng ở nội bộ (`/4`, `*4`). Xác nhận đúng ý.
+- Handler sửa avatar + tooltip score là stub rỗng — có thuộc phạm vi v1?

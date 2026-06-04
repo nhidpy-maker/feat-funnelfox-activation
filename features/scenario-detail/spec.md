@@ -1,38 +1,38 @@
 # Feature: Scenario Detail
 
 > **Owner (PM):** trungpt · **Status:** harvested (draft) · **Flag:** `feature.scenario-detail`
-> Discord channel: **#feat-scenario-detail**
-> PM owns this file. The digest agent may append/adjust it from chat decisions in
-> #feat-scenario-detail; every change lands via a PR you approve.
-> _Body below reverse-engineered from `Presentation/Main/AISpeaking/ScenarioDetail/*` (src: IIP505)._
+> Kênh Discord: **#feat-scenario-detail**
+> PM sở hữu file này. Digest agent có thể bổ sung/chỉnh sửa từ các quyết định trong chat ở
+> #feat-scenario-detail; mọi thay đổi đều đi qua một PR do bạn phê duyệt.
+> _Phần thân bên dưới được dựng ngược từ `Presentation/Main/AISpeaking/ScenarioDetail/*` (src: IIP505)._
 
-## Purpose
-The **pre-session briefing** the user sees before the live conversation: the situation
-intro, the missions, and a "quick look" at the vocabulary + phrases — narrated by the
-mascot — with an auto-start countdown into the talk.
+## Mục đích
+**Phần brief trước session** mà người dùng thấy trước cuộc hội thoại trực tiếp: intro tình
+huống, các mission, và một "quick look" về vocabulary + phrase — do mascot thuyết minh —
+kèm đếm ngược tự khởi động vào cuộc nói chuyện.
 
-## In scope
-- Loads lesson detail and steps through `situation → mission → quickLook → summary`. Each step plays section audio (remote `introAudioUrl` if http(s), else **on-device TTS fallback** of the text); the mascot lipsyncs and plays per-step gestures. (src: `ScenarioDetailViewModel.swift`)
-- Summary step shows tappable vocabulary **chips** and phrases; tapping opens a detail bottom sheet (`WordDetailSheetView` / `PhraseDetailSheetView`) and plays the word/phrase audio (remote URL or TTS fallback).
-- **Idle auto-start**: after the summary prompt finishes, a 5s idle threshold then a visible 5s countdown auto-starts the lesson; any drag/tap resets it.
-- **`pendingScore` redirect**: if the lesson is finished-but-unscored, skips the briefing and routes straight to scoring/Summary (`onResumeScoring(conversationId)`).
-- Error path: `NoLessonSheetContent` (Try Again / Back to Home); scene-phase handling stops/resumes audio on background/foreground.
+## Trong phạm vi
+- Nạp lesson detail và đi qua các bước `situation → mission → quickLook → summary`. Mỗi bước phát audio của section (remote `introAudioUrl` nếu là http(s), ngược lại **fallback TTS on-device** của text); mascot lipsync và chơi gesture theo từng bước. (src: `ScenarioDetailViewModel.swift`)
+- Bước summary hiện các **chip** vocabulary và phrase bấm được; bấm vào mở bottom sheet chi tiết (`WordDetailSheetView` / `PhraseDetailSheetView`) và phát audio của từ/cụm từ (URL remote hoặc fallback TTS).
+- **Tự khởi động khi idle**: sau khi prompt summary đọc xong, ngưỡng idle 5s rồi một đếm ngược 5s hiển thị tự khởi động lesson; bất kỳ drag/tap nào cũng reset lại.
+- **Redirect `pendingScore`**: nếu lesson đã finished-nhưng-chưa-scored, bỏ qua phần brief và đi thẳng tới scoring/Summary (`onResumeScoring(conversationId)`).
+- Đường lỗi: `NoLessonSheetContent` (Try Again / Back to Home); xử lý scene-phase dừng/tiếp tục audio khi background/foreground.
 
-## Out of scope (owned elsewhere)
-- The conversation itself → `ai-speaking`. Scoring → `lesson-summary`. Lesson list/roadmap → `home` / `lesson`.
+## Ngoài phạm vi (thuộc nơi khác)
+- Bản thân cuộc hội thoại → `ai-speaking`. Chấm điểm → `lesson-summary`. Danh sách lesson/roadmap → `home` / `lesson`.
 
-## Contracts this feature depends on
-- `contracts/api/openapi.yaml` → `GET /learning/lessons/{lessonId}?source=` (LP → no source; explore → `source=explore`).
+## Các contract feature này phụ thuộc
+- `contracts/api/openapi.yaml` → `GET /learning/lessons/{lessonId}?source=` (LP → không source; explore → `source=explore`).
 - `contracts/db/schema.sql` → `LessonDetail`, `LessonScenario`, `LessonMission`, `LessonVocabulary`, `LessonPhrase`.
-- `contracts/design/tokens.json` → brand ramp, glass/sheet styling.
+- `contracts/design/tokens.json` → brand ramp, styling glass/sheet.
 
 ## Acceptance criteria  (← đây là cổng CI)
-- [ ] AC1: Lesson detail loads; steps play their audio (remote URL preferred, TTS fallback when missing).
-- [ ] AC2: Tapping a vocab chip / phrase opens its detail sheet and plays its audio.
-- [ ] AC3: After the summary prompt, idle → 5s countdown → auto-starts the conversation; interaction resets it.
-- [ ] AC4: A `pendingScore` lesson skips the briefing and routes to scoring.
-- [ ] AC5: Load failure shows the No-Lesson sheet with Try Again / Back to Home.
+- [ ] AC1: Lesson detail nạp được; các bước phát audio của mình (ưu tiên URL remote, fallback TTS khi thiếu).
+- [ ] AC2: Bấm một chip vocab / phrase mở sheet chi tiết và phát audio của nó.
+- [ ] AC3: Sau prompt summary, idle → đếm ngược 5s → tự khởi động hội thoại; tương tác reset lại.
+- [ ] AC4: Lesson có `pendingScore` bỏ qua phần brief và đi tới scoring.
+- [ ] AC5: Lỗi nạp hiện sheet No-Lesson với Try Again / Back to Home.
 
-## Open questions
-- iOS 26 path uses `.glassEffect`; legacy path uses `Ios26Button` fallback — confirm both render correctly.
-- "quickLook"/"summary" mascot prompts are hardcoded strings — should they be server- or config-driven?
+## Câu hỏi mở
+- Đường iOS 26 dùng `.glassEffect`; đường legacy dùng fallback `Ios26Button` — xác nhận cả hai render đúng.
+- Prompt mascot "quickLook"/"summary" là chuỗi hardcode — nên server- hay config-driven?

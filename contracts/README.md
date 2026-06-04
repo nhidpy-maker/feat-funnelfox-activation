@@ -1,26 +1,28 @@
-# contracts/ — the PM-gated shared interfaces 🔒
+# contracts/ — interface dùng chung, do PM kiểm soát 🔒
 
-**This folder is the single thing every feature depends on — and the single thing
-no feature may change unilaterally.** Features depend on `contracts/`, never on each
-other. That's what lets multiple feature teams + their AI build in parallel without
-colliding.
+**Đây là thứ duy nhất mọi feature đều phụ thuộc vào — và cũng là thứ duy nhất
+không feature nào được phép tự ý thay đổi.** Các feature phụ thuộc vào `contracts/`,
+không phụ thuộc lẫn nhau. Chính điều này cho phép nhiều team feature cùng AI của họ
+phát triển song song mà không đụng nhau.
 
-## What lives here
-- `api/openapi.yaml` — the HTTP contract. Models **every** backend host in one spec
-  (English Tutor example has two: the new chatbot API and the legacy learning-path host).
-- `db/schema.sql` + `db/migrations/` — the data contract.
-- `design/tokens.json` — the design contract (the Figma source of truth, exported).
+## Có gì ở đây
+- `api/openapi.yaml` — contract HTTP. Mô tả **mọi** backend host trong một spec duy nhất
+  (ví dụ English Tutor có hai host: API chatbot mới và host learning-path cũ).
+- `db/schema.sql` + `db/migrations/` — contract dữ liệu.
+- `design/tokens.json` — contract thiết kế (nguồn sự thật từ Figma, đã export).
 
-## The gate
-`.github/CODEOWNERS` makes any PR touching `contracts/**` **require the PM's review**
-before it can merge — automatically, for everyone, including agents. The digest agent
-is explicitly forbidden from editing this folder; it only *flags* needed changes.
+## Cổng kiểm soát
+`.github/CODEOWNERS` bắt buộc mọi PR đụng vào `contracts/**` đều **phải được PM review**
+trước khi merge — tự động, áp dụng cho tất cả, kể cả agent. Digest agent bị cấm tuyệt đối
+chỉnh sửa thư mục này; nó chỉ *gắn cờ* những thay đổi cần thiết.
 
-## How a contract changes
-1. A feature dev (or PM) opens a PR that edits a file here, with a clear "why" and the
-   downstream features affected.
-2. PM reviews. Because it's a shared interface, PM checks no in-flight feature breaks.
-3. Merge → every feature's `CLAUDE.md` now imports the new contract on next pull.
+## Cách thay đổi một contract
+1. Một feature dev (hoặc PM) mở PR sửa file ở đây, kèm "why" rõ ràng và các feature
+   downstream bị ảnh hưởng.
+2. PM review. Vì đây là interface dùng chung, PM kiểm tra không có feature nào đang
+   làm dở bị vỡ.
+3. Merge → ở lần pull tiếp theo, `CLAUDE.md` của mọi feature sẽ import contract mới.
 
-Treat these files as versioned APIs: additive changes are cheap; breaking changes need
-a migration note and a heads-up to the affected feature teams.
+Hãy coi các file này như API có version: thay đổi kiểu cộng thêm (additive) thì rẻ;
+thay đổi gây phá vỡ (breaking) thì cần một migration note và phải báo trước cho các
+team feature bị ảnh hưởng.

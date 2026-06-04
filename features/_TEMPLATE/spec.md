@@ -1,27 +1,27 @@
 # Feature: <NAME>
 
-> **Owner (PM):** <who> · **Status:** draft|active|done · **Current version:** v1 · **Flag:** `feature.<name>`
+> **Owner (PM):** <ai> · **Status:** draft|active|done · **Current version:** v1 · **Flag:** `feature.<name>`
 
-## Purpose
-<one paragraph: what the user gets — mô tả TRẠNG THÁI ĐÍCH hiện tại (version mới nhất)>
+## Mục đích
+<một đoạn: người dùng nhận được gì — mô tả TRẠNG THÁI ĐÍCH hiện tại (version mới nhất)>
 
-## In scope
-- <bullet>
+## Trong phạm vi
+- <gạch đầu dòng>
 
-## Out of scope (owned elsewhere)
-- <bullet → which other feature owns it>
+## Ngoài phạm vi (do nơi khác sở hữu)
+- <gạch đầu dòng → feature nào sở hữu>
 
-## Contracts this feature depends on
+## Contract mà feature này phụ thuộc
 - `contracts/api/openapi.yaml` → <endpoints>
 - `contracts/db/schema.sql` → <tables>
 - `contracts/design/tokens.json`
 
-## Acceptance criteria  (← the CI gate)
-- [ ] AC1: <observable, testable behaviour>
+## Tiêu chí nghiệm thu  (← cổng CI)
+- [ ] AC1: <hành vi quan sát được, kiểm thử được>
 - [ ] AC2: ...
 
-## Open questions
-- <undecided things for the digest to resolve from chat>
+## Câu hỏi còn mở
+- <những điểm chưa quyết, để digest chốt từ chat>
 
 ## Versions / Changelog
 > Spec ở trên luôn mô tả **version mới nhất**. Mục này giữ vết v1 → v2 → … (vì sao đổi).

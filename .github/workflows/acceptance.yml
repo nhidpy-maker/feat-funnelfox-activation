@@ -11,12 +11,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # cần đủ lịch sử để git tính được merge-base cho diff
 
       - name: Digest PRs must not touch contracts/
         run: |
-          base="origin/${{ github.base_ref }}"
-          git fetch origin "${{ github.base_ref }}" --depth=1
-          changed=$(git diff --name-only "$base"...HEAD)
+          base="${{ github.base_ref }}"
+          changed=$(git diff --name-only "origin/$base...HEAD")
           echo "Changed files:"; echo "$changed"
           if echo "$changed" | grep -q '^contracts/' \
              && [ "${{ contains(github.event.pull_request.labels.*.name, 'digest') }}" = "true" ]; then

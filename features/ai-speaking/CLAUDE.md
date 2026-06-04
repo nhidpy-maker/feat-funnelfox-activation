@@ -1,22 +1,21 @@
-# AI Speaking feature — agent context
+# AI Speaking feature — ngữ cảnh cho agent
 
-You are working ONLY on the **AI Speaking** feature. Load this before writing code.
-Discord channel for this feature: **#feat-ai-speaking**. This file is generated from the
-SoT — treat it as authoritative.
+Bạn CHỈ làm việc trên feature **AI Speaking**. Đọc file này trước khi viết code.
+Discord channel của feature: **#feat-ai-speaking**. File này được sinh ra từ SoT — coi như nguồn chuẩn.
 
-## Read first (contracts — obey, never invent)
+## Đọc trước (contract — tuân theo, không tự bịa)
 - API: `../../contracts/api/openapi.yaml`
 - DB: `../../contracts/db/schema.sql`
 - Design: `../../contracts/design/tokens.json`
-- Vocabulary: `../../glossary.md`
-- What to build + grading: `./spec.md` (the acceptance criteria ARE the gate)
+- Từ vựng: `../../glossary.md`
+- Cần build gì + chấm điểm: `./spec.md` (tiêu chí nghiệm thu CHÍNH LÀ cổng)
 
-## Rules
-1. **Stay in your lane.** Touch only AI Speaking code + flag `feature.ai-speaking`.
-2. **Depend on contracts, not other features.** Missing contract → flag a `contracts/` PR, don't work around.
-3. **Self-test against the acceptance criteria 1:1.**
-4. **No hardcoded design values** — pull from `tokens.json`.
-5. Build behind `feature.ai-speaking` so a half-done feature ships dark.
+## Quy tắc
+1. **Ở đúng phần việc của mình.** Chỉ động vào code AI Speaking + flag `feature.ai-speaking`.
+2. **Phụ thuộc vào contract, không phụ thuộc vào feature khác.** Thiếu contract → mở PR `contracts/`, đừng đi đường vòng.
+3. **Tự kiểm thử khớp 1:1 với tiêu chí nghiệm thu.**
+4. **Không hardcode giá trị design** — lấy từ `tokens.json`.
+5. Build sau flag `feature.ai-speaking` để feature chưa xong vẫn ship dark được.
 
-## Workflow
-- Branch `feat/ai-speaking-<desc>` → implement → AC tests → PR → CI gate → merge to the build.
+## Quy trình
+- Branch `feat/ai-speaking-<desc>` → implement → test AC → PR → cổng CI → merge vào build.

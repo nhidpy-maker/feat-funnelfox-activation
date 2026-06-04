@@ -1,22 +1,22 @@
 # Onboarding feature — agent context
 
-You are working ONLY on the **Onboarding** feature. Load this before writing code.
-Discord channel for this feature: **#feat-onboarding**. This file is generated from the
-SoT — treat it as authoritative.
+Bạn CHỈ làm việc trên feature **Onboarding**. Nạp file này trước khi viết code.
+Kênh Discord của feature: **#feat-onboarding**. File này được sinh ra từ
+SoT — coi như nguồn thẩm quyền.
 
-## Read first (contracts — obey, never invent)
+## Đọc trước (contract — tuân theo, không tự bịa)
 - API: `../../contracts/api/openapi.yaml`
 - DB: `../../contracts/db/schema.sql`
 - Design: `../../contracts/design/tokens.json`
-- Vocabulary: `../../glossary.md`
-- What to build + grading: `./spec.md` (the acceptance criteria ARE the gate)
+- Thuật ngữ: `../../glossary.md`
+- Cần build gì + chấm điểm: `./spec.md` (acceptance criteria CHÍNH LÀ cổng)
 
-## Rules
-1. **Stay in your lane.** Touch only Onboarding code + flag `feature.onboarding`.
-2. **Depend on contracts, not other features.** Missing contract → flag a `contracts/` PR, don't work around.
-3. **Self-test against the acceptance criteria 1:1.**
-4. **No hardcoded design values** — pull from `tokens.json`.
-5. Build behind `feature.onboarding` so a half-done feature ships dark.
+## Quy tắc
+1. **Đúng phạm vi của mình.** Chỉ động vào code Onboarding + flag `feature.onboarding`.
+2. **Phụ thuộc vào contract, không phụ thuộc feature khác.** Thiếu contract → mở PR vào `contracts/`, đừng làm vòng tránh.
+3. **Tự test đối chiếu 1:1 với acceptance criteria.**
+4. **Không hardcode giá trị design** — lấy từ `tokens.json`.
+5. Build sau flag `feature.onboarding` để feature làm dở vẫn ship dark.
 
 ## Workflow
-- Branch `feat/onboarding-<desc>` → implement → AC tests → PR → CI gate → merge to the build.
+- Branch `feat/onboarding-<desc>` → implement → test AC → PR → cổng CI → merge vào build.

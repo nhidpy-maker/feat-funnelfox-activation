@@ -2,41 +2,41 @@
 
 > **Owner (PM):** trungpt · **Status:** harvested (draft) · **Flag:** `feature.ai-speaking`
 > Discord channel: **#feat-ai-speaking**
-> PM owns this file. The digest agent may append/adjust it from chat decisions in
-> #feat-ai-speaking; every change lands via a PR you approve.
-> _Body below reverse-engineered from `Presentation/Main/AISpeaking/Speaking/*` (src: IIP505)._
+> PM sở hữu file này. Digest agent có thể bổ sung/điều chỉnh từ các quyết định chat trong
+> #feat-ai-speaking; mọi thay đổi đều qua PR bạn duyệt.
+> _Phần thân bên dưới được reverse-engineer từ `Presentation/Main/AISpeaking/Speaking/*` (src: IIP505)._
 
-## Purpose
-The **live, voice-driven roleplay** at the heart of a lesson: the user holds a mic to speak
-to an AI **mascot**, sees their live transcript and the mascot's streamed reply (text + TTS),
-and works toward the lesson's "missions" until the talk timer runs out or the server ends
-the session. Then it hands off to the Quiz.
+## Mục đích
+Phần **roleplay trực tiếp, điều khiển bằng giọng nói** là trái tim của một lesson: người dùng
+giữ mic để nói với một AI **mascot**, thấy transcript trực tiếp của mình cùng câu trả lời stream
+của mascot (text + TTS), và làm tới các "missions" của lesson cho đến khi đồng hồ nói hết giờ hoặc
+server kết thúc session. Sau đó chuyển tiếp sang Quiz.
 
-## In scope
-- Creates a conversation, streams an **opening mascot turn**, then streams user turns over **SSE**. Live on-device STT during recording; commits transcript + uploaded audio per turn. (src: `SpeakingViewModel.swift`, `Components/States/*`)
-- **Press-and-hold mic** rules: <1s → "too short" toast (ignored); ≥1s counts a hold ("Hold to talk" label hidden after 10 holds); 30s max auto-releases; barge-in interrupts mascot TTS.
-- Per-turn audio upload is **best-effort** with exponential backoff (1s/2s/4s, 3 retries); on failure falls back to a text-only turn.
-- Mission banners/toasts driven by SSE flags (`missionMoment`, `completedMissions`); idle-hint system (up to 3 follow-up hints; 5s idle / 10s fade / 15s cooldown).
-- Countdown **talk timer** sized by CEFR (`talkDurationInSec`: A1/A2 300s, B1/B2 420s, C1/C2 600s); pauses while the mascot speaks; on timeout polls lesson detail up to 3× for quiz IDs, then navigates to Quiz.
-- Exit-confirmation sheet ("Leaving already?" → Keep going / Leave anyway).
+## Trong phạm vi
+- Tạo một conversation, stream một **lượt mở đầu của mascot**, rồi stream các lượt của người dùng qua **SSE**. STT trực tiếp trên thiết bị khi ghi âm; commit transcript + audio đã upload theo từng lượt. (src: `SpeakingViewModel.swift`, `Components/States/*`)
+- Quy tắc **giữ-mic-để-nói**: <1s → toast "too short" (bỏ qua); ≥1s tính là một lượt giữ (nhãn "Hold to talk" ẩn sau 10 lần giữ); tối đa 30s thì tự nhả; barge-in ngắt TTS của mascot.
+- Upload audio mỗi lượt theo kiểu **best-effort** với backoff lũy thừa (1s/2s/4s, 3 lần thử lại); nếu thất bại thì lùi về lượt chỉ-có-text.
+- Banner/toast mission được điều khiển bởi cờ SSE (`missionMoment`, `completedMissions`); hệ thống gợi ý khi rảnh (tối đa 3 gợi ý tiếp nối; 5s idle / 10s fade / 15s cooldown).
+- Đồng hồ đếm ngược **talk timer** có độ dài theo CEFR (`talkDurationInSec`: A1/A2 300s, B1/B2 420s, C1/C2 600s); tạm dừng khi mascot đang nói; khi hết giờ thì poll lesson detail tối đa 3× để lấy quiz ID, rồi điều hướng sang Quiz.
+- Sheet xác nhận thoát ("Leaving already?" → Keep going / Leave anyway).
 
-## Out of scope (owned elsewhere)
-- Lesson briefing → `scenario-detail`. Quiz → `quizz-practice`. Scoring/summary → `lesson-summary` (it calls `scoreLesson`, not this feature).
-- STT/TTS engines + 3D mascot/lipsync live in `Core/Speech`, `Core/Audio`, `Core/MascotModel` (shared infra, not feature-owned).
+## Ngoài phạm vi (do nơi khác sở hữu)
+- Briefing lesson → `scenario-detail`. Quiz → `quizz-practice`. Scoring/summary → `lesson-summary` (nó gọi `scoreLesson`, không phải feature này).
+- Engine STT/TTS + mascot 3D/lipsync nằm ở `Core/Speech`, `Core/Audio`, `Core/MascotModel` (hạ tầng dùng chung, không thuộc feature).
 
-## Contracts this feature depends on
-- `contracts/api/openapi.yaml` → `POST /conversations`, `POST /learning/session/{conversationId}` (SSE), `GET /upload/presigned-url` (audio), `GET /learning/lessons/{id}` (re-fetch for quiz IDs on timeout).
+## Contract mà feature này phụ thuộc
+- `contracts/api/openapi.yaml` → `POST /conversations`, `POST /learning/session/{conversationId}` (SSE), `GET /upload/presigned-url` (audio), `GET /learning/lessons/{id}` (re-fetch lấy quiz ID khi hết giờ).
 - `contracts/db/schema.sql` → `LessonDetail`, `CEFRLevel`, `SpeakingSessionEvent`, `RecordingOutput`, `SpeakingTranscript`, `ConversationSource`.
-- `contracts/design/tokens.json` → `color.component.quiz` (mic/active colors), brand ramp.
+- `contracts/design/tokens.json` → `color.component.quiz` (màu mic/active), brand ramp.
 
-## Acceptance criteria  (← đây là cổng CI)
-- [ ] AC1: Opening turn streams incrementally (text chunks → turn complete → TTS), no full-response wait.
-- [ ] AC2: Hold <1s is ignored with a toast; ≥1s records; 30s auto-releases.
-- [ ] AC3: Audio-upload failure degrades to a text-only turn (no crash, no lost turn).
-- [ ] AC4: Talk timer matches the lesson CEFR; on expiry the user is taken to the Quiz with the server-selected quiz IDs.
-- [ ] AC5: SSE `error` event closes the stream gracefully with an error surface.
+## Tiêu chí nghiệm thu  (← đây là cổng CI)
+- [ ] AC1: Lượt mở đầu stream theo từng phần (chunk text → lượt hoàn tất → TTS), không chờ trọn response.
+- [ ] AC2: Giữ <1s bị bỏ qua kèm toast; ≥1s thì ghi âm; 30s tự nhả.
+- [ ] AC3: Upload audio thất bại thì hạ xuống lượt chỉ-có-text (không crash, không mất lượt).
+- [ ] AC4: Talk timer khớp CEFR của lesson; khi hết giờ người dùng được đưa sang Quiz với các quiz ID do server chọn.
+- [ ] AC5: Sự kiện SSE `error` đóng stream một cách êm đẹp kèm bề mặt báo lỗi.
 
-## Open questions
-- TODOs in code: 3/3-missions early-end (AC11.2), partial-mission "Keep going" banner (AC8.5), 3×-ASR-fail extra toast (AC7.4) — ship in v1?
-- `HintManager.isAutoHintEnabled` marked "set via remote config" — wire to remote config?
-- `SessionManager.saveSession(...)` / `RecordingUseCaseImpl.saveSession(...)` are empty stubs — is local session persistence required?
+## Câu hỏi còn mở
+- TODO trong code: early-end khi đạt 3/3 mission (AC11.2), banner "Keep going" khi hoàn thành một phần mission (AC8.5), toast bổ sung khi ASR fail 3× (AC7.4) — ship trong v1?
+- `HintManager.isAutoHintEnabled` ghi chú "set via remote config" — nối với remote config?
+- `SessionManager.saveSession(...)` / `RecordingUseCaseImpl.saveSession(...)` đang là stub rỗng — có cần lưu session cục bộ không?

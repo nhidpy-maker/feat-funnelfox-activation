@@ -1,30 +1,30 @@
 # Glossary
 
-Shared vocabulary so humans and agents use the same words for the same things.
-If two people use different words for one concept, pick one here and note the alias.
+Bộ từ vựng dùng chung để con người và agent dùng cùng một từ cho cùng một khái niệm.
+Nếu hai người dùng từ khác nhau cho một khái niệm, hãy chọn một từ ở đây và ghi chú alias.
 
-> App: **Languoso** (internal id **IIP505**). Terms below are harvested from the code.
+> App: **Languoso** (id nội bộ **IIP505**). Các thuật ngữ bên dưới được thu thập từ code.
 
-| Term | Means | Not to be confused with |
+| Thuật ngữ | Nghĩa | Đừng nhầm với |
 |------|-------|-------------------------|
-| **Lesson** | One unit of learning content (scenario + missions + vocab/phrases + end quiz). Domain `Lesson` / `LessonDetail`. | *Conversation/Session* (a runtime talk), *Quiz* (the check after the talk). |
-| **Conversation** | A backend record linking a user+lesson; created by `POST /conversations`, identified by `conversationId`. Drives the SSE session. | *Lesson* (the content). In the API a session is keyed by the **conversationId**. |
-| **Session** | A live run of the speaking conversation, streamed over **SSE** (`POST /learning/session/{conversationId}`). | *Lesson*; *Conversation* (the record the session runs against). |
-| **Quiz** | The post-talk check (MCQ / read-aloud / sentence-build), one question at a time under a timer. Passing contributes to the score. | *Score* (the numbers it helps produce). |
-| **Score** | Result of a finished session. Two shapes: **`LessonScore`** (integer dims, on roadmap cards) and **`SessionScore`** (float dims + sub-scores, post-session). | The quiz; the dashboard `overallScore`. |
-| **Dimension (D1–D6)** | The 6 graded skills: **D1 Pronunciation, D2 Fluency, D3 Grammar, D4 Vocabulary, D5 Task, D6 Register**. | The aggregate **L-Score**. |
-| **L-Score** | Overall language score (`LScore`) shown on the dashboard / summary. Sub-scores: V (vocab), P (phrase), M (mission). | A single dimension. |
-| **Learning path** | The adaptive ordered sequence of lessons toward a user's target, generated at onboarding (`POST /learning/onboarding`). Re-onboarding bumps `pathVersion`. | A single *Lesson* (a node on the path). |
-| **Unlock** | A lesson becoming playable. **Server-driven** via `LessonStatus` (`AVAILABLE`/`UPCOMING`/`LOCKED`/`COMPLETED`) — there is no client unlock store. | — |
-| **pendingScore** | A lesson finished (talk + quiz) but not yet scored; the client must call `…/score`. | A LOCKED/UPCOMING lesson (never played). |
-| **CEFR level** | Proficiency level `A1–C2` (`A0` appears for current/target). Sets talk duration (A1/A2 300s, B1/B2 420s, C1/C2 600s). | — |
-| **Context → Topic → Scenario** | Explore's 3-level taxonomy: **Context** (Work, Travel…) contains **Topics**, which contain **Scenarios** (a practiceable situation with available lessons per CEFR). | A learning-path lesson (linear, not free-choice). |
-| **Explore** | The free-choice practice tab; starts lessons with `source=explore` to bypass the path lock. | *Home* (the locked linear path). |
-| **Mission** | A speaking objective inside a lesson the user should accomplish during the talk. | *Quiz* question. |
-| **Checkpoint** | A milestone bubble on the path (`type`: pathProgress / quality / perDim). | *Mission*. |
-| **Learning status** | The user's weekly pace state on the dashboard: **Starter / Active / Behind / Off pace** (`CardType`/`LearningStatus`). | A *Score*. |
-| **Mascot** | The 3D GLB character (SceneKit) that narrates/roleplays, with on-device lipsync (CMU dictionary visemes). | — |
-| **Placement** | A named spot a paywall is shown (`PaywallPlacement`, e.g. `lesson_home_click`); drives the RevenueCat offering. | The **pro** entitlement (what a purchase grants). |
-| **Pro / entitlement** | The RevenueCat entitlement (id `"pro"`) that marks a premium user; unlocks lessons + skips onboarding paywalls. | A *Placement*. |
-| **Re-target** | Changing the goal/level after onboarding. Implemented by **re-calling** `POST /learning/onboarding`, not a dedicated endpoint. | First-time onboarding. |
-| **Apero SDK** | `AperoServiceKitSwift` (`ApeClient`) — the in-house client all HTTP goes through (`sdk.auth/learning/explore/upload`). | A hand-rolled `APIClient` (none exists; the root CLAUDE.md describing one is stale). |
+| **Lesson** | Một đơn vị nội dung học (scenario + mission + vocab/phrase + quiz cuối). Domain `Lesson` / `LessonDetail`. | *Conversation/Session* (một buổi nói lúc runtime), *Quiz* (bài kiểm tra sau buổi nói). |
+| **Conversation** | Một bản ghi backend liên kết user+lesson; được tạo bởi `POST /conversations`, định danh bằng `conversationId`. Điều khiển SSE session. | *Lesson* (nội dung). Trong API, một session được khoá theo **conversationId**. |
+| **Session** | Một lần chạy trực tiếp của cuộc hội thoại nói, được stream qua **SSE** (`POST /learning/session/{conversationId}`). | *Lesson*; *Conversation* (bản ghi mà session chạy dựa trên đó). |
+| **Quiz** | Bài kiểm tra sau buổi nói (MCQ / read-aloud / sentence-build), mỗi lần một câu hỏi dưới đồng hồ đếm giờ. Đậu thì góp vào score. | *Score* (các con số mà nó giúp tạo ra). |
+| **Score** | Kết quả của một session đã hoàn tất. Hai dạng: **`LessonScore`** (dim dạng số nguyên, trên các card roadmap) và **`SessionScore`** (dim dạng float + sub-score, sau session). | Quiz; `overallScore` trên dashboard. |
+| **Dimension (D1–D6)** | 6 kỹ năng được chấm: **D1 Pronunciation, D2 Fluency, D3 Grammar, D4 Vocabulary, D5 Task, D6 Register**. | Chỉ số tổng hợp **L-Score**. |
+| **L-Score** | Điểm ngôn ngữ tổng thể (`LScore`) hiển thị trên dashboard / summary. Sub-score: V (vocab), P (phrase), M (mission). | Một dimension đơn lẻ. |
+| **Learning path** | Chuỗi lesson được sắp xếp thích ứng hướng tới mục tiêu của user, sinh ra lúc onboarding (`POST /learning/onboarding`). Onboarding lại sẽ tăng `pathVersion`. | Một *Lesson* đơn lẻ (một node trên path). |
+| **Unlock** | Một lesson trở nên chơi được. **Do server điều khiển** qua `LessonStatus` (`AVAILABLE`/`UPCOMING`/`LOCKED`/`COMPLETED`) — không có kho unlock phía client. | — |
+| **pendingScore** | Một lesson đã xong (nói + quiz) nhưng chưa được chấm; client phải gọi `…/score`. | Một lesson LOCKED/UPCOMING (chưa từng chơi). |
+| **CEFR level** | Trình độ `A1–C2` (`A0` xuất hiện cho mức hiện tại/mục tiêu). Quy định thời lượng buổi nói (A1/A2 300s, B1/B2 420s, C1/C2 600s). | — |
+| **Context → Topic → Scenario** | Phân loại 3 cấp của Explore: **Context** (Work, Travel…) chứa **Topic**, mà Topic chứa **Scenario** (một tình huống luyện tập được với các lesson khả dụng theo từng CEFR). | Một lesson trên learning-path (tuyến tính, không chọn tự do). |
+| **Explore** | Tab luyện tập chọn tự do; bắt đầu lesson với `source=explore` để bỏ qua khoá của path. | *Home* (path tuyến tính bị khoá). |
+| **Mission** | Một mục tiêu nói bên trong một lesson mà user nên hoàn thành trong buổi nói. | Câu hỏi *Quiz*. |
+| **Checkpoint** | Một bong bóng cột mốc trên path (`type`: pathProgress / quality / perDim). | *Mission*. |
+| **Learning status** | Trạng thái nhịp độ học theo tuần của user trên dashboard: **Starter / Active / Behind / Off pace** (`CardType`/`LearningStatus`). | Một *Score*. |
+| **Mascot** | Nhân vật 3D GLB (SceneKit) thuyết minh/đóng vai, có lipsync on-device (viseme từ điển CMU). | — |
+| **Placement** | Một vị trí có tên nơi paywall được hiển thị (`PaywallPlacement`, vd `lesson_home_click`); điều khiển offering của RevenueCat. | Entitlement **pro** (thứ mà một lần mua cấp cho). |
+| **Pro / entitlement** | Entitlement của RevenueCat (id `"pro"`) đánh dấu một user premium; mở khoá lesson + bỏ qua các paywall onboarding. | Một *Placement*. |
+| **Re-target** | Đổi mục tiêu/trình độ sau onboarding. Được hiện thực bằng cách **gọi lại** `POST /learning/onboarding`, không phải một endpoint riêng. | Onboarding lần đầu. |
+| **Apero SDK** | `AperoServiceKitSwift` (`ApeClient`) — client nội bộ mà mọi HTTP đi qua (`sdk.auth/learning/explore/upload`). | Một `APIClient` tự ghép (không tồn tại; file CLAUDE.md ở root mô tả nó đã lỗi thời). |

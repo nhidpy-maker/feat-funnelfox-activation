@@ -1,119 +1,118 @@
 # CONFLICTS — homepage vs. production SoT
 
-Where this material **disagrees** with the production source of truth
-(`contracts/api/openapi.yaml`, `contracts/design/tokens.json`, the harvested feature specs).
-Format: **Reference says X / Production says Y → PM decides.** Nothing here is a bug to fix —
-it's flagged so nobody copies a reference value into a contract by mistake, and so the PM can
-decide what (if anything) to promote. Compared 2026-06-04 against `contracts/api/openapi.yaml`,
-`contracts/design/tokens.json`, `features/ai-speaking/spec.md`, `features/onboarding/spec.md`.
+Nơi tài liệu này **lệch** với source of truth production
+(`contracts/api/openapi.yaml`, `contracts/design/tokens.json`, các feature spec đã harvest).
+Format: **Reference nói X / Production nói Y → PM quyết.** Không có gì ở đây là bug cần sửa — chỉ
+flag lại để không ai lỡ copy một giá trị reference vào contract, và để PM quyết cái gì (nếu có) nên
+promote. So sánh ngày 2026-06-04 với `contracts/api/openapi.yaml`, `contracts/design/tokens.json`,
+`features/ai-speaking/spec.md`, `features/onboarding/spec.md`.
 
 ---
 
-## A. The big one — `API_INTEGRATION.md` describes a DIFFERENT API layer
+## A. Cái lớn nhất — `API_INTEGRATION.md` mô tả một TẦNG API KHÁC
 
-Both the reference doc and the production contract point at the **same host**
-(`api-chatbot-ai-iip505.dev.aperogroup.ai`), but use a **completely different endpoint
-vocabulary**. The reference looks like the **raw AI-core service** (OpenAI-Assistants + FastAPI
-shaped); production looks like the **gateway/SDK layer** (`AperoServiceKitSwift`) the iOS app
-actually calls. They are two layers of the same backend, not the same surface.
+Cả doc reference lẫn contract production đều trỏ tới **cùng một host**
+(`api-chatbot-ai-iip505.dev.aperogroup.ai`), nhưng dùng một **từ vựng endpoint hoàn toàn khác**.
+Reference trông giống **service AI-core thô** (dạng OpenAI-Assistants + FastAPI); production trông
+giống **tầng gateway/SDK** (`AperoServiceKitSwift`) mà app iOS thực sự gọi. Chúng là hai tầng của
+cùng một backend, không phải cùng một surface.
 
-> Net: **do not wire `contracts/api/` from `API_INTEGRATION.md`'s paths/shapes.** But the
-> *semantics* the reference documents (scoring math, dimensions, swap logic) are the best
-> explanation of what production's terse contract means — see `ai-core-api.md`.
+> Tóm: **đừng nối dây `contracts/api/` từ path/shape của `API_INTEGRATION.md`.** Nhưng *ngữ nghĩa*
+> mà reference ghi lại (phần toán chấm điểm, các dimension, logic swap) là lời giải thích tốt nhất
+> cho ý nghĩa của contract production vốn rất cô đọng — xem `ai-core-api.md`.
 
-| Concern | Reference (`API_INTEGRATION.md`) | Production (`openapi.yaml`) |
+| Vấn đề | Reference (`API_INTEGRATION.md`) | Production (`openapi.yaml`) |
 |---|---|---|
-| Create conversation | `POST /threads` (empty body) | `POST /conversations` `{lessonId, title, source:LP\|EXPLORE}` |
-| Send a turn | `POST /threads/{id}/runs` `{assistant_id:"english_tutor", stream, metadata.lessonRef}` | `POST /learning/session/{conversationId}` `{message, audioUrl}` |
-| Add user message | separate `POST /threads/{id}/messages` `{role,content}` | folded into the session-turn body (`message`); `GET /conversations/{id}/messages` is read-only transcript |
-| SSE events | `thread.message.created/delta`, `thread.run.completed` (carries `metadata.lesson_turn_result`) | `stream_chunk`, `lesson_turn`, `tts_ready`, `tts_error/timeout`, `stream_end`, `error` |
-| TTS | **none** — `npcLines` animation only, no audio in stream | **`tts_ready`** SSE event with `audioUrl` from CDN |
-| Quiz list/detail | none — `selectedQuizIds` drives the client directly | `GET …/quizzes` + `GET …/quizzes/{quizId}` (**fetching detail STARTS the per-quiz timer**) |
-| Quiz eval | `POST /v1/scoring/quiz` `{thread_id, quiz_id, user_answer}` (snake_case) | `POST /learning/session/{conversationId}/quiz-eval` `{quizId, userAnswer}` (camelCase, id in path) |
-| Lesson scoring | `POST /v1/scoring/lesson` — **client uploads the full `transcript[]` + `quiz_results[]`** | `POST /learning/session/{conversationId}/score` — **no body; server already holds the transcript** |
-| Overall profile | `POST /v1/scoring/overall` `{user_id, native_language}` | `POST /learning/session/overall` (no body; user from token) |
-| Standalone audio scoring | `POST /v1/scoring/audio` (Gemini 2.5 Flash) | **no standalone endpoint** (pronunciation folded into session score) |
-| Learning-path gen | `POST /v1/learning-path/generate` (snake_case body) | `POST /learning/onboarding` (`OnboardingRequest` schema) |
-| Adaptive next lesson | `POST /v1/learning-path/next-lesson` → `{lessonDetail, swapped, swapReason}` | **no dedicated adaptive-swap endpoint** (`/learning/current-lesson`, `/learning/lessons/{id}`) |
-| Timeout result key | `selectedQuizIds` (camelCase) | `selected_quiz_ids` (snake_case) |
-| Error envelope | mixed: OpenAI `{error:{message,type,param,code}}` for `/threads*`; FastAPI `{detail}` for `/v1/*` | one unified `{statusCode, message, errorCode, timestamp, path, correlationId}` with `ERRxxx` codes |
-| Auth headers | optional tracking headers (`app-name`/`x-api-bundleid`/`correlation-id`); **no signature** | RSA **signature trio** `x-api-signature`/`x-api-timestamp`/`x-api-bundleid` (SDK-built) |
+| Tạo conversation | `POST /threads` (body rỗng) | `POST /conversations` `{lessonId, title, source:LP\|EXPLORE}` |
+| Gửi một lượt | `POST /threads/{id}/runs` `{assistant_id:"english_tutor", stream, metadata.lessonRef}` | `POST /learning/session/{conversationId}` `{message, audioUrl}` |
+| Thêm tin nhắn user | `POST /threads/{id}/messages` riêng `{role,content}` | gộp vào body của session-turn (`message`); `GET /conversations/{id}/messages` là transcript chỉ đọc |
+| SSE events | `thread.message.created/delta`, `thread.run.completed` (mang `metadata.lesson_turn_result`) | `stream_chunk`, `lesson_turn`, `tts_ready`, `tts_error/timeout`, `stream_end`, `error` |
+| TTS | **không** — chỉ animation `npcLines`, không audio trong stream | **`tts_ready`** SSE event với `audioUrl` từ CDN |
+| List/detail quiz | không — `selectedQuizIds` điều khiển client trực tiếp | `GET …/quizzes` + `GET …/quizzes/{quizId}` (**fetch detail BẮT ĐẦU timer cho từng quiz**) |
+| Eval quiz | `POST /v1/scoring/quiz` `{thread_id, quiz_id, user_answer}` (snake_case) | `POST /learning/session/{conversationId}/quiz-eval` `{quizId, userAnswer}` (camelCase, id trong path) |
+| Chấm điểm bài học | `POST /v1/scoring/lesson` — **client upload toàn bộ `transcript[]` + `quiz_results[]`** | `POST /learning/session/{conversationId}/score` — **không body; server đã giữ sẵn transcript** |
+| Overall profile | `POST /v1/scoring/overall` `{user_id, native_language}` | `POST /learning/session/overall` (không body; user lấy từ token) |
+| Chấm audio độc lập | `POST /v1/scoring/audio` (Gemini 2.5 Flash) | **không có endpoint độc lập** (phát âm gộp vào điểm session) |
+| Sinh learning-path | `POST /v1/learning-path/generate` (body snake_case) | `POST /learning/onboarding` (schema `OnboardingRequest`) |
+| Bài kế tiếp thích ứng | `POST /v1/learning-path/next-lesson` → `{lessonDetail, swapped, swapReason}` | **không có endpoint swap thích ứng riêng** (`/learning/current-lesson`, `/learning/lessons/{id}`) |
+| Key kết quả timeout | `selectedQuizIds` (camelCase) | `selected_quiz_ids` (snake_case) |
+| Envelope lỗi | hỗn hợp: OpenAI `{error:{message,type,param,code}}` cho `/threads*`; FastAPI `{detail}` cho `/v1/*` | một `{statusCode, message, errorCode, timestamp, path, correlationId}` thống nhất với code `ERRxxx` |
+| Auth headers | header tracking tuỳ chọn (`app-name`/`x-api-bundleid`/`correlation-id`); **không có signature** | bộ ba **signature** RSA `x-api-signature`/`x-api-timestamp`/`x-api-bundleid` (do SDK dựng) |
 
-**→ PM decides** how to treat the AI-core doc. It is *not* a wrong/legacy host like the
-`web-mascot` prototype — it tracks a live backend. The realistic read is: production's contract
-is the gateway the app talks to, and `API_INTEGRATION.md` is the underlying service. Keep the
-reference as the **semantic explainer** behind the contract; keep the contract as the **binding
-surface**.
+**→ PM quyết** cách xử lý doc AI-core. Nó *không* phải host sai/legacy như prototype `web-mascot`
+— nó bám một backend live. Cách đọc thực tế: contract production là gateway mà app nói chuyện, còn
+`API_INTEGRATION.md` là service nền dưới. Giữ reference làm **bộ giải thích ngữ nghĩa** đằng sau
+contract; giữ contract làm **surface ràng buộc**.
 
-### A.1 One thing that actually AGREES — auth login URL
-Reference base `…/api` + path `/v1/auth/login` and production base `…/api/v1` + path
-`/auth/login` **resolve to the same URL** (`…/api/v1/auth/login`), both with `{deviceId}` body
-returning `{accessToken, refreshToken, user}`. The device-login → JWT (access+refresh),
-refresh-on-`ERR108` model is **shared**. (Reference's refresh sends `{refreshToken}` in the body;
-production notes the client actually sends it as `Authorization: Bearer` — same disagreement the
-contract already flags.)
+### A.1 Một điểm thực sự ĐỒNG THUẬN — URL auth login
+Base reference `…/api` + path `/v1/auth/login` và base production `…/api/v1` + path `/auth/login`
+**resolve về cùng một URL** (`…/api/v1/auth/login`), cả hai với body `{deviceId}` trả về
+`{accessToken, refreshToken, user}`. Mô hình device-login → JWT (access+refresh),
+refresh-khi-`ERR108` là **dùng chung**. (Refresh của reference gửi `{refreshToken}` trong body;
+production lưu ý client thực sự gửi nó dưới dạng `Authorization: Bearer` — chính là điểm lệch mà
+contract đã flag.)
 
-### A.2 Promote candidates from the AI-core doc (detail in `ai-core-api.md`)
-- **Standalone pronunciation scoring** (`/v1/scoring/audio`, Gemini, returns `D1a/D1b/D1c` +
-  transcription) — production has no ad-hoc equivalent. **Gap to fill** if a feature needs it.
-- **Adaptive lesson-swap engine + `swapReason`** — the `<60 over 2+ lessons` / `dim <40`
-  heuristic and the user-facing reason string. Production exposes lessons but not this logic.
-- **The scoring semantics themselves** — `LScore = .25V+.25P+.5M`, D1=0-without-audio, the
-  quiz-penalization-on-conversation-mistakes mechanic, the `lwRequired>18` pace guard. These
-  explain the production score contract and are safe to fold into feature specs as *documentation*.
+### A.2 Các ứng viên promote từ doc AI-core (chi tiết trong `ai-core-api.md`)
+- **Chấm phát âm độc lập** (`/v1/scoring/audio`, Gemini, trả `D1a/D1b/D1c` + transcription) —
+  production không có tương đương ad-hoc. **Gap cần đóng** nếu một feature cần.
+- **Engine swap bài thích ứng + `swapReason`** — heuristic `<60 qua 2+ bài` / `dim <40` và chuỗi
+  lý do hiển thị cho người dùng. Production lộ ra lessons nhưng không có logic này.
+- **Bản thân ngữ nghĩa chấm điểm** — `LScore = .25V+.25P+.5M`, D1=0-khi-không-audio, cơ chế
+  phạt-quiz-theo-lỗi-hội-thoại, chốt chặn pace `lwRequired>18`. Những thứ này giải thích contract
+  điểm số production và an toàn để gấp vào feature spec dưới dạng *tài liệu*.
 
 ---
 
-## B. Marketing brand colour: blue vs the app's indigo — **real conflict**
+## B. Màu brand marketing: blue vs indigo của app — **xung đột thật**
 
-- **Reference says:** the website brand is a **blue ramp** — `--blue #1D9BF5`
-  (`#1A90E5`/`#98D3FD`), components at `#3EA5EF`. (src: `Homepage-juan.html` `:root` L19;
+- **Reference nói:** brand website là một **dải blue** — `--blue #1D9BF5` (`#1A90E5`/`#98D3FD`),
+  component ở `#3EA5EF`. (src: `Homepage-juan.html` `:root` L19;
   `ui_kits/components.jsx` `COLORS.primary #3EA5EF`)
-- **Production says:** `tokens.json` brand is the **Tailwind indigo ramp** —
-  `primary500 #6366F1` (== AccentColor), background `#FFFFFF`.
-- **Nuance:** the website's blue is **not** arbitrary — it matches production's *component*
-  blues (`nextLesson.title #1D94E7`, `quiz.progressActive/micIdle #3EA5EF`) and the quiz dark-navy
-  stack. So the marketing site picked the app's *accent/quiz* blue as its primary brand, while the
-  app's *system* brand is indigo.
-- **→ PM decides** which blue/indigo is "the brand" for cross-surface consistency. **Font agrees**
-  (Bricolage Grotesque on both) and the **radius scale agrees** (8/12/16/20/24) — only the brand
-  hue and background (`#F1F5FD` vs `#FFFFFF`) diverge.
+- **Production nói:** brand của `tokens.json` là **dải indigo Tailwind** — `primary500 #6366F1`
+  (== AccentColor), nền `#FFFFFF`.
+- **Sắc thái:** blue của website **không** tuỳ tiện — nó khớp các blue *component* của production
+  (`nextLesson.title #1D94E7`, `quiz.progressActive/micIdle #3EA5EF`) và stack quiz navy tối. Vậy
+  site marketing chọn blue *accent/quiz* của app làm brand chính, còn brand *hệ thống* của app là
+  indigo.
+- **→ PM quyết** blue/indigo nào là "the brand" cho nhất quán xuyên surface. **Font đồng thuận**
+  (Bricolage Grotesque ở cả hai) và **dải radius đồng thuận** (8/12/16/20/24) — chỉ tông brand và
+  nền (`#F1F5FD` vs `#FFFFFF`) lệch nhau.
 
-## C. "IELTS band" framing vs CEFR + 0–100 6-D scores — **framing conflict**
+## C. Cách framing "IELTS band" vs CEFR + điểm 6-D 0–100 — **xung đột cách framing**
 
-- **Reference says:** the landing page sells an **IELTS band** ("Know the band you'd actually
-  score" → animated **7.5**; "Six dimensions. One combined band"). (src: `Homepage-juan.html`
+- **Reference nói:** trang landing bán một **IELTS band** ("Know the band you'd actually score" →
+  số animation **7.5**; "Six dimensions. One combined band"). (src: `Homepage-juan.html`
   L989–1055)
-- **Production says:** scoring is **CEFR levels + six 0–100 dimensions (D1–D6) + `LScore`** —
-  there is no IELTS band anywhere in `contracts/` or the scoring doc.
-- **→ PM decides** whether the IELTS-band marketing framing is an intentional positioning choice
-  or needs to be reconciled with the actual CEFR/0–100 model before launch. (Marketing demo
-  numbers `20/50/100/70/70/70` and the per-bar colours are decorative, not the product palette.)
+- **Production nói:** chấm điểm là **level CEFR + sáu dimension 0–100 (D1–D6) + `LScore`** —
+  không hề có IELTS band ở bất cứ đâu trong `contracts/` hay doc chấm điểm.
+- **→ PM quyết** liệu cách framing marketing theo IELTS band là lựa chọn định vị cố ý hay cần
+  reconcile với mô hình CEFR/0–100 thật trước khi launch. (Các số demo marketing
+  `20/50/100/70/70/70` và màu theo từng thanh là trang trí, không phải palette sản phẩm.)
 
-## D. Mascot name is inconsistent across sources — **minor / informational**
+## D. Tên mascot không nhất quán giữa các nguồn — **nhỏ / mang tính thông tin**
 
-- **Reference says:** the marketing page names the mascot **"Jamie"** ("Practice with Jamie").
-- **Other sources:** the `web-mascot` prototype's system prompt names it **"Reed"**; the
-  production specs (`ai-speaking`, `scenario-detail`, `quizz-practice`, `splash`) only ever say
-  **"mascot"** — no canonical name.
-- **→ PM decides** the mascot's canonical name before it ships in marketing + app + prompts.
+- **Reference nói:** trang marketing đặt tên mascot là **"Jamie"** ("Practice with Jamie").
+- **Các nguồn khác:** system prompt của prototype `web-mascot` đặt tên nó là **"Reed"**; các spec
+  production (`ai-speaking`, `scenario-detail`, `quizz-practice`, `splash`) chỉ nói **"mascot"** —
+  không có tên canonical.
+- **→ PM quyết** tên canonical của mascot trước khi nó ship trong marketing + app + prompt.
 
-## E. Talk-timer source — **minor**
+## E. Nguồn của talk-timer — **nhỏ**
 
-- **Reference says:** lesson detail returns a flat **`timeTalk: 300`, `timeQuiz: 120`** per
-  lesson. (src: `API_INTEGRATION.md` §11–12)
-- **Production says:** the talk timer is **CEFR-scaled** client-side — `talkDurationInSec` A1/A2
+- **Reference nói:** lesson detail trả về một field phẳng **`timeTalk: 300`, `timeQuiz: 120`** theo
+  từng bài. (src: `API_INTEGRATION.md` §11–12)
+- **Production nói:** talk timer được **scale theo CEFR** phía client — `talkDurationInSec` A1/A2
   300s, B1/B2 420s, C1/C2 600s. (src: `features/ai-speaking/spec.md`)
-- **→ PM decides** whether the per-lesson `timeTalk` field or the CEFR table is authoritative when
-  they disagree (e.g. a B2 lesson: 300 from the field vs 420 from the table).
+- **→ PM quyết** field `timeTalk` theo từng bài hay bảng CEFR là nguồn chính khi chúng lệch nhau
+  (vd một bài B2: 300 từ field vs 420 từ bảng).
 
 ---
 
-### Things that AGREE (no action)
-- **Host** is the same (`api-chatbot-ai-iip505.dev.aperogroup.ai`) — and the auth login URL
-  resolves identically (§A.1).
-- **Device-login → JWT (access+refresh), refresh-on-error** auth model.
-- **Six-dimension D1–D6 + V/P/M/L** scoring vocabulary, CEFR levels, MCQ/READ_ALOUD/
-  SENTENCE_BUILD quiz types, bilingual vocab/phrase shapes — all consistent with the contract.
-- **Font** Bricolage Grotesque and the **radius scale** (8/12/16/20/24) match `tokens.json`.
-- The layered inset button shadow is shared between the website and the iOS `ui_kits` snapshot.
+### Những điểm ĐỒNG THUẬN (không cần làm gì)
+- **Host** giống nhau (`api-chatbot-ai-iip505.dev.aperogroup.ai`) — và URL auth login resolve giống
+  hệt (§A.1).
+- Mô hình auth **device-login → JWT (access+refresh), refresh-khi-lỗi**.
+- Từ vựng chấm điểm **sáu dimension D1–D6 + V/P/M/L**, level CEFR, loại quiz MCQ/READ_ALOUD/
+  SENTENCE_BUILD, hình dạng vocab/cụm từ song ngữ — tất cả nhất quán với contract.
+- **Font** Bricolage Grotesque và **dải radius** (8/12/16/20/24) khớp `tokens.json`.
+- Đổ bóng nút inset nhiều lớp dùng chung giữa website và snapshot `ui_kits` của iOS.

@@ -2,35 +2,35 @@
 
 > **Owner (PM):** trungpt · **Status:** harvested (draft) · **Flag:** `feature.explore`
 > Discord channel: **#feat-explore**
-> PM owns this file. The digest agent may append/adjust it from chat decisions in
-> #feat-explore; every change lands via a PR you approve.
-> _Body below reverse-engineered from `Presentation/Main/Explore/*` (src: IIP505)._
+> PM sở hữu file này. Digest agent có thể bổ sung/điều chỉnh từ các quyết định chat trong
+> #feat-explore; mọi thay đổi đều qua PR bạn duyệt.
+> _Phần thân bên dưới được reverse-engineer từ `Presentation/Main/Explore/*` (src: IIP505)._
 
-## Purpose
-Browse practice conversations organized by life **context** (Work, Travel, …) → **topic**
-→ **scenario**, and start a lesson **outside** the locked linear learning path (free-choice
-practice). The second of the three tabs.
+## Mục đích
+Duyệt các conversation luyện tập được tổ chức theo **context** đời sống (Work, Travel, …) → **topic**
+→ **scenario**, và bắt đầu một lesson **ngoài** learning path tuyến tính bị khoá (luyện tập tự
+chọn). Đây là tab thứ hai trong ba tab.
 
-## In scope
-- Loads all contexts, then fetches each context's topics in parallel (`withThrowingTaskGroup`). (src: `ExploreViewModel.swift`)
-- Horizontal **context carousel** (`ContextConversationCarousel`) with scroll scale/opacity transitions + page indicator; selecting a context reveals an expandable **topic list** (`ConversationTopicList` → topic rows → scenario rows with L-shaped connectors).
-- Tapping a scenario picks a `lessonId` (recommended first, else first available) and starts the lesson via `onStartLesson`, **gated behind** `paywallGate.show(.lessonExploreClick)` — proceeds only if premium. Scenarios with no `lessonId` are inert.
-- Threads the downstream flow with **`source: .explore`** so the backend bypasses the learning-path unlock check.
+## Trong phạm vi
+- Tải tất cả context, rồi fetch topic của từng context song song (`withThrowingTaskGroup`). (src: `ExploreViewModel.swift`)
+- **Carousel context** ngang (`ContextConversationCarousel`) với hiệu ứng scale/opacity khi cuộn + page indicator; chọn một context sẽ mở ra **danh sách topic** có thể bung (`ConversationTopicList` → các hàng topic → các hàng scenario với connector hình chữ L).
+- Chạm vào một scenario sẽ chọn một `lessonId` (ưu tiên cái recommended, nếu không thì cái khả dụng đầu tiên) và bắt đầu lesson qua `onStartLesson`, **chặn sau** `paywallGate.show(.lessonExploreClick)` — chỉ đi tiếp nếu là premium. Scenario không có `lessonId` thì trơ (không tương tác).
+- Luồng phía sau được gắn **`source: .explore`** để backend bỏ qua bước kiểm tra unlock của learning path.
 
-## Out of scope (owned elsewhere)
-- The lesson flow it launches (ScenarioDetail → Speaking → Quiz → Summary) → those features.
-- Paywall UI → `monetization`.
+## Ngoài phạm vi (do nơi khác sở hữu)
+- Luồng lesson mà nó khởi chạy (ScenarioDetail → Speaking → Quiz → Summary) → các feature tương ứng.
+- UI paywall → `monetization`.
 
-## Contracts this feature depends on
-- `contracts/api/openapi.yaml` → `GET /explore/contexts`, `GET /explore/contexts/{id}/topics`, `POST /explore/scenarios/{id}/reset`; downstream `GET /learning/lessons/{id}?source=explore` + `POST /conversations` (`source=EXPLORE`).
+## Contract mà feature này phụ thuộc
+- `contracts/api/openapi.yaml` → `GET /explore/contexts`, `GET /explore/contexts/{id}/topics`, `POST /explore/scenarios/{id}/reset`; phía sau là `GET /learning/lessons/{id}?source=explore` + `POST /conversations` (`source=EXPLORE`).
 - `contracts/db/schema.sql` → `ExploreContext`, `ExploreTopic`, `ExploreScenario`, `ExploreAvailableLesson`, `CEFRLevel`.
-- `contracts/design/tokens.json` → brand ramp; per-context theming colors.
+- `contracts/design/tokens.json` → brand ramp; màu theming theo từng context.
 
-## Acceptance criteria  (← đây là cổng CI)
-- [ ] AC1: Contexts load; each context's topics/scenarios load (in parallel) and render in the carousel + topic list.
-- [ ] AC2: Tapping a scenario opens the paywall at `lesson_explore_click`; on premium, starts the chosen lesson with `source=explore`.
-- [ ] AC3: A scenario with no available lesson is non-tappable.
+## Tiêu chí nghiệm thu  (← đây là cổng CI)
+- [ ] AC1: Context tải được; topic/scenario của mỗi context tải được (song song) và render trong carousel + danh sách topic.
+- [ ] AC2: Chạm scenario mở paywall tại `lesson_explore_click`; nếu premium, bắt đầu lesson đã chọn với `source=explore`.
+- [ ] AC3: Scenario không có lesson khả dụng thì không chạm được.
 
-## Open questions
-- Context branding (`contextTheme(for:)`) is **hardcoded by name** (Work/Finance/…) with API-thumbnail fallback. Move theming into the design contract or API?
-- `ExploreCoordinatorView` flagged `?source=explore` as pending an SDK update — confirm it landed.
+## Câu hỏi còn mở
+- Branding theo context (`contextTheme(for:)`) đang **hardcode theo tên** (Work/Finance/…) kèm fallback thumbnail từ API. Đưa theming vào contract design hay vào API?
+- `ExploreCoordinatorView` đánh dấu `?source=explore` đang chờ một bản cập nhật SDK — xác nhận đã có chưa.

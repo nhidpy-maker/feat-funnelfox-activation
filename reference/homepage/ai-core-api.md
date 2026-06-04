@@ -1,156 +1,156 @@
-# AI-core English Tutor API — knowhow worth keeping
+# AI-core English Tutor API — knowhow đáng giữ
 
-> Source: `API_INTEGRATION.md` (root of `~/Languoso homepage`). This documents the **raw
-> AI-core backend** — lesson chatbot + scoring + learning-path generation. The production
-> `contracts/api/openapi.yaml` describes a **different (gateway/SDK) layer** over what looks
-> like the same service; the *endpoint vocabulary differs* (see `CONFLICTS.md`). What's gold
-> here is the **semantics** the contract only summarizes: the scoring math, the 6 dimensions,
-> the adaptive swap engine, and the conversational behaviours. Capture the *ideas*, not the URLs.
+> Nguồn: `API_INTEGRATION.md` (gốc của `~/Languoso homepage`). File này ghi lại **backend AI-core
+> thô** — chatbot dạy bài + chấm điểm + sinh learning-path. `contracts/api/openapi.yaml`
+> production mô tả một **tầng khác (gateway/SDK)** trên cái có vẻ là cùng service; *từ vựng
+> endpoint khác nhau* (xem `CONFLICTS.md`). Phần vàng ở đây là **ngữ nghĩa** mà contract chỉ tóm
+> tắt: phần toán chấm điểm, 6 dimension, engine swap thích ứng, và các hành vi hội thoại. Hãy nắm
+> *ý tưởng*, không phải URL.
 
-Host in the doc: `https://api-chatbot-ai-iip505.dev.aperogroup.ai/api` (same host as production,
-different paths). Swagger: `…/api/docs`.
+Host trong doc: `https://api-chatbot-ai-iip505.dev.aperogroup.ai/api` (cùng host với production,
+khác path). Swagger: `…/api/docs`.
 
 ---
 
-## 1. The lesson lifecycle (conceptual — names differ from production)
+## 1. Vòng đời bài học (khái niệm — tên khác production)
 
 ```
 create thread → create run (opening) → chat loop (turns) → all missions done OR timeout
   → quiz phase (1 by 1) → lesson scoring → (every N) overall profile
 ```
 
-Each turn returns a **`lesson_turn_result`** object — the heart of the conversation contract
+Mỗi lượt trả về một object **`lesson_turn_result`** — trái tim của contract hội thoại
 (src: `API_INTEGRATION.md` §4.4):
 
-| Field | Meaning |
+| Field | Ý nghĩa |
 |---|---|
-| `correction` | grammar/vocab fix for the user's last message (or `null`) |
-| `botText` | the NPC's reply text |
-| `hint` | a suggested phrasing for the user |
-| `npcLines[]` | **per-sentence animation directives** — `{emotion, action, pace, emphasis[]}` (e.g. `friendly`/`nodding`/`normal`/`["experience"]`) |
-| `situation` | scene description (first turn only) |
-| `displayMissions[]` | user-facing mission text (first turn only) |
-| `flags.missionMoment` | true when the user is at a point where a mission *can* be completed |
-| `flags.justCompleted[]` | mission refs completed this turn |
-| `flags.isFinished` | true when all missions done |
-| `progress.{completed,total}` | mission counters |
-| `selectedQuizIds[]` | quiz refs for the quiz phase — populated **only when `isFinished`** |
+| `correction` | sửa grammar/vocab cho tin nhắn cuối của user (hoặc `null`) |
+| `botText` | text trả lời của NPC |
+| `hint` | một gợi ý cách diễn đạt cho user |
+| `npcLines[]` | **chỉ dẫn animation theo từng câu** — `{emotion, action, pace, emphasis[]}` (vd `friendly`/`nodding`/`normal`/`["experience"]`) |
+| `situation` | mô tả cảnh (chỉ ở lượt đầu) |
+| `displayMissions[]` | text mission hiển thị cho user (chỉ ở lượt đầu) |
+| `flags.missionMoment` | true khi user đang ở điểm mà một mission *có thể* hoàn thành |
+| `flags.justCompleted[]` | các ref mission hoàn thành trong lượt này |
+| `flags.isFinished` | true khi mọi mission xong |
+| `progress.{completed,total}` | bộ đếm mission |
+| `selectedQuizIds[]` | các ref quiz cho phase quiz — chỉ có **khi `isFinished`** |
 
-The `npcLines` expression schema (emotion + action + pace + word-level `emphasis`) is a nice,
-compact contract for driving a mascot's gestures/lipsync emphasis off the LLM turn — worth
-keeping as a model even though production puts lipsync in shared `Core/MascotModel` infra.
+Schema biểu cảm của `npcLines` (emotion + action + pace + `emphasis` theo từng từ) là một contract
+gọn, đẹp để điều khiển cử chỉ/nhấn lipsync của mascot dựa trên lượt LLM — đáng giữ làm mẫu kể cả
+khi production đặt lipsync trong hạ tầng dùng chung `Core/MascotModel`.
 
-### The "nudge" behaviour (clever, undocumented elsewhere)
+### Hành vi "nudge" (khéo, không thấy ghi ở chỗ khác)
 
-If the client calls *create-run again without sending a new user message* (e.g. the user has
-been silent ~5s), the server detects that the last message is from the assistant and **auto-asks
-the bot to rephrase with a simpler, more open-ended question**. No flag needed — silence handling
-is server-side. (src: §4 "Auto follow-up (nudge)")
+Nếu client gọi *create-run lần nữa mà không gửi tin nhắn user mới* (vd user im lặng ~5s), server
+phát hiện tin nhắn cuối là từ assistant và **tự yêu cầu bot diễn đạt lại bằng một câu hỏi đơn giản,
+mở hơn**. Không cần flag — xử lý im lặng nằm phía server. (src: §4 "Auto follow-up (nudge)")
 
 ---
 
-## 2. Scoring model — the formula + the 6 dimensions
+## 2. Mô hình chấm điểm — công thức + 6 dimension
 
-**Lesson score** (src: §7):
+**Điểm bài học** (src: §7):
 
 ```
 LScore = 0.25·VScore + 0.25·PScore + 0.50·MScore
 ```
-- `VScore` vocabulary usage, `PScore` phrase usage, `MScore` mission completion (each 0–100).
-  Mission completion is weighted half the total — task achievement dominates.
+- `VScore` mức dùng từ vựng, `PScore` mức dùng cụm từ, `MScore` mức hoàn thành mission (mỗi cái
+  0–100). Hoàn thành mission chiếm nửa tổng điểm — task achievement chi phối.
 
-**Six dimensions D1–D6** (each 0–100):
-- **D1 Pronunciation & Fluency** — **set to 0 when no audio is provided**. Sub-dimensions:
-  - `D1a` segmental accuracy (individual sounds)
-  - `D1b` prosody (rhythm, stress, intonation)
-  - `D1c` fluency (smoothness, pace)
+**Sáu dimension D1–D6** (mỗi cái 0–100):
+- **D1 Pronunciation & Fluency** — **đặt = 0 khi không có audio**. Sub-dimension:
+  - `D1a` độ chính xác âm vị (từng âm riêng)
+  - `D1b` prosody (nhịp điệu, trọng âm, ngữ điệu)
+  - `D1c` độ trôi chảy (sự mượt mà, tốc độ)
 - **D2** Vocabulary Range & Accuracy
 - **D3** Grammar & Structure
 - **D4** Communicative Competence
 - **D5** Task Achievement
 - **D6** Interaction & Discourse Management
 
-The score response also carries `vocabScores`/`phraseScores`/`missionScores` (per-item maps),
-`weakestDim`/`weakestSubDim`, a `summary[]`, a single `toptip`, and **`topMistakes[]`** — the
-top *3* most critical `{wrong, correct}` pairs from the conversation (empty if none).
+Response chấm điểm còn mang `vocabScores`/`phraseScores`/`missionScores` (map theo từng item),
+`weakestDim`/`weakestSubDim`, một `summary[]`, một `toptip` duy nhất, và **`topMistakes[]`** — *3*
+cặp `{wrong, correct}` nghiêm trọng nhất trong hội thoại (rỗng nếu không có).
 
-### Quiz penalization tied to conversation memory (the subtle bit)
+### Phạt quiz gắn với trí nhớ hội thoại (chỗ tinh tế)
 
-A quiz answered **correctly** can still score **0.5 instead of 1.0** if it tests something the
-learner **got wrong earlier in the conversation** — feedback says e.g. *"✅ Correct, but you made
-this mistake during the conversation…"* (src: §6). So quiz scoring is **not stateless** — it
-reads the conversation's error memory. This is a genuine product mechanic, not in the contract.
+Một quiz trả lời **đúng** vẫn có thể chấm **0.5 thay vì 1.0** nếu nó kiểm tra thứ mà người học
+**đã làm sai trước đó trong hội thoại** — feedback ghi vd *"✅ Correct, but you made this mistake
+during the conversation…"* (src: §6). Vậy chấm quiz **không stateless** — nó đọc bộ nhớ lỗi của hội
+thoại. Đây là một product mechanic thật, không có trong contract.
 
-Quiz types: **`MCQ`** (answer = 0-based option index), **`READ_ALOUD`** (answer = audio URL,
-pronunciation-scored), **`SENTENCE_BUILD`** (answer = constructed sentence; scored on using all
-words + grammar). Partial credit (0.5) for "all words used but a grammar slip."
+Loại quiz: **`MCQ`** (đáp án = chỉ số option theo 0-based), **`READ_ALOUD`** (đáp án = URL audio,
+chấm phát âm), **`SENTENCE_BUILD`** (đáp án = câu được dựng; chấm theo việc dùng đủ các từ +
+grammar). Điểm một phần (0.5) cho "dùng đủ từ nhưng trượt grammar".
 
-### Standalone pronunciation scoring (Gemini 2.5 Flash)
+### Chấm điểm phát âm độc lập (Gemini 2.5 Flash)
 
-`POST /v1/scoring/audio` takes `{audio_url, reference_text, cefr_level?, native_language?}` and
-returns `{asrScore, pronunciationDims{D1a,D1b,D1c,score}, transcription, feedback}` (src: §9).
-It's **independent** of lessons/quizzes — a reusable "score this WAV against this text" service.
-Production has **no standalone equivalent** (pronunciation is folded into the session score) —
-**promote candidate** if a feature ever needs ad-hoc pronunciation scoring.
+`POST /v1/scoring/audio` nhận `{audio_url, reference_text, cefr_level?, native_language?}` và trả
+`{asrScore, pronunciationDims{D1a,D1b,D1c,score}, transcription, feedback}` (src: §9). Nó **độc
+lập** với lesson/quiz — một service tái dùng "chấm WAV này so với text này". Production **không có
+tương đương độc lập** (phát âm được gộp vào điểm session) — **ứng viên promote** nếu sau này có
+feature cần chấm phát âm ad-hoc.
 
 ---
 
-## 3. Learning-path generation — the math
+## 3. Sinh learning-path — phần toán
 
-`POST /v1/learning-path/generate` builds a personalized **30-lesson starter path** from the
-onboarding profile and returns path + milestones + the first 3 lessons fully detailed
-(src: §11). The interesting derivations:
+`POST /v1/learning-path/generate` dựng một **path starter 30 bài** được cá nhân hoá từ profile
+onboarding và trả về path + milestone + 3 bài đầu chi tiết đầy đủ (src: §11). Các phép suy đáng
+chú ý:
 
-- `totalLessonsJourney` — full estimated journey to the target CEFR, by **level gap**
-  (e.g. A1→B2 = 275). The 30 returned is just the starter batch (`totalLessonsToTarget`).
-- `lwRequired = ceil(totalLessonsJourney / deadline_weeks)` — required lessons/week.
-- `lessonsPerDay = ceil(lwRequired / study_days_per_week)`, min 1.
-- **Pace guard:** when `lwRequired > 18`, the response adds a `recommends` block with a
-  sustainable alternative: `recommends.durations = ceil(totalLessonsJourney / 18)` weeks, and a
-  `recommends.targetLevel` that fits the current deadline at Lw ≤ 18. Below 18, `recommends` is
-  `null`. (This 18-lessons/week ceiling is the de-facto "sustainable pace" constant.)
-- `levelDistribution` — lessons per CEFR level as a **Gaussian curve weighted toward the
-  target**, shaped by `pace`: `aggressive` (boosted toward target), `normal` (peaks ~65% through
-  the band), `relaxed` (more foundation lessons).
-- `selectedContexts` — 2–5 contexts the LLM picks for the user's goal, priority-ordered.
-- **Goal polishing (`target`):** gibberish / single-char input → falls back to a CEFR-based goal
-  (e.g. "Reach B2 conversational fluency"); a meaningful non-English goal is **rewritten to
-  concise English** (e.g. Vietnamese "Phỏng vấn tiếng anh" → "Pass an English-speaking job
+- `totalLessonsJourney` — tổng hành trình ước tính tới CEFR mục tiêu, theo **khoảng cách level**
+  (vd A1→B2 = 275). 30 bài trả về chỉ là batch starter (`totalLessonsToTarget`).
+- `lwRequired = ceil(totalLessonsJourney / deadline_weeks)` — số bài/tuần cần thiết.
+- `lessonsPerDay = ceil(lwRequired / study_days_per_week)`, tối thiểu 1.
+- **Chốt chặn pace:** khi `lwRequired > 18`, response thêm một block `recommends` với phương án bền
+  vững hơn: `recommends.durations = ceil(totalLessonsJourney / 18)` tuần, và một
+  `recommends.targetLevel` vừa với deadline hiện tại ở mức Lw ≤ 18. Dưới 18, `recommends` là
+  `null`. (Mức trần 18 bài/tuần này là hằng số "pace bền vững" trên thực tế.)
+- `levelDistribution` — số bài theo từng level CEFR dưới dạng một **đường Gaussian nghiêng về phía
+  mục tiêu**, định hình bởi `pace`: `aggressive` (đẩy mạnh về mục tiêu), `normal` (đỉnh ~65% qua
+  band), `relaxed` (nhiều bài nền tảng hơn).
+- `selectedContexts` — 2–5 context mà LLM chọn cho mục tiêu của user, sắp theo độ ưu tiên.
+- **Đánh bóng mục tiêu (`target`):** input vô nghĩa / một ký tự → fallback về một mục tiêu dựa trên
+  CEFR (vd "Reach B2 conversational fluency"); một mục tiêu non-English có nghĩa được **viết lại
+  thành tiếng Anh gọn** (vd tiếng Việt "Phỏng vấn tiếng anh" → "Pass an English-speaking job
   interview").
-- `checkpoints[]` — milestone messages at specific lesson numbers, types `phase_start` /
-  `level_up` / `midpoint` / `final_stretch`. Copy rule: **4–7 words, celebrates exposure/progress,
-  never claims mastery.**
+- `checkpoints[]` — các thông điệp milestone ở những số bài cụ thể, type `phase_start` /
+  `level_up` / `midpoint` / `final_stretch`. Quy tắc copy: **4–7 từ, tôn vinh sự tiếp xúc/tiến bộ,
+  không bao giờ tuyên bố đã thành thạo.**
 
-### Adaptive next-lesson (the swap engine)
+### Bài kế tiếp thích ứng (engine swap)
 
-`POST /v1/learning-path/next-lesson` decides whether to keep the planned next lesson or swap it
-(src: §12). Server-side swap logic:
-- Swap **only on consistent weakness**: `overallScore < 60` across **2+ recent lessons**, OR a
-  specific dimension `< 40` repeatedly.
-- Weak vocab/phrase patterns are read from the user's **accumulated performance memory** — the
-  client doesn't pass them in.
-- If no suitable alternative exists, the planned lesson is **always kept**.
-- Returns `{lessonDetail, swapped, swapReason}` — `swapReason` is a human-readable explanation
-  (e.g. *"User scored below 50 in the last 3 lessons — stepping back to reinforce A1 travel
+`POST /v1/learning-path/next-lesson` quyết định giữ bài kế tiếp đã lên kế hoạch hay swap nó
+(src: §12). Logic swap phía server:
+- Swap **chỉ khi yếu nhất quán**: `overallScore < 60` qua **2+ bài gần đây**, HOẶC một dimension cụ
+  thể `< 40` lặp lại.
+- Pattern vocab/cụm từ yếu được đọc từ **bộ nhớ hiệu suất tích luỹ** của user — client không
+  truyền vào.
+- Nếu không có phương án thay thế phù hợp, bài đã lên kế hoạch **luôn được giữ**.
+- Trả về `{lessonDetail, swapped, swapReason}` — `swapReason` là lời giải thích đọc được cho người
+  (vd *"User scored below 50 in the last 3 lessons — stepping back to reinforce A1 travel
   vocabulary…"*).
 
-This adaptive engine + `swapReason` UX is **promote-worthy** — production's contract exposes
-lessons/current-lesson but no dedicated "adaptive swap with reason" endpoint (see `CONFLICTS.md`).
+Engine thích ứng này + UX `swapReason` là **đáng promote** — contract production lộ ra
+lessons/current-lesson nhưng không có endpoint riêng cho "swap thích ứng kèm lý do" (xem
+`CONFLICTS.md`).
 
 ---
 
-## 4. Other reusable details
+## 4. Các chi tiết tái dùng khác
 
-- **Overall profile** (`/v1/scoring/overall`) aggregates all stored lesson scores → `LScore`,
-  per-dim averages, `weakestDim`/`strongestDim`, a per-dim `trend`, and an
-  `overallFeedback` paragraph (encouraging, emoji-friendly, names the strongest + weakest dim
-  with a concrete drill). First-lesson users get a "welcome" variant.
-- **Lesson timeout** distinguishes `type: "lesson"` (server then selects quizzes by progress →
-  returns `selectedQuizIds`) vs `type: "quiz"`.
-- **Mixed error shapes by service:** `/threads*` returns OpenAI-style
-  `{error:{message,type,param,code}}`; `/v1/scoring/*` and `/v1/learning-path/*` return
-  FastAPI-style `{detail}` (string or validation array). Handle both. (Production unifies these
-  into one envelope — see `CONFLICTS.md`.)
-- Vocab/phrase objects carry bilingual fields (`definitionTarget`/`definitionNative`,
-  `meaningTarget`/`meaningNative`), IPA `phonetic`, and nullable audio URLs — the shape matches
-  production's `LessonDetail` closely.
+- **Overall profile** (`/v1/scoring/overall`) gộp toàn bộ điểm bài đã lưu → `LScore`, trung bình
+  theo từng dim, `weakestDim`/`strongestDim`, một `trend` theo từng dim, và một đoạn
+  `overallFeedback` (khích lệ, thân thiện emoji, nêu tên dim mạnh nhất + yếu nhất kèm một bài drill
+  cụ thể). User mới học bài đầu nhận một biến thể "welcome".
+- **Timeout bài học** phân biệt `type: "lesson"` (server rồi chọn quiz theo tiến độ → trả
+  `selectedQuizIds`) với `type: "quiz"`.
+- **Hình dạng lỗi khác nhau theo service:** `/threads*` trả lỗi kiểu OpenAI
+  `{error:{message,type,param,code}}`; `/v1/scoring/*` và `/v1/learning-path/*` trả lỗi kiểu
+  FastAPI `{detail}` (string hoặc mảng validation). Phải xử lý cả hai. (Production hợp nhất chúng
+  vào một envelope — xem `CONFLICTS.md`.)
+- Các object vocab/cụm từ mang field song ngữ (`definitionTarget`/`definitionNative`,
+  `meaningTarget`/`meaningNative`), IPA `phonetic`, và các URL audio có thể null — hình dạng khớp
+  sát với `LessonDetail` của production.

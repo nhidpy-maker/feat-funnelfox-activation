@@ -1,40 +1,40 @@
 # Feature: Lesson
 
 > **Owner (PM):** trungpt · **Status:** harvested (draft) · **Flag:** `feature.lesson`
-> PM owns this file. The digest agent may append/adjust it from chat decisions,
-> but every change lands via a PR you approve.
-> _Reframed from the worked example to match the real code (src: IIP505). It is the
-> shared **lesson-content domain** behind Home, Scenario Detail, AI Speaking, Quiz, Summary._
+> PM sở hữu file này. Digest agent có thể bổ sung/điều chỉnh từ các quyết định chat,
+> nhưng mọi thay đổi đều qua PR bạn duyệt.
+> _Được điều chỉnh lại từ ví dụ mẫu để khớp code thật (src: IIP505). Đây là
+> **domain nội dung lesson** dùng chung phía sau Home, Scenario Detail, AI Speaking, Quiz, Summary._
 
-## Purpose
-A **Lesson** is one unit of learning content the user works through: a scenario with
-missions, vocabulary, phrases, and an end quiz. This feature owns the lesson **data domain**
-— fetching the lesson list (roadmap), lesson detail, statuses/unlock state, and score
-history — that the user-facing screens render. A lesson is `AVAILABLE` → played (talk + quiz)
-→ scored → the next lesson becomes available (unlock is **server-driven** via `LessonStatus`).
+## Mục đích
+Một **Lesson** là một đơn vị nội dung học mà người dùng đi qua: một scenario kèm
+mission, vocabulary, phrase, và một quiz cuối. Feature này sở hữu **domain dữ liệu lesson**
+— fetch danh sách lesson (roadmap), lesson detail, trạng thái/unlock state, và lịch sử score
+— mà các màn hình hướng tới người dùng render. Một lesson đi từ `AVAILABLE` → được chơi (talk + quiz)
+→ được chấm → lesson kế tiếp trở nên khả dụng (unlock do **server điều khiển** qua `LessonStatus`).
 
-## In scope
-- Fetch the paginated **lesson list** for the current learning path (`fetchLessons`, page 1 / limit 50). (src: `Data/Repositories/LessonRepositoryImpl.swift`)
-- Fetch **lesson detail** by id, with a `source` (LP → no param; `.explore` → `source=explore` to bypass the LP lock). (src: same)
-- Surface `LessonStatus` (`AVAILABLE`/`UPCOMING`/`LOCKED`/`COMPLETED`), `lastScore`, and `pendingScore` (finished-but-unscored) so screens route correctly.
-- (Documented, not yet wired) lesson stats / score history endpoints.
+## Trong phạm vi
+- Fetch **danh sách lesson** phân trang cho learning path hiện tại (`fetchLessons`, page 1 / limit 50). (src: `Data/Repositories/LessonRepositoryImpl.swift`)
+- Fetch **lesson detail** theo id, kèm một `source` (LP → không param; `.explore` → `source=explore` để bỏ qua khoá LP). (src: cùng file)
+- Surface `LessonStatus` (`AVAILABLE`/`UPCOMING`/`LOCKED`/`COMPLETED`), `lastScore`, và `pendingScore` (đã xong nhưng chưa chấm) để màn hình điều hướng đúng.
+- (Đã ghi tài liệu, chưa nối) các endpoint lesson stats / lịch sử score.
 
-## Out of scope (owned elsewhere)
-- Rendering the roadmap → `home`. Briefing → `scenario-detail`. Live talk → `ai-speaking`. Quiz → `quizz-practice`. Scoring/summary → `lesson-summary`. Learning-path generation → `onboarding`.
+## Ngoài phạm vi (do nơi khác sở hữu)
+- Render roadmap → `home`. Briefing → `scenario-detail`. Talk trực tiếp → `ai-speaking`. Quiz → `quizz-practice`. Scoring/summary → `lesson-summary`. Sinh learning path → `onboarding`.
 
-## Contracts this feature depends on
-- `contracts/api/openapi.yaml` → `GET /learning/lessons`, `GET /learning/lessons/{id}`; (doc-only: `/learning/lesson-stats`, `/learning/lessons/{id}/scores`, `/learning/current-lesson`).
+## Contract mà feature này phụ thuộc
+- `contracts/api/openapi.yaml` → `GET /learning/lessons`, `GET /learning/lessons/{id}`; (chỉ-tài-liệu: `/learning/lesson-stats`, `/learning/lessons/{id}/scores`, `/learning/current-lesson`).
 - `contracts/db/schema.sql` → `Lesson`, `LessonDetail`, `LessonStatus`, `LessonScore`, `LessonMission`, `LessonScenario`, `LessonVocabulary`, `LessonPhrase`, `LessonQuestion`, `CEFRLevel`, `ConversationSource`.
 - `contracts/design/tokens.json`.
 
-## Acceptance criteria  (← THIS is the CI gate)
-- [ ] AC1: Lesson list loads and maps each item's `status` + `lastScore` correctly.
-- [ ] AC2: Lesson detail loads for LP (no source param) and Explore (`source=explore`, bypasses lock).
-- [ ] AC3: `pendingScore == true` is surfaced so callers route to scoring instead of replaying.
-- [ ] AC4: A `LOCKED`/`UPCOMING` lesson is not playable (403 ERR107 handled).
-- [ ] AC5: No hardcoded design values in the diff.
+## Tiêu chí nghiệm thu  (← ĐÂY là cổng CI)
+- [ ] AC1: Danh sách lesson tải được và map đúng `status` + `lastScore` của từng item.
+- [ ] AC2: Lesson detail tải được cho LP (không có param source) và Explore (`source=explore`, bỏ qua khoá).
+- [ ] AC3: `pendingScore == true` được surface để caller điều hướng tới scoring thay vì chơi lại.
+- [ ] AC4: Lesson `LOCKED`/`UPCOMING` không chơi được (xử lý 403 ERR107).
+- [ ] AC5: Không có giá trị design hardcode trong diff.
 
-## Open questions
-- Unlock is server-driven (no client `unlocks` table — this is a mobile app, no local DB). Confirm there's no client-side unlock logic to add.
-- `lesson-stats` vs `/progress` path discrepancy in the docs — which is canonical?
-- Score history endpoint isn't wired client-side yet — needed for v1?
+## Câu hỏi còn mở
+- Unlock do server điều khiển (không có bảng `unlocks` phía client — đây là app mobile, không có DB cục bộ). Xác nhận không cần thêm logic unlock phía client.
+- Chênh lệch path `lesson-stats` vs `/progress` trong tài liệu — cái nào là chuẩn?
+- Endpoint lịch sử score chưa được nối phía client — có cần cho v1?

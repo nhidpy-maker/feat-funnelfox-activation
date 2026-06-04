@@ -1,65 +1,65 @@
 # web-mascot — English Tutor Inhouse (Web)
 
-> **Reference only.** Harvested 2026-06-04 from `~/english-app-web` (git: `Apero-Vibecode`,
-> branch `main`). This is R&D / prototype knowhow, **not** a production contract. See
-> `CONFLICTS.md` before pulling anything into `contracts/` or `features/`.
+> **Chỉ để tham khảo.** Thu thập ngày 2026-06-04 từ `~/english-app-web` (git: `Apero-Vibecode`,
+> branch `main`). Đây là knowhow R&D / prototype, **không phải** hợp đồng production. Đọc
+> `CONFLICTS.md` trước khi đưa bất cứ thứ gì vào `contracts/` hay `features/`.
 
-## What it is
+## Nó là gì
 
-A **Next.js 16 web prototype** that ports the iOS app's "Inhouse" speech-to-speech English
-tutor to the browser, fronted by a **3D mascot that lip-syncs while speaking**. It is a
-playground for the mascot tech (lip-sync, gestures, AR face/body tracking) and for content
-ops tooling (scenario sheet → CMS image pipeline), not the shipping app.
+Một **prototype web Next.js 16** port luồng tutor tiếng Anh speech-to-speech "Inhouse" của app
+iOS sang trình duyệt, với mặt tiền là một **mascot 3D nhép miệng (lip-sync) khi nói**. Đây là
+sân chơi cho công nghệ mascot (lip-sync, cử chỉ, AR face/body tracking) và cho bộ công cụ
+content ops (scenario sheet → pipeline ảnh CMS), không phải app phát hành.
 
-The flow it implements end-to-end:
+Luồng nó hiện thực end-to-end:
 
 ```
 hold mic → Web Speech API STT → POST /api/chat
-  → Apero-LLM reply → Inhouse TTS → MP3 URL + synthetic word/viseme schedule
-  → play audio + drive mascot blendshapes per-frame (CMU dict → ARPABET visemes
+  → Apero-LLM reply → Inhouse TTS → MP3 URL + lịch word/viseme tổng hợp
+  → play audio + drive blendshapes của mascot từng frame (CMU dict → ARPABET visemes
     → coarticulation → critically-damped springs)
-  → reveal reply word-by-word
+  → hiện reply từng từ một
 ```
 
-## Status
+## Trạng thái
 
-**Prototype / experimental.** Single dev (`Languoso SoT`), last commit late May 2026. It is
-a *port* of an earlier iOS prototype (`~/english-app-prototype/EnglishMascot/*.swift`) — the
-lip-sync, lesson, and viseme files are explicitly labeled "Port of X.swift". Several tabs
-(AR Mirror, AR Body) and routes (tutor threads, image-gen, sheet sync) are dev tools /
-experiments, not a coherent product. No tests. README targets Vercel deploy.
+**Prototype / thử nghiệm.** Một dev duy nhất (`Languoso SoT`), commit cuối cuối tháng 5/2026. Đây
+là một bản *port* từ prototype iOS trước đó (`~/english-app-prototype/EnglishMascot/*.swift`) —
+các file lip-sync, lesson và viseme đều ghi rõ "Port of X.swift". Một số tab (AR Mirror, AR Body)
+và route (tutor threads, image-gen, sheet sync) là công cụ dev / thử nghiệm, không phải một sản
+phẩm liền mạch. Không có test. README hướng tới deploy lên Vercel.
 
 ## Tech stack
 
 - **Next.js 16.2.5** (App Router, RSC + `'use client'`), **React 19**, **TypeScript 5**, **Tailwind 4**.
-- **Three.js 0.184** + **@react-three/fiber 9** + **@react-three/drei 10** — 3D mascot, glTF/Draco.
+- **Three.js 0.184** + **@react-three/fiber 9** + **@react-three/drei 10** — mascot 3D, glTF/Draco.
 - **@mediapipe/tasks-vision 0.10** — Face Landmarker (AR Mirror) + Pose Landmarker (AR Body), WASM/GPU.
-- **@google/genai 2** — Gemini "Nano Banana" image generation (`gemini-2.5-flash-image-preview`).
-- **googleapis 171** — authenticated Google Sheets read/write for the scenario knowledge tree.
-- Server-side **CMU Pronouncing Dictionary** (`server/cmudict.txt`, 134k words, ~3.5 MB) for phonemes.
+- **@google/genai 2** — sinh ảnh Gemini "Nano Banana" (`gemini-2.5-flash-image-preview`).
+- **googleapis 171** — đọc/ghi Google Sheets có xác thực cho cây tri thức scenario.
+- **CMU Pronouncing Dictionary** chạy server-side (`server/cmudict.txt`, 134k từ, ~3.5 MB) để lấy phoneme.
 
-> ⚠️ `AGENTS.md` warns this is a *modified* Next.js with breaking changes — "read
-> `node_modules/next/dist/docs/` before writing code." Treat Next-specific patterns as
-> non-standard.
+> ⚠️ `AGENTS.md` cảnh báo đây là một bản Next.js *đã sửa đổi* với breaking change — "đọc
+> `node_modules/next/dist/docs/` trước khi viết code." Hãy coi các pattern đặc thù của Next ở đây
+> là không chuẩn.
 
-## Map of the interesting parts
+## Bản đồ các phần đáng chú ý
 
-| Area | Files | Note |
+| Khu vực | Files | Ghi chú |
 |---|---|---|
-| **Lip-sync pipeline** (the gold) | `lib/viseme.ts`, `lib/coart.ts`, `lib/visemeSpring.ts`, `lib/cmudict.ts` | TS port of iOS `Viseme.swift` / `VisemeSpring.swift`. See `mascot-lipsync.md`. |
-| **Viseme driver loop** | `app/page.tsx` (`startVisemeDriver`) | rAF loop, audio.currentTime + lookahead, mobile-Safari fallback. |
-| **Chat orchestration** | `app/api/chat/route.ts` | Apero-LLM + Inhouse TTS + synthetic schedule. See `backend-and-content-ops.md`. |
-| **3D mascot** | `components/Mascot.tsx` (~2800 lines) | Blendshapes, 3-point rig, gestures, beat-sync, breathing. See `mascot-rendering-and-animation.md`. |
-| **AR tracking** | `components/ARMirror.tsx`, `components/ARBody.tsx` | MediaPipe face → blendshapes; pose → bones. Experimental. |
-| **Asset prep** | `scripts/bake_mixamo_anims*.py`, `rebind_and_export*.py`, `export_mascot_usdz.py` | Blender + Rokoko → GLB(ARKit blendshapes, Draco) + USDZ for iOS. |
-| **Content ops** | `app/api/sheet/route.ts`, `app/api/upload-cms/route.ts`, `app/api/generate-image/route.ts`, `lib/knowledgeTree.ts` | Google Sheet → scenario tree → Strapi CMS + Gemini backdrops. |
-| **Specs (designer-facing)** | `backdrop-spec.md`, `hand-gesture.md` | How to author backdrops + the V12 finger rig. |
-| **Alt backend (unused-ish)** | `app/api/tutor/threads/*` | OpenAI-Assistants-shaped tutor API proxy. See conflicts. |
+| **Lip-sync pipeline** (phần đắt giá nhất) | `lib/viseme.ts`, `lib/coart.ts`, `lib/visemeSpring.ts`, `lib/cmudict.ts` | Bản port TS từ iOS `Viseme.swift` / `VisemeSpring.swift`. Xem `mascot-lipsync.md`. |
+| **Vòng driver viseme** | `app/page.tsx` (`startVisemeDriver`) | Vòng rAF, audio.currentTime + lookahead, fallback cho mobile Safari. |
+| **Điều phối chat** | `app/api/chat/route.ts` | Apero-LLM + Inhouse TTS + lịch tổng hợp. Xem `backend-and-content-ops.md`. |
+| **Mascot 3D** | `components/Mascot.tsx` (~2800 dòng) | Blendshapes, rig 3 điểm, cử chỉ, beat-sync, breathing. Xem `mascot-rendering-and-animation.md`. |
+| **AR tracking** | `components/ARMirror.tsx`, `components/ARBody.tsx` | MediaPipe face → blendshapes; pose → bones. Thử nghiệm. |
+| **Chuẩn bị asset** | `scripts/bake_mixamo_anims*.py`, `rebind_and_export*.py`, `export_mascot_usdz.py` | Blender + Rokoko → GLB (ARKit blendshapes, Draco) + USDZ cho iOS. |
+| **Content ops** | `app/api/sheet/route.ts`, `app/api/upload-cms/route.ts`, `app/api/generate-image/route.ts`, `lib/knowledgeTree.ts` | Google Sheet → cây scenario → Strapi CMS + backdrop Gemini. |
+| **Specs (cho designer)** | `backdrop-spec.md`, `hand-gesture.md` | Cách tạo backdrop + rig ngón tay V12. |
+| **Backend thay thế (gần như không dùng)** | `app/api/tutor/threads/*` | Proxy API tutor theo dạng OpenAI Assistants. Xem conflicts. |
 
-## Notes in this folder
+## Các ghi chú trong thư mục này
 
-- `architecture.md` — flow, state machine, the two parallel LLM backends.
-- `mascot-lipsync.md` — **the crown jewel**: CMU→ARPABET→viseme→coarticulation→spring pipeline.
-- `mascot-rendering-and-animation.md` — 3D rig, gestures, beat-sync, AR tracking, Blender asset pipeline.
-- `backend-and-content-ops.md` — API endpoints/shapes, TTS, Google-Sheet/CMS/image-gen tooling.
-- `CONFLICTS.md` — **read this** — where this prototype disagrees with the production SoT.
+- `architecture.md` — luồng, state machine, hai backend LLM song song.
+- `mascot-lipsync.md` — **viên ngọc quý**: pipeline CMU→ARPABET→viseme→coarticulation→spring.
+- `mascot-rendering-and-animation.md` — rig 3D, cử chỉ, beat-sync, AR tracking, pipeline asset Blender.
+- `backend-and-content-ops.md` — endpoint/shape API, TTS, công cụ Google-Sheet/CMS/image-gen.
+- `CONFLICTS.md` — **đọc cái này** — chỗ prototype này bất đồng với SoT production.

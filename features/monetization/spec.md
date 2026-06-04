@@ -1,37 +1,37 @@
 # Feature: Monetization
 
 > **Owner (PM):** trungpt · **Status:** harvested (draft) · **Flag:** `feature.monetization`
-> Discord channel: **#feat-monetization**
-> PM owns this file. The digest agent may append/adjust it from chat decisions in
-> #feat-monetization; every change lands via a PR you approve.
-> _Body below reverse-engineered from `Presentation/Paywall/*` + `Data/Services/RevenueCat/*` (src: IIP505)._
+> Kênh Discord: **#feat-monetization**
+> PM sở hữu file này. Digest agent có thể bổ sung/chỉnh sửa từ các quyết định trong chat ở
+> #feat-monetization; mọi thay đổi đều đi qua một PR do bạn phê duyệt.
+> _Phần thân bên dưới được dựng ngược từ `Presentation/Paywall/*` + `Data/Services/RevenueCat/*` (src: IIP505)._
 
-## Purpose
-**RevenueCat-backed subscription paywalls**, shown at named placements, granting a "pro"
-entitlement that unlocks lessons and gates onboarding. The app's revenue surface.
+## Mục đích
+**Paywall thuê bao chạy trên RevenueCat**, hiển thị tại các placement có tên, cấp quyền
+entitlement "pro" để unlock lesson và gate onboarding. Đây là bề mặt doanh thu của app.
 
-## In scope
-- `RevenueCatManager` (singleton): configures the RC SDK at launch, syncs the Adjust id into RC, preloads all placement offerings, fetches `customerInfo`, exposes synchronous `isPremium` (checks `entitlements["pro"].isActive`). Purchase by placement/offeringId, restore, and error→toast mapping. (src: `RevenueCatManager.swift`)
-- `PaywallGate` (`@Injected`): `show(placement) { isPremium, placement in … }` — short-circuits to success if already premium, otherwise sets `presentedPlacement`. Presented **globally** in `AppCoordinatorView` as a `fullScreenCover`.
-- `PaywallPresenter`: loads the RC offering (by placement/offeringId), renders RevenueCatUI's `PaywallView`; falls back to a custom `DefaultPaywallView` when there's no offering; empty → auto-dismiss; premium → dismiss.
-- `RevenueCatPurchaseRepository` (actor): wraps `Purchases.shared` offerings/purchase/restore/entitlement checks.
-- **Placements wired** (7): `onboarding_paywall_201/202`, `settings`, `lesson_home_click` (Home locked node), `lesson_explore_click` (Explore start, unlocks lesson), `banner_report_click` + `retarget_report_click` (Report).
+## Trong phạm vi
+- `RevenueCatManager` (singleton): cấu hình RC SDK lúc khởi động, đồng bộ Adjust id vào RC, preload toàn bộ offering theo placement, lấy `customerInfo`, expose `isPremium` đồng bộ (kiểm tra `entitlements["pro"].isActive`). Purchase theo placement/offeringId, restore, và map error→toast. (src: `RevenueCatManager.swift`)
+- `PaywallGate` (`@Injected`): `show(placement) { isPremium, placement in … }` — short-circuit về thành công nếu đã premium, ngược lại set `presentedPlacement`. Được present **toàn cục** trong `AppCoordinatorView` dưới dạng `fullScreenCover`.
+- `PaywallPresenter`: nạp RC offering (theo placement/offeringId), render `PaywallView` của RevenueCatUI; fallback sang `DefaultPaywallView` tuỳ biến khi không có offering; rỗng → tự dismiss; premium → dismiss.
+- `RevenueCatPurchaseRepository` (actor): bọc các thao tác offerings/purchase/restore/kiểm tra entitlement của `Purchases.shared`.
+- **Các placement đã wired** (7): `onboarding_paywall_201/202`, `settings`, `lesson_home_click` (node bị khoá ở Home), `lesson_explore_click` (bắt đầu Explore, unlock lesson), `banner_report_click` + `retarget_report_click` (Report).
 
-## Out of scope (owned elsewhere)
-- Where each placement is triggered lives in the host feature (home/explore/report/onboarding/setting). Entitlement enforcement is **client-side only** (gates navigation/unlock).
+## Ngoài phạm vi (thuộc nơi khác)
+- Việc mỗi placement được trigger ở đâu nằm trong feature host (home/explore/report/onboarding/setting). Việc thực thi entitlement **chỉ ở phía client** (gate navigation/unlock).
 
-## Contracts this feature depends on
-- `contracts/api/openapi.yaml` → primarily RevenueCat SDK (not our API). Backend-side: `POST /subscriptions/stripe/register`, `GET /subscriptions/current` (doc-only) for the web-funnel claim.
-- `contracts/db/schema.sql` → `PaywallPlacement` (the 7 placement keys); entitlement id `"pro"`.
-- `contracts/design/tokens.json` → `color.component.badge` (pro badge), brand ramp; RevenueCatUI controls most paywall styling.
+## Các contract feature này phụ thuộc
+- `contracts/api/openapi.yaml` → chủ yếu là RevenueCat SDK (không phải API của ta). Phía backend: `POST /subscriptions/stripe/register`, `GET /subscriptions/current` (doc-only) cho luồng claim từ web-funnel.
+- `contracts/db/schema.sql` → `PaywallPlacement` (7 placement key); entitlement id `"pro"`.
+- `contracts/design/tokens.json` → `color.component.badge` (pro badge), brand ramp; phần lớn styling paywall do RevenueCatUI điều khiển.
 
 ## Acceptance criteria  (← đây là cổng CI)
-- [ ] AC1: `paywallGate.show(placement)` short-circuits to success when already premium; otherwise presents the placement's offering.
-- [ ] AC2: A successful purchase/restore flips `isPremium` and dismisses the paywall, firing the completion.
-- [ ] AC3: No offering for a placement → falls back to `DefaultPaywallView`.
-- [ ] AC4: All 7 placements resolve to an offering (or the fallback).
+- [ ] AC1: `paywallGate.show(placement)` short-circuit về thành công khi đã premium; ngược lại present offering của placement đó.
+- [ ] AC2: Purchase/restore thành công sẽ lật `isPremium` và dismiss paywall, kích hoạt completion.
+- [ ] AC3: Placement không có offering → fallback sang `DefaultPaywallView`.
+- [ ] AC4: Cả 7 placement đều resolve được về một offering (hoặc về fallback).
 
-## Open questions
-- `RevenueCatManager.isPremium` has commented test-toggle lines ("duypd — uncomment to restore real entitlement check") — verify the real check is what ships.
-- Heavy `print("[Paywall] …")` + `Purchases.logLevel = .debug` left on — strip for release?
-- Should entitlement be verified server-side, not just client-side?
+## Câu hỏi mở
+- `RevenueCatManager.isPremium` có các dòng test-toggle bị comment ("duypd — uncomment to restore real entitlement check") — xác nhận bản ship dùng đúng check thật.
+- Còn để lại nhiều `print("[Paywall] …")` + `Purchases.logLevel = .debug` — gỡ trước khi release?
+- Entitlement có nên được verify ở phía server, không chỉ phía client?

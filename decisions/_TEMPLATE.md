@@ -1,15 +1,15 @@
-# NNNN — <short decision title>
+# NNNN — <tiêu đề quyết định ngắn gọn>
 
 - **Date:** YYYY-MM-DD
 - **Status:** proposed | accepted | reversed
-- **Deciders:** <who>
-- **Source:** <discord msg ids / meeting / ticket>
+- **Deciders:** <ai quyết định>
+- **Source:** <discord msg ids / cuộc họp / ticket>
 
 ## Decision
-<what was decided, in one or two sentences>
+<đã quyết định điều gì, trong một hoặc hai câu>
 
 ## Why
-<the reasoning — the thing future-you will want to know>
+<lý do — điều mà bạn trong tương lai sẽ cần biết>
 
 ## Consequences
-<what changes as a result; what to watch out for>
+<những gì thay đổi do quyết định này; những điều cần lưu ý>

@@ -1,59 +1,59 @@
-# 0003 — Tech stack & architecture (harvested from the iOS app)
+# 0003 — Tech stack & kiến trúc (thu thập từ app iOS)
 
 - **Date:** 2026-06-04
 - **Status:** accepted
-- **Deciders:** harvested from existing code (`/private/tmp/languoso-app-src`, bundle `IIP505`, product name "Languoso")
-- **Source:** one-time SoT backfill of the existing iOS codebase (`CLAUDE.md`, `Podfile`, `IIP505/doc/*`, source under `IIP505/`)
+- **Deciders:** thu thập từ code hiện có (`/private/tmp/languoso-app-src`, bundle `IIP505`, tên sản phẩm "Languoso")
+- **Source:** đợt backfill SoT một lần từ codebase iOS hiện có (`CLAUDE.md`, `Podfile`, `IIP505/doc/*`, source dưới `IIP505/`)
 
 ## Decision
-The product ("English Tutor" / **Languoso**, internal id **IIP505**) ships as a **native iOS
-app** built with **SwiftUI + Swift Concurrency**, in **Clean Architecture** with strict
-one-way layer dependencies, wired by **FactoryKit** dependency injection.
+Sản phẩm ("English Tutor" / **Languoso**, id nội bộ **IIP505**) được phát hành dưới dạng **app iOS
+native** xây bằng **SwiftUI + Swift Concurrency**, theo **Clean Architecture** với phụ thuộc layer
+một chiều nghiêm ngặt, được wire bằng dependency injection **FactoryKit**.
 
-## Stack (what the code actually uses)
+## Stack (những gì code thực sự dùng)
 
-**Language / platform**
-- Swift 5.0, **SwiftUI** (`@Observable`, not `ObservableObject`), Swift Concurrency (`async/await`, actors).
-- Deployment target **iOS 17.6 / 18.0**; the app **branches at runtime for iOS 26+** (Liquid Glass `TabView`, `SpeechAnalyzer`, `.glassEffect`) via `if #available(iOS 26.0, *)` — legacy path for iOS 18–25. (src: `IIP505/CLAUDE.md`, `MainTabView.swift`, `App/DI/UtilModule.swift`)
-- Pure Xcode project (`IIP505.xcodeproj`) + CocoaPods workspace. No SPM manifest, **no test target** yet. (src: `IIP505/CLAUDE.md`)
+**Ngôn ngữ / nền tảng**
+- Swift 5.0, **SwiftUI** (`@Observable`, không phải `ObservableObject`), Swift Concurrency (`async/await`, actors).
+- Deployment target **iOS 17.6 / 18.0**; app **rẽ nhánh tại runtime cho iOS 26+** (Liquid Glass `TabView`, `SpeechAnalyzer`, `.glassEffect`) qua `if #available(iOS 26.0, *)` — nhánh legacy cho iOS 18–25. (src: `IIP505/CLAUDE.md`, `MainTabView.swift`, `App/DI/UtilModule.swift`)
+- Project Xcode thuần (`IIP505.xcodeproj`) + workspace CocoaPods. Không có manifest SPM, **chưa có test target**. (src: `IIP505/CLAUDE.md`)
 
-**Architecture — Clean Architecture, one-way deps: Presentation → Domain ← Data**, wired by App/DI.
-- `Domain/` — pure Swift: `Entities/` (Sendable structs/enums), `Repositories/` (protocols only), `UseCases/` (conform to `UseCase` with `Input/Output: Sendable`).
-- `Data/` — `Repositories/` implement Domain protocols by calling the SDK; `Mappers/` turn SDK DTOs into Domain entities (`toDomain()`). Depends on Domain, never Presentation.
-- `Presentation/` — SwiftUI Views + `@MainActor @Observable` ViewModels; ViewModels call UseCases only, never Data. `ViewState<T>` = `idle | loading | loaded(T) | error(String)`.
-- `Core/` — cross-cutting: `Audio/`, `Speech/`, `MascotModel/`, `Network/`, `Utils/`.
-(src: `IIP505/CLAUDE.md`; layer rules enforced by the `ios-code-reviewer` subagent in `.claude/agents/`)
+**Kiến trúc — Clean Architecture, phụ thuộc một chiều: Presentation → Domain ← Data**, được wire bởi App/DI.
+- `Domain/` — Swift thuần: `Entities/` (struct/enum Sendable), `Repositories/` (chỉ protocol), `UseCases/` (tuân theo `UseCase` với `Input/Output: Sendable`).
+- `Data/` — `Repositories/` hiện thực các protocol Domain bằng cách gọi SDK; `Mappers/` biến DTO của SDK thành Domain entity (`toDomain()`). Phụ thuộc Domain, không bao giờ phụ thuộc Presentation.
+- `Presentation/` — SwiftUI View + ViewModel `@MainActor @Observable`; ViewModel chỉ gọi UseCase, không bao giờ gọi Data. `ViewState<T>` = `idle | loading | loaded(T) | error(String)`.
+- `Core/` — phần xuyên suốt: `Audio/`, `Speech/`, `MascotModel/`, `Network/`, `Utils/`.
+(src: `IIP505/CLAUDE.md`; quy tắc layer được áp dụng bởi subagent `ios-code-reviewer` trong `.claude/agents/`)
 
-**Dependency injection — FactoryKit** (`github.com/hmlongco/Factory`, the only SPM dep).
-- `App/DI/` Container extensions split by layer: `ServiceModule` (SDK `ApeClient`, `TokenStore` — singletons), `RepositoryModule`, `UseCaseModule`, `NavigationModule` (`AppCoordinator` + per-tab `Router` as `.shared`), `ViewModelModule` (transient, `@MainActor`), `UtilModule` (STT/TTS selection). Resolve via `@Injected(\.foo)` / `Container.shared.foo()`. (src: `App/DI/*.swift`)
+**Dependency injection — FactoryKit** (`github.com/hmlongco/Factory`, dependency SPM duy nhất).
+- Các extension Container trong `App/DI/` được chia theo layer: `ServiceModule` (SDK `ApeClient`, `TokenStore` — singleton), `RepositoryModule`, `UseCaseModule`, `NavigationModule` (`AppCoordinator` + `Router` theo từng tab dưới dạng `.shared`), `ViewModelModule` (transient, `@MainActor`), `UtilModule` (chọn STT/TTS). Resolve qua `@Injected(\.foo)` / `Container.shared.foo()`. (src: `App/DI/*.swift`)
 
-**Backend / networking — via the Apero SDK, not hand-rolled.**
-- All HTTP goes through **`AperoServiceKitSwift`** (`ApeClient` with typed namespaces `sdk.auth`, `sdk.learning`, `sdk.explore`, `sdk.upload`). Repositories call the SDK; there is **no `APIClient` actor / `Endpoint` type / dummyjson** in the live code (the root `CLAUDE.md` describing those is **stale** — it documents an earlier sample state). (src: `App/SDK/SDKContainer.swift`, `Data/Repositories/*`)
-- Base URL (DEV): `https://api-chatbot-ai-iip505.dev.aperogroup.ai/api/v1/`. Prod URL not yet defined (change in `SDKContainer.baseURL`). The full HTTP contract is `IIP505/doc/MOBILE_API_INTEGRATION.md`. (src: `SDKContainer.swift:15`)
-- Auth: anonymous **device-id login → Bearer JWT** (`accessToken` + `refreshToken`). On `ERR108` the SDK auto-refreshes via `POST /auth/refresh`; on refresh failure it silently re-logs-in by `deviceId`; tokens persisted in **Keychain** (`TokenStorage`) + RAM (`TokenStore`). (src: `SDKContainer.makeTokenRefresher`)
-- Request **signature scheme** (`x-api-signature`/`x-api-timestamp`/`x-api-bundleid`, RSA over `{ts}@@@{apiKey}`) handled inside the SDK; **currently optional** server-side (enforced when `SIGNATURE_REQUIRED=true`). (src: `MOBILE_API_INTEGRATION.md` §9)
+**Backend / networking — qua Apero SDK, không tự viết tay.**
+- Toàn bộ HTTP đi qua **`AperoServiceKitSwift`** (`ApeClient` với các namespace có kiểu `sdk.auth`, `sdk.learning`, `sdk.explore`, `sdk.upload`). Repository gọi SDK; trong code live **không có `APIClient` actor / kiểu `Endpoint` / dummyjson** (file `CLAUDE.md` gốc mô tả những thứ đó đã **lỗi thời** — nó mô tả một trạng thái sample cũ hơn). (src: `App/SDK/SDKContainer.swift`, `Data/Repositories/*`)
+- Base URL (DEV): `https://api-chatbot-ai-iip505.dev.aperogroup.ai/api/v1/`. URL prod chưa được định nghĩa (đổi trong `SDKContainer.baseURL`). Toàn bộ HTTP contract nằm ở `IIP505/doc/MOBILE_API_INTEGRATION.md`. (src: `SDKContainer.swift:15`)
+- Auth: đăng nhập ẩn danh bằng **device-id → Bearer JWT** (`accessToken` + `refreshToken`). Khi gặp `ERR108`, SDK tự refresh qua `POST /auth/refresh`; nếu refresh thất bại thì âm thầm đăng nhập lại bằng `deviceId`; token được lưu bền trong **Keychain** (`TokenStorage`) + RAM (`TokenStore`). (src: `SDKContainer.makeTokenRefresher`)
+- **Sơ đồ ký request** (`x-api-signature`/`x-api-timestamp`/`x-api-bundleid`, RSA trên `{ts}@@@{apiKey}`) được xử lý bên trong SDK; **hiện tại là tùy chọn** ở phía server (chỉ bắt buộc khi `SIGNATURE_REQUIRED=true`). (src: `MOBILE_API_INTEGRATION.md` §9)
 
-**Key third-party SDKs (CocoaPods)** — (src: `Podfile`, `Podfile.lock`)
-- **RevenueCat 5.47.0 + RevenueCatUI** — subscription paywalls / IAP / entitlement ("pro"). Drives `Presentation/Paywall/*`.
-- **Adjust 5.5.0** (+ AdjustSignature) — attribution / install tracking; ATT prompt at launch; Adjust id synced into RevenueCat. (src: `Tracking/AdjustManager.swift`)
-- **AperoServiceKitSwift** — the in-house API client (above).
+**Các SDK third-party chính (CocoaPods)** — (src: `Podfile`, `Podfile.lock`)
+- **RevenueCat 5.47.0 + RevenueCatUI** — paywall subscription / IAP / entitlement ("pro"). Điều khiển `Presentation/Paywall/*`.
+- **Adjust 5.5.0** (+ AdjustSignature) — attribution / theo dõi install; prompt ATT lúc khởi động; Adjust id được đồng bộ vào RevenueCat. (src: `Tracking/AdjustManager.swift`)
+- **AperoServiceKitSwift** — API client nội bộ (như trên).
 - **FactoryKit** — DI (SPM).
 
-**On-device media / AI (no backend) — Apple frameworks** (src: `Core/`)
-- **Speech-to-text**: `SpeechAnalyzer`/`SpeechTranscriber` on iOS 26+, `SFSpeechRecognizer` on older. (`Core/Speech/`)
-- **Text-to-speech**: `AVSpeechSynthesizer` (`AVSpeechSynthsizerService`); remote TTS audio URLs played when provided. (`Core/Audio/`)
-- **3D Mascot**: GLB model via SceneKit (`MascotGLBView`/`Controller`) with **on-device lipsync** driven by the CMU Pronouncing Dictionary G2P (`cmudict.txt`, 15-viseme set). (`Core/MascotModel/`)
-- **Swift Charts** for the Report dashboard charts. (src: `IIP505/doc/swift-charts-barmark.md`, `Presentation/Components/*Chart*.swift`)
+**Media / AI on-device (không backend) — framework của Apple** (src: `Core/`)
+- **Speech-to-text**: `SpeechAnalyzer`/`SpeechTranscriber` trên iOS 26+, `SFSpeechRecognizer` trên bản cũ hơn. (`Core/Speech/`)
+- **Text-to-speech**: `AVSpeechSynthesizer` (`AVSpeechSynthsizerService`); phát audio TTS từ URL remote khi có. (`Core/Audio/`)
+- **Mascot 3D**: model GLB qua SceneKit (`MascotGLBView`/`Controller`) với **lipsync on-device** điều khiển bởi G2P từ CMU Pronouncing Dictionary (`cmudict.txt`, bộ 15 viseme). (`Core/MascotModel/`)
+- **Swift Charts** cho các biểu đồ trên dashboard Report. (src: `IIP505/doc/swift-charts-barmark.md`, `Presentation/Components/*Chart*.swift`)
 
 **Design system**
-- Custom font **Bricolage Grotesque** (4 weights), registered at launch via CoreText. Semantic + brand colors in the asset catalog; component palettes hardcoded in `AppColor`. Light-mode only at the token level. (src: `Presentation/DesignSystem/AppColor.swift`, `AppFont.swift`)
+- Font tùy chỉnh **Bricolage Grotesque** (4 weight), được đăng ký lúc khởi động qua CoreText. Màu semantic + brand nằm trong asset catalog; bảng màu component hardcode trong `AppColor`. Chỉ light-mode ở mức token. (src: `Presentation/DesignSystem/AppColor.swift`, `AppFont.swift`)
 
 ## Consequences
-- New work follows Clean Architecture + FactoryKit; **add deps to the DI module matching their layer**, resolve with `@Injected`. See `CONVENTIONS.md`.
-- Networking is **SDK-mediated** — features never write URLs; they call a Repository → UseCase. New endpoints arrive as SDK methods; the HTTP contract lives in `contracts/api/openapi.yaml` (harvested from `MOBILE_API_INTEGRATION.md`).
-- The root app `CLAUDE.md` is out of date (dummyjson / hand-rolled `APIClient`); trust this decision + the harvested contracts over it until that file is refreshed.
-- No test target exists — acceptance criteria in feature specs are not yet machine-gated.
+- Công việc mới tuân theo Clean Architecture + FactoryKit; **thêm dependency vào DI module đúng với layer của nó**, resolve bằng `@Injected`. Xem `CONVENTIONS.md`.
+- Networking được **trung gian qua SDK** — feature không bao giờ tự viết URL; chúng gọi Repository → UseCase. Endpoint mới đến dưới dạng method của SDK; HTTP contract nằm ở `contracts/api/openapi.yaml` (thu thập từ `MOBILE_API_INTEGRATION.md`).
+- File `CLAUDE.md` gốc của app đã lỗi thời (dummyjson / `APIClient` tự viết tay); hãy tin quyết định này + các contract đã thu thập hơn là tin nó cho tới khi file đó được cập nhật lại.
+- Chưa có test target — các acceptance criteria trong feature spec chưa được gate bằng máy.
 
 ## Provenance
-Harvested from real code, not a Discord decision. Claims cite source paths under
-`/private/tmp/languoso-app-src`. PM should curate before treating as canonical.
+Thu thập từ code thật, không phải từ một quyết định trên Discord. Các tuyên bố trích dẫn đường dẫn nguồn dưới
+`/private/tmp/languoso-app-src`. PM nên rà soát lại trước khi coi là chính thức.

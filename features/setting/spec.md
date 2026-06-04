@@ -1,34 +1,34 @@
 # Feature: Setting
 
 > **Owner (PM):** trungpt · **Status:** harvested (draft) · **Flag:** `feature.setting`
-> Discord channel: **#feat-setting**
-> PM owns this file. The digest agent may append/adjust it from chat decisions in
-> #feat-setting; every change lands via a PR you approve.
-> _New folder created by the harvest — feature exists in code but had no SoT folder.
-> Body reverse-engineered from `Presentation/Main/Setting/*` (src: IIP505)._
+> Kênh Discord: **#feat-setting**
+> PM sở hữu file này. Digest agent có thể bổ sung/chỉnh sửa từ các quyết định trong chat ở
+> #feat-setting; mọi thay đổi đều đi qua một PR do bạn phê duyệt.
+> _Folder mới do đợt harvest tạo — feature đã tồn tại trong code nhưng chưa có folder SoT.
+> Phần thân được dựng ngược từ `Presentation/Main/Setting/*` (src: IIP505)._
 
-## Purpose
-The **account settings** screen — Pro-plan status, target/native language selection, and
-legal links. Reached from the Report tab (not a tab of its own).
+## Mục đích
+Màn **cài đặt tài khoản** — trạng thái Pro-plan, chọn ngôn ngữ target/native, và các link
+pháp lý. Vào từ tab Report (không phải một tab riêng).
 
-## In scope
-- `ProPlanCardView` ("You're using Pro Plan") with a Go-Pro action → `paywallGate.show(.settings)`. (src: `SettingView.swift`)
-- `SettingGroupView` with 4 rows: **Target Language** + **Native Language** (each shows the current value and pushes the Language picker), **Privacy Policy**, **Terms of Service** (open external URLs via `AppLinks`).
-- Holds current target/native language ids and resolves display names; `selectLanguage` updates the in-memory selection used across the Report stack.
+## Trong phạm vi
+- `ProPlanCardView` ("You're using Pro Plan") với action Go-Pro → `paywallGate.show(.settings)`. (src: `SettingView.swift`)
+- `SettingGroupView` gồm 4 dòng: **Target Language** + **Native Language** (mỗi dòng hiện giá trị hiện tại và push Language picker), **Privacy Policy**, **Terms of Service** (mở URL ngoài qua `AppLinks`).
+- Giữ id ngôn ngữ target/native hiện tại và resolve tên hiển thị; `selectLanguage` cập nhật selection in-memory dùng xuyên suốt stack Report.
 
-## Out of scope (owned elsewhere)
-- The language picker itself → `language`. Paywall → `monetization`. The report dashboard → `report`.
+## Ngoài phạm vi (thuộc nơi khác)
+- Bản thân language picker → `language`. Paywall → `monetization`. Dashboard report → `report`.
 
-## Contracts this feature depends on
-- `contracts/api/openapi.yaml` → none directly (network effects happen in the Language picker / paywall). External links: privacy + terms URLs (`Core/Utils/AppConstants.swift`).
-- `contracts/db/schema.sql` → none (in-memory `LanguageItem` / `LanguageType`).
+## Các contract feature này phụ thuộc
+- `contracts/api/openapi.yaml` → không trực tiếp (network xảy ra trong Language picker / paywall). Link ngoài: URL privacy + terms (`Core/Utils/AppConstants.swift`).
+- `contracts/db/schema.sql` → không (in-memory `LanguageItem` / `LanguageType`).
 - `contracts/design/tokens.json` → `color.component.badge` (pro), `color.semantic`.
 
 ## Acceptance criteria  (← đây là cổng CI)
-- [ ] AC1: The four rows render; language rows show the current selection and push the picker.
-- [ ] AC2: Go-Pro opens the paywall at placement `settings`.
-- [ ] AC3: Privacy / Terms open the correct external URLs.
+- [ ] AC1: Cả bốn dòng render; các dòng ngôn ngữ hiện selection hiện tại và push picker.
+- [ ] AC2: Go-Pro mở paywall tại placement `settings`.
+- [ ] AC3: Privacy / Terms mở đúng URL ngoài.
 
-## Open questions
-- `SettingViewModel.isPro = false` and the static "You're using Pro Plan" copy are **hardcoded** — wire to the real entitlement (`monetization`)?
-- Default language id `"US"` is hardcoded/in-memory (not persisted/fetched) — load from the profile?
+## Câu hỏi mở
+- `SettingViewModel.isPro = false` và copy tĩnh "You're using Pro Plan" đang **hardcode** — nối vào entitlement thật (`monetization`)?
+- Id ngôn ngữ mặc định `"US"` đang hardcode/in-memory (không persist/fetch) — nạp từ profile?

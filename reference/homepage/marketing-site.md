@@ -1,98 +1,100 @@
-# Marketing landing page — design + animation knowhow
+# Trang landing marketing — knowhow thiết kế + animation
 
-> Source: `Languoso-Website-0306/` — chiefly `Homepage-juan.html` (current build, all CSS/JS
-> inline) and `uploads/website-gsap-plan.md`. A static design export, not a deployed site. The
-> *copy and mockups* are real; the GSAP layer is a **build plan**, only partly implemented.
+> Nguồn: `Languoso-Website-0306/` — chủ yếu `Homepage-juan.html` (bản build hiện tại, toàn bộ
+> CSS/JS inline) và `uploads/website-gsap-plan.md`. Một bản export thiết kế tĩnh, không phải site
+> đã deploy. Phần *copy và mockup* là thật; tầng GSAP là **kế hoạch build**, mới hiện thực một
+> phần.
 
-## Design tokens (the website's own system)
+## Design token (hệ token riêng của website)
 
-Defined in `Homepage-juan.html` `:root` (lines 18–30):
+Định nghĩa trong `Homepage-juan.html` `:root` (dòng 18–30):
 
-- **Brand = a blue ramp** (NOT the app's indigo — see `CONFLICTS.md`):
-  `--blue #1D9BF5`, `--blue-dark #1A90E5`, `--blue-light #98D3FD`. Components also use `#3EA5EF`.
-- Background `--bg #F1F5FD`; bubble tints `#C2D6DD` / `#98D3FD` / `#41A7F0`.
-- Accents: gold `--gold #FFC943` (+ `#FFA839` / `#ED9928`), error `--red #FC4755`.
-- Text ramp: `#121212 → #262626 → #454545 → #656565 → #878787 → #9DB2CE` (dark→subtle).
-- Borders `#CFD7EA`; surfaces `#fff` / `#EEF3F8`.
-- Font `--font: 'Bricolage Grotesque'` (7 self-hosted TTF weights 200–800) — **agrees with the
-  production contract's font.**
-- Radii `--r-sm 8 / md 12 / lg 16 / xl 20 / pill 24` — **matches `tokens.json` radius scale.**
-- **Signature button shadow** (worth keeping — a layered inset "claymorphism" look reused in the
-  iOS `BtnPrimary`):
+- **Brand = một dải blue** (KHÔNG phải indigo của app — xem `CONFLICTS.md`):
+  `--blue #1D9BF5`, `--blue-dark #1A90E5`, `--blue-light #98D3FD`. Các component cũng dùng `#3EA5EF`.
+- Nền `--bg #F1F5FD`; tint bong bóng `#C2D6DD` / `#98D3FD` / `#41A7F0`.
+- Accent: gold `--gold #FFC943` (+ `#FFA839` / `#ED9928`), error `--red #FC4755`.
+- Dải text: `#121212 → #262626 → #454545 → #656565 → #878787 → #9DB2CE` (đậm→nhạt).
+- Border `#CFD7EA`; surface `#fff` / `#EEF3F8`.
+- Font `--font: 'Bricolage Grotesque'` (7 weight TTF self-hosted 200–800) — **khớp với font của
+  contract production.**
+- Radii `--r-sm 8 / md 12 / lg 16 / xl 20 / pill 24` — **khớp dải radius trong `tokens.json`.**
+- **Đổ bóng nút đặc trưng** (đáng giữ — một look "claymorphism" inset nhiều lớp được tái dùng trong
+  `BtnPrimary` của iOS):
   ```
   inset -12px -8px 24px rgba(255,255,255,.5),
   0 8px 12px rgba(51,170,255,.3),
   inset 3px 6px 10px rgba(26,144,229,.6),
   inset -3px -3px 1px rgba(244,254,255,.5)
   ```
-  The exact same shadow appears in `ui_kits/components.jsx` `BtnPrimary` — so the web and the
-  iOS design language share this button treatment.
-- Card shadow `0 4px 24px rgba(0,0,0,.05)` ≈ production `shadow.card` (`#000` @ .05, y4, r14).
+  Y hệt đổ bóng này xuất hiện trong `ui_kits/components.jsx` `BtnPrimary` — nên web và ngôn ngữ
+  thiết kế iOS dùng chung cách xử lý nút này.
+- Đổ bóng card `0 4px 24px rgba(0,0,0,.05)` ≈ `shadow.card` của production (`#000` @ .05, y4, r14).
 
-Dark immersive sections (`.s-speak`, `.s-cta`) use deep navy gradients
-(`#0a1628→#0d2044→#061224`) with radial blue glows — the same dark-navy world as the production
-`color.component.quiz` stack (`backgroundTop #061226`). Animated floating "bg-bubble" blobs
-(blurred translucent circles, CSS keyframes) provide the light-section ambience.
+Các section tối kiểu immersive (`.s-speak`, `.s-cta`) dùng gradient navy đậm
+(`#0a1628→#0d2044→#061224`) với glow blue dạng radial — cùng thế giới navy tối như stack
+`color.component.quiz` của production (`backgroundTop #061226`). Các blob "bg-bubble" trôi nổi có
+animation (vòng tròn translucent bị blur, CSS keyframes) tạo không khí cho các section sáng.
 
-## Landing page structure + copy (HSSBC framework)
+## Cấu trúc + copy trang landing (framework HSSBC)
 
-Section order in `Homepage-juan.html` (each `<h2 class="section-title">`):
+Thứ tự section trong `Homepage-juan.html` (mỗi `<h2 class="section-title">`):
 
-1. **Hero** — "Adapted to your &lt;typing word&gt;" (JS typewriter on `.typing-word`), stat row
-   **10,000+** / **4.8★** / **300+** (count-up on scroll), phone mockup.
-2. **"Four steps. Every lesson."** — eyebrow "See it in action"; the lesson loop.
-3. **IELTS band** — "Know the band you'd actually score." — animated band number → **7.5**.
-4. **6-dimension scoring** — "Six dimensions. One combined band." — 6 stat bars with demo values
-   `20/50/100/70/70/70` and per-bar demo colours
-   (`#A78BFA #F97316 #06B6D4 #FB7185 #4ADE80 #E879F9`). These map to the app's D1–D6.
-5. **"Practice with Jamie. Zero judgment."** — the mascot, named **Jamie** here (note: the
-   `web-mascot` prototype named it *Reed*, and the production specs just say "mascot" — naming is
-   inconsistent across sources; see `CONFLICTS.md`).
-6. **"Adapts to you. Not a fixed course."** — the adaptive learning path.
-7. **"Every conversation you'll ever need."** — scenario tree (planned signature MotionPath
-   animation; marketing says 200+/300+ scenarios depending on the section).
-8. **"Goals reached. Receipts inside."** — the report/dashboard.
+1. **Hero** — "Adapted to your &lt;typing word&gt;" (typewriter JS trên `.typing-word`), hàng stat
+   **10,000+** / **4.8★** / **300+** (đếm số khi cuộn), mockup điện thoại.
+2. **"Four steps. Every lesson."** — eyebrow "See it in action"; vòng lặp bài học.
+3. **IELTS band** — "Know the band you'd actually score." — số band có animation → **7.5**.
+4. **Chấm điểm 6 dimension** — "Six dimensions. One combined band." — 6 thanh stat với giá trị demo
+   `20/50/100/70/70/70` và màu demo theo từng thanh
+   (`#A78BFA #F97316 #06B6D4 #FB7185 #4ADE80 #E879F9`). Các thanh này map về D1–D6 của app.
+5. **"Practice with Jamie. Zero judgment."** — mascot, ở đây đặt tên **Jamie** (lưu ý: prototype
+   `web-mascot` đặt tên *Reed*, còn spec production chỉ nói "mascot" — tên gọi không nhất quán giữa
+   các nguồn; xem `CONFLICTS.md`).
+6. **"Adapts to you. Not a fixed course."** — learning path thích ứng.
+7. **"Every conversation you'll ever need."** — cây scenario (animation MotionPath đặc trưng dự
+   kiến; marketing nói 200+/300+ scenario tuỳ section).
+8. **"Goals reached. Receipts inside."** — màn report/dashboard.
 9. **FAQ** "Questions, answered." → **CTA** "Set your deadline. Get scored on day one."
 
-## GSAP animation plan (`uploads/website-gsap-plan.md`)
+## Kế hoạch animation GSAP (`uploads/website-gsap-plan.md`)
 
-A thorough per-section technique map for the *intended* animation layer (≈18h of work,
-prioritized P0–P3). Worth keeping as a **playbook** if/when the real marketing site is built:
+Một bản đồ kỹ thuật kỹ lưỡng theo từng section cho tầng animation *dự kiến* (≈18h công, ưu tiên
+P0–P3). Đáng giữ làm **playbook** nếu/khi site marketing thật được build:
 
 - **Global:** register ScrollTrigger, ScrollSmoother, SplitText, MotionPathPlugin, Flip,
-  CustomEase, DrawSVGPlugin. Two brand `CustomEase` curves (`brandIn`/`brandOut`) +
-  `gsap.defaults({ease:"brandOut", duration:0.8})` for a consistent motion identity.
-  `ScrollSmoother.create({smooth:1.2, effects:true})` for page-wide smooth scroll.
-- **Signature moments:** SplitText word-stagger hero headline; **count-up numbers** for the IELTS
-  band + the 6 score bars (`drawSVG` ring + width tweens, `ScrollTrigger.batch` for stagger);
-  **Flip** for the scenario/mascot carousel morph; **MotionPath + DrawSVG** "tree draws itself"
-  for the scenario tree (called the page's signature animation); logo marquee + stat counters.
-- **Perf patterns worth copying:** `force3D` on animated elements; set `will-change` only
-  `onStart`→reset `onComplete`; `ScrollTrigger.batch` to batch DOM reads/writes; **disable all
-  ScrollTriggers under 768px** to cut mobile work.
-- **Accessibility:** everything lives inside a `gsap.matchMedia()` block keyed on
-  `prefers-reduced-motion` — reduced → kill animations entirely.
-- License note: GSAP club plugins became **free (May 2025)** after the Webflow acquisition — no
-  Club membership needed.
+  CustomEase, DrawSVGPlugin. Hai đường cong `CustomEase` brand (`brandIn`/`brandOut`) +
+  `gsap.defaults({ease:"brandOut", duration:0.8})` cho một bản sắc chuyển động nhất quán.
+  `ScrollSmoother.create({smooth:1.2, effects:true})` cho cuộn mượt toàn trang.
+- **Các khoảnh khắc đặc trưng:** SplitText stagger từng từ cho headline hero; **đếm số** cho IELTS
+  band + 6 thanh điểm (`drawSVG` ring + tween bề rộng, `ScrollTrigger.batch` để stagger); **Flip**
+  cho morph carousel scenario/mascot; **MotionPath + DrawSVG** "cây tự vẽ ra" cho cây scenario
+  (được gọi là animation đặc trưng của trang); logo marquee + counter stats.
+- **Pattern perf đáng bê đi:** `force3D` trên các phần tử có animation; chỉ set `will-change` ở
+  `onStart`→reset ở `onComplete`; `ScrollTrigger.batch` để gộp các thao tác đọc/ghi DOM; **tắt
+  toàn bộ ScrollTrigger dưới 768px** để giảm tải trên mobile.
+- **Accessibility:** mọi thứ nằm trong một block `gsap.matchMedia()` khoá theo
+  `prefers-reduced-motion` — reduced → tắt hẳn animation.
+- Note license: các plugin club của GSAP đã thành **free (tháng 5/2025)** sau khi Webflow mua lại —
+  không cần membership Club.
 
-> What the HTML *actually* ships today is lighter: a typewriter headline, IntersectionObserver
-> `.reveal` fade-ins, `data-target` count-up stats, a scroll-progress bar, and CSS bubble
-> animations. The full GSAP stack above is aspirational.
+> Cái HTML *thực sự* ship hôm nay nhẹ hơn: headline typewriter, fade-in `.reveal` bằng
+> IntersectionObserver, stats đếm số `data-target`, một thanh tiến độ cuộn, và animation bubble
+> bằng CSS. Toàn bộ stack GSAP ở trên là mục tiêu hướng tới.
 
-## `ui_kits/*.jsx` — iOS screen snapshots (not the website runtime)
+## `ui_kits/*.jsx` — snapshot màn iOS (không phải runtime website)
 
 `components.jsx` (StatusBar, BottomNav, BgEffect, BtnPrimary/Secondary, ProBadge),
-`screens-home.jsx`, `screens-other.jsx` are **React renders of the iOS app screens**, exported as
-design reference. They reuse the same blue token set (`primary #3EA5EF`, `bg #F1F5FD`, gold
-`#FFC943`) and the layered button shadow. The `BottomNav` tabs are **Home / Explore / Report** —
-matching the production feature set. Useful as a visual cross-check of the iOS design, not as web
-components to ship.
+`screens-home.jsx`, `screens-other.jsx` là **bản render React của các màn app iOS**, export làm
+tài liệu thiết kế tham khảo. Chúng tái dùng cùng bộ token blue (`primary #3EA5EF`, `bg #F1F5FD`,
+gold `#FFC943`) và đổ bóng nút nhiều lớp. Các tab `BottomNav` là **Home / Explore / Report** —
+khớp tập feature production. Hữu ích để cross-check trực quan thiết kế iOS, không phải component web
+để ship.
 
-## Open-Design handoff (`DESIGN-HANDOFF.md` / `DESIGN-MANIFEST.json`)
+## Handoff Open-Design (`DESIGN-HANDOFF.md` / `DESIGN-MANIFEST.json`)
 
-Generic Open-Design export scaffolding. The reusable parts: a **2025–2026 responsive viewport
-matrix** to validate against (360×800, 390×844, 430×932, 600×960, 820×1180, 1024×768, 1366×768,
-1440×900, 1920×1080, all "no horizontal scroll"), a **token-extraction-before-components** rule,
-and a **screen-file-first** policy (each surface = its own route; don't merge landing + app
-screens). Note its "color contract" warns against beige/cream/peach washes — consistent with the
-cool blue palette. Treat this as process guidance, not a Languoso-specific contract.
+Khung export Open-Design generic. Các phần tái dùng được: một **ma trận viewport responsive
+2025–2026** để validate (360×800, 390×844, 430×932, 600×960, 820×1180, 1024×768, 1366×768,
+1440×900, 1920×1080, tất cả "không cuộn ngang"), một quy tắc **trích token trước khi dựng
+component**, và một chính sách **screen-file-first** (mỗi surface = một route riêng; đừng gộp màn
+landing + màn app). Lưu ý "color contract" của nó cảnh báo tránh các tông beige/cream/peach —
+nhất quán với palette blue lạnh. Coi đây là hướng dẫn quy trình, không phải contract riêng cho
+Languoso.

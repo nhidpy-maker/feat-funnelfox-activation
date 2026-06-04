@@ -22,6 +22,11 @@ public nonisolated struct LessonDetail: Identifiable, Sendable, Hashable {
     public let vocabulary: [LessonVocabulary]
     public let phrases: [LessonPhrase]
     public let questions: [LessonQuestion]
+    /// `true` = bài đã học xong (talk + quiz) nhưng CHƯA chấm điểm — FE phải gọi
+    /// `POST /session/:pendingScoreConversationId/score` thay vì cho học lại. (§5.3)
+    public let pendingScore: Bool
+    /// Conversation cần chấm điểm khi `pendingScore == true`; `nil` khi `false`.
+    public let pendingScoreConversationId: String?
 
     public init(
         id: String,
@@ -35,7 +40,9 @@ public nonisolated struct LessonDetail: Identifiable, Sendable, Hashable {
         missions: [LessonMission],
         vocabulary: [LessonVocabulary],
         phrases: [LessonPhrase],
-        questions: [LessonQuestion]
+        questions: [LessonQuestion],
+        pendingScore: Bool = false,
+        pendingScoreConversationId: String? = nil
     ) {
         self.id = id
         self.lessonRef = lessonRef
@@ -49,6 +56,8 @@ public nonisolated struct LessonDetail: Identifiable, Sendable, Hashable {
         self.vocabulary = vocabulary
         self.phrases = phrases
         self.questions = questions
+        self.pendingScore = pendingScore
+        self.pendingScoreConversationId = pendingScoreConversationId
     }
 }
 

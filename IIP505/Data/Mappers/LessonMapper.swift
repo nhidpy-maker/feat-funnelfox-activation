@@ -79,7 +79,9 @@ nonisolated enum LessonMapper {
             missions: dto.missions.map(missionToDomain),
             vocabulary: dto.vocabulary.map(vocabularyToDomain),
             phrases: dto.phrases.map(phraseToDomain),
-            questions: dto.questions.map(questionToDomain)
+            questions: dto.questions.map(questionToDomain),
+            pendingScore: dto.pendingScore,
+            pendingScoreConversationId: dto.pendingScoreConversationId
         )
     }
 

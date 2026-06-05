@@ -118,7 +118,7 @@ def run(cfg: Config) -> None:
     )
 
     # 5. Ping + advance cursor + return to base.
-    ping_pm(cfg.webhook_url, cfg.pm_discord_id, pr_url, summary)
+    ping_pm(cfg, pr_url, summary)
     state.set_cursor(cfg.state_dir, newest)
     gitutil.run(["git", "checkout", cfg.base_branch], cfg.repo_dir, check=False)
 

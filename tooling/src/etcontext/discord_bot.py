@@ -12,10 +12,38 @@ Setup checklist (one time):
 """
 from __future__ import annotations
 
+import asyncio
+
 import discord
 
 from .config import Config
 from .raw_store import RawMessage, append
+
+
+async def _run(*args: str) -> tuple[int, str]:
+    """Run a command async, return (returncode, combined output)."""
+    proc = await asyncio.create_subprocess_exec(
+        *args, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
+    out, _ = await proc.communicate()
+    rc = proc.returncode if proc.returncode is not None else -1
+    return rc, out.decode(errors="replace").strip()
+
+
+async def _handle_pr_action(cfg: Config, action: str, pr: str) -> str:
+    """Merge or close a PR via gh. Merge is gated on CI being green."""
+    repo = cfg.github_repo
+    if action == "close":
+        rc, out = await _run("gh", "pr", "close", pr, "--repo", repo, "--delete-branch")
+        return f"❌ Đã đóng PR #{pr}." if rc == 0 else f"⚠️ Đóng PR #{pr} lỗi:\n```{out[-500:]}```"
+    if action == "merge":
+        # CI gate: don't merge if checks are failing/pending (allow when there are none).
+        rc, out = await _run("gh", "pr", "checks", pr, "--repo", repo)
+        if rc != 0 and "no check" not in out.lower():
+            return (f"🚫 PR #{pr} **chưa merge** — CI chưa xanh:\n```{out[-400:]}```\n"
+                    f"Sửa cho xanh rồi bấm lại, hoặc merge tay trên GitHub nếu muốn cưỡng bức.")
+        rc, out = await _run("gh", "pr", "merge", pr, "--repo", repo, "--merge", "--delete-branch")
+        return f"✅ Đã merge PR #{pr} vào main." if rc == 0 else f"⚠️ Merge PR #{pr} lỗi:\n```{out[-500:]}```"
+    return f"Lệnh không hiểu: {action}"
 
 
 def build_client(cfg: Config) -> discord.Client:
@@ -52,6 +80,31 @@ def build_client(cfg: Config) -> discord.Client:
         )
         path = append(cfg.raw_dir, msg)
         print(f"[bot] saved {msg.id} → {path}")
+
+    @client.event
+    async def on_interaction(interaction: discord.Interaction) -> None:
+        # Handle the ✅ Merge / ❌ Close buttons on the digest's #sot-review pings.
+        if interaction.type != discord.InteractionType.component:
+            return
+        cid = (interaction.data or {}).get("custom_id", "")
+        if not cid.startswith("sot:"):
+            return
+        if cfg.pm_discord_id and str(interaction.user.id) != cfg.pm_discord_id:
+            await interaction.response.send_message("⛔ Chỉ PM được duyệt PR.", ephemeral=True)
+            return
+        try:
+            _, action, pr = cid.split(":")
+        except ValueError:
+            return
+        await interaction.response.defer()  # gh có thể mất >3s
+        print(f"[bot] PR action by PM: {action} #{pr}")
+        result = await _handle_pr_action(cfg, action, pr)
+        # vô hiệu hoá 2 nút sau khi xử lý xong, để khỏi bấm lại
+        try:
+            await interaction.message.edit(view=None)
+        except Exception:
+            pass
+        await interaction.followup.send(result)
 
     return client
 

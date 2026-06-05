@@ -99,7 +99,7 @@ def run(cfg: Config, source: Path, label: str, reference: bool = False) -> None:
 
     pr_url = gitutil.open_pr(cfg.repo_dir, cfg.github_repo, cfg.base_branch, branch,
                             title=title, body=pr_body, labels=labels)
-    ping_pm(cfg.webhook_url, cfg.pm_discord_id, pr_url, ping)
+    ping_pm(cfg, pr_url, ping)
     gitutil.run(["git", "checkout", cfg.base_branch], cfg.repo_dir, check=False)
 
 

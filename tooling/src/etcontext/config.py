@@ -29,6 +29,7 @@ class Config:
     channel_ids: set[int]
     webhook_url: str
     pm_discord_id: str
+    sot_review_channel_id: str
 
     repo_dir: Path
     github_repo: str
@@ -45,6 +46,7 @@ class Config:
             channel_ids=_split_ids(os.environ.get("DISCORD_CHANNEL_IDS")),
             webhook_url=os.environ.get("DISCORD_WEBHOOK_URL", ""),
             pm_discord_id=os.environ.get("PM_DISCORD_ID", ""),
+            sot_review_channel_id=os.environ.get("SOT_REVIEW_CHANNEL_ID", ""),
             repo_dir=repo_dir,
             github_repo=os.environ.get("GITHUB_REPO", ""),
             base_branch=os.environ.get("BASE_BRANCH", "main"),

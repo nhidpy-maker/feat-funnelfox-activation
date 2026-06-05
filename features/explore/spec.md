@@ -31,6 +31,10 @@ chọn). Đây là tab thứ hai trong ba tab.
 - [ ] AC2: Chạm scenario mở paywall tại `lesson_explore_click`; nếu premium, bắt đầu lesson đã chọn với `source=explore`.
 - [ ] AC3: Scenario không có lesson khả dụng thì không chạm được.
 
+## Bug đã biết
+- 🐞 **Ảnh card Explore bị mờ:** asset `img_context_*` chỉ **135×180px (slot 1x)** nhưng `ContextConversationCard` hiển **165×220pt** → phóng ~3.7× trên Retina → mờ. **Fix:** design xuất lại 8 ảnh ≥**495×660px** (@3x). Xem quy tắc ở `CONVENTIONS.md` (Độ phân giải ảnh). *(2026-06-05)*
+- 🐞 **Fallback ảnh hỏng:** `Image(context.imageURL ?? "")` không load được URL remote → context chưa map asset sẽ ra card trắng. Dùng `AsyncImage(url:)` cho nhánh thumbnail.
+
 ## Câu hỏi còn mở
 - Branding theo context (`contextTheme(for:)`) đang **hardcode theo tên** (Work/Finance/…) kèm fallback thumbnail từ API. Đưa theming vào contract design hay vào API?
 - `ExploreCoordinatorView` đánh dấu `?source=explore` đang chờ một bản cập nhật SDK — xác nhận đã có chưa.

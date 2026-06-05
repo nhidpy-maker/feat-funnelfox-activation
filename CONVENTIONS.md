@@ -59,6 +59,8 @@ Resources/Fonts/      Bricolage Grotesque .ttf (auto-bundled via PBXFileSystemSy
 - Spacing/radii/shadow hiện là **literal inline với một thang giá trị de-facto** (spacing 4/8/12/16/20/24; radius 8/12/16/20/24; drop shadow `black @ 0.05, y:4, radius 8–16`). Không có file constants trung tâm — xem `contracts/design/tokens.json` để biết thang đã được nắm bắt; ưu tiên các giá trị đó hơn là magic number mới.
 - Bottom sheet: dùng modifier dùng chung `.baseBottomSheet(...)` (`Presentation/Components/BaseBottomSheetModifier.swift`), không dùng `.sheet { }` thô.
 - Asset được tham chiếu theo tên (`Image("ic_home")`); kiểm tra `Assets.xcassets` trước khi thêm.
+- **Độ phân giải ảnh (tránh mờ trên Retina):** ảnh bitmap (card/thumbnail) phải xuất ở **≥ 3× kích thước point** hiển thị (hoặc cấp đủ slot @2x/@3x, hoặc 1 ảnh lớn "Single Scale"). Ảnh nhỏ + chỉ slot 1x sẽ bị phóng to → **mờ**. Debug: `sips -g pixelWidth -g pixelHeight <file>` so với point-size × 3. (Bug từng gặp: `img_context_*` 135×180px hiển 165×220pt → mờ — xem `features/explore/spec.md`.)
+- **`Image("name")` chỉ load asset bundled theo tên — KHÔNG load URL remote.** Ảnh từ server phải dùng `AsyncImage(url:)`. Đừng gộp `assetName` và remote URL vào một field rồi đưa vào `Image()`.
 
 ## Mẫu hình Async / state
 - `ViewState<T>` cho các màn hình load; **VM phân trang** lộ ra `private(set) var isLoadingMore`/`hasMore`, gác `loadMore()` bằng `hasMore && !isLoadingMore`, và khi load-more lỗi thì giữ nguyên state `.loaded` hiện có.

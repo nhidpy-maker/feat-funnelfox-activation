@@ -16,9 +16,10 @@ kèm đếm ngược tự khởi động vào cuộc nói chuyện.
 - **Audio cho scenario description**: BE trả thêm trường `data.scenario.descriptionAudioUrl` (remote); phần scenario description phát audio riêng từ trường này. SDK cần thêm 1 trường để nhận audio. (source: discord msg 1512289943643361450, 1512290101391134762)
 - **TTS dùng service in-house** (toàn app, không dùng TTS mặc định theo device) — fallback TTS ở các bước/chip nay là in-house. (xem `decisions/0006-inhouse-tts-toan-app.md`; source: discord msg 1512295819875979377)
 - Bước summary hiện các **chip** vocabulary và phrase bấm được; bấm vào mở bottom sheet chi tiết (`WordDetailSheetView` / `PhraseDetailSheetView`) và phát audio của từ/cụm từ (URL remote hoặc fallback TTS).
+- Màn scenario_detail phải hiển thị thêm data **`meaningNative`** (nghĩa phrase theo ngôn ngữ mẹ đẻ; field `meaningNative` đã có sẵn trong contract cho `LessonPhrase`). (source: discord msg 1512314087202099353)
 - **Tự khởi động khi idle**: sau khi prompt summary đọc xong, ngưỡng idle 5s rồi một đếm ngược 5s hiển thị tự khởi động lesson; bất kỳ drag/tap nào cũng reset lại.
 - **Redirect `pendingScore`**: nếu lesson đã finished-nhưng-chưa-scored, bỏ qua phần brief và đi thẳng tới scoring/Summary (`onResumeScoring(conversationId)`).
-- Đường lỗi: `NoLessonSheetContent` (Try Again / Back to Home); xử lý scene-phase dừng/tiếp tục audio khi background/foreground.
+- Đường lỗi: nếu call API `lesson_detail` không nhận được data trả về → hiển thị popup `NoLessonSheetContent` (Try Again / Back to Home) ([Figma](https://www.figma.com/design/FSbG2FIBhHsCxSv7wmGnwh/iOS-English-App?node-id=3355-22603)); xử lý scene-phase dừng/tiếp tục audio khi background/foreground. (source: discord msg 1512313035484565625)
 
 ## Ngoài phạm vi (thuộc nơi khác)
 - Bản thân cuộc hội thoại → `ai-speaking`. Chấm điểm → `lesson-summary`. Danh sách lesson/roadmap → `home` / `lesson`.

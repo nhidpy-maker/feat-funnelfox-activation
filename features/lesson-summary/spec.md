@@ -16,6 +16,7 @@ checklist mission, các lỗi hàng đầu, badge kỹ năng yếu nhất, và C
 - **Trạng thái chờ chấm điểm**: bỏ màn loading cũ; trong lúc chờ scoring hiển thị model **3D mascot** ("mascot thinking") với các **trạng thái biểu cảm chọn random**. (chốt ở #feat-quizz-practice, source: discord msg 1512292225269370921)
 - Map `SessionScore` → UI: điểm tổng; 6 dimension (Pronunciation/Fluency/Grammar/Vocabulary/Task/Register, ẩn nếu tất cả bằng không — "partial summary fallback"); bộ đếm vocab/phrase/mission + danh sách từng item (đúng nếu score ≥ 0.5); các lỗi hàng đầu; badge sub-dim/dim yếu nhất; thông tin lesson; lesson kế tiếp.
 - CTA "Next lesson" vs "You've completed the path" (khi `nextLessonId == nil`) → hoặc bắt đầu lesson kế tiếp hoặc về home.
+- **Chuyển sang lesson kế tiếp khi nhấn "Next lesson"** (chốt): call API fail lần 1 → mobile auto-retry **1 lần ngầm** (không hỏi user); thành công → vào luồng **Scenario Detail của lesson tiếp theo**; thất bại → hiện **Bottom Sheet** cho user chọn **Try Again** hoặc **Back to Home** ([Figma bottom sheet](https://www.figma.com/design/FSbG2FIBhHsCxSv7wmGnwh/iOS-English-App?node-id=2405-10643)). (source: discord msg 1512312456997769336, 1512318244478914680)
 - Chỉ báo đang kết nối lại ("Đang kết nối..."); toast lỗi.
 
 ## Ngoài phạm vi (do nơi khác sở hữu)
@@ -31,6 +32,7 @@ checklist mission, các lỗi hàng đầu, badge kỹ năng yếu nhất, và C
 - [ ] AC2: Score map ra 6 dimension, bộ đếm, danh sách item, lỗi hàng đầu, badge kỹ năng yếu nhất.
 - [ ] AC3: Dimension toàn-không kích hoạt partial-summary fallback (ẩn dimension).
 - [ ] AC4: Có lesson kế tiếp → CTA "Start next lesson"; không có → "completed the path" + về home.
+- [ ] AC5: Nhấn "Next lesson", API fail lần 1 → auto-retry 1 lần ngầm; thành công → Scenario Detail lesson kế; thất bại → Bottom Sheet (Try Again / Back to Home). (source: discord msg 1512318244478914680)
 
 ## Logic engine — chấm điểm & overall (BA spec; src: `AI-Speaking/logic-cham-diem-lesson-overall.md`)
 > Cách BE/LLM tính ra `SessionScore` mà màn này render. Design intent. Xem `decisions/0004-learning-engine-logic.md` §1.

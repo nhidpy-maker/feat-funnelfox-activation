@@ -363,6 +363,25 @@ final class DTOTests: XCTestCase {
         XCTAssertNil(detail.pendingScoreConversationId)
     }
 
+    // MARK: - Scenario descriptionAudioUrl (§5.3)
+
+    /// `descriptionAudioUrl` được decode đúng khi có trong payload.
+    func testScenarioDescriptionAudioUrlDecodes() throws {
+        let json = #"""
+        {"id":"s1","title":"T","description":"Order coffee",
+         "descriptionAudioUrl":"https://cdn.example/desc.mp3","backgroundImg":null}
+        """#
+        let s = try JSONDecoder().decode(Scenario.self, from: Data(json.utf8))
+        XCTAssertEqual(s.descriptionAudioUrl, "https://cdn.example/desc.mp3")
+    }
+
+    /// Payload cũ không có field → default `nil`, không throw.
+    func testScenarioDescriptionAudioUrlDefaultsNilWhenMissing() throws {
+        let json = #"{"id":"s1","title":"T","description":null,"backgroundImg":null}"#
+        let s = try JSONDecoder().decode(Scenario.self, from: Data(json.utf8))
+        XCTAssertNil(s.descriptionAudioUrl)
+    }
+
     func testLessonDecodingUpcomingWithMissionAudio() throws {
         let json = #"""
         {

@@ -420,7 +420,7 @@ final class ServiceTests: XCTestCase {
               "id":"lesson-001","lessonRef":"lesson.001","intro":"Welcome",
               "introAudioUrl":"https://cdn.example/intro.mp3",
               "timeTalk":300,"timeQuiz":120,
-              "scenario":{"id":"s1","title":"Cafe","description":"Order coffee","backgroundImg":null},
+              "scenario":{"id":"s1","title":"Cafe","description":"Order coffee","descriptionAudioUrl":"https://cdn.example/desc.mp3","backgroundImg":null},
               "level":{"code":"A1","label":"Beginner"},
               "missions":[{"id":"m1","title":"Greet","intro":"Say hi","introAudioUrl":null,"order":1}],
               "vocabulary":[{"id":"v1","vocabularyDisplay":"Hello","wordType":"interjection",
@@ -440,6 +440,7 @@ final class ServiceTests: XCTestCase {
         XCTAssertEqual(detail.id, "lesson-001")
         XCTAssertEqual(detail.intro, "Welcome")
         XCTAssertEqual(detail.introAudioUrl, "https://cdn.example/intro.mp3")
+        XCTAssertEqual(detail.scenario.descriptionAudioUrl, "https://cdn.example/desc.mp3")
         XCTAssertEqual(detail.level.code, "A1")
         XCTAssertEqual(detail.vocabulary.count, 1)
         XCTAssertEqual(detail.vocabulary[0].vocabularyDisplay, "Hello")

@@ -25,6 +25,8 @@ public struct Vocabulary: Codable, Sendable, Equatable {
     public let vocabularyDisplay: String
     public let wordType: String?
     public let definitionTarget: String?
+    /// Định nghĩa theo ngôn ngữ mẹ đẻ của người học.
+    public let definitionNative: String?
     public let phonetic: String?
     public let audioUrl: String?
     public let order: Int?
@@ -34,6 +36,7 @@ public struct Vocabulary: Codable, Sendable, Equatable {
         vocabularyDisplay: String,
         wordType: String?,
         definitionTarget: String?,
+        definitionNative: String? = nil,
         phonetic: String?,
         audioUrl: String? = nil,
         order: Int?
@@ -42,6 +45,7 @@ public struct Vocabulary: Codable, Sendable, Equatable {
         self.vocabularyDisplay = vocabularyDisplay
         self.wordType = wordType
         self.definitionTarget = definitionTarget
+        self.definitionNative = definitionNative
         self.phonetic = phonetic
         self.audioUrl = audioUrl
         self.order = order
@@ -52,12 +56,25 @@ public struct Vocabulary: Codable, Sendable, Equatable {
 public struct Phrase: Codable, Sendable, Equatable {
     public let id: String
     public let text: String
+    /// Nghĩa theo ngôn ngữ đích (target language).
+    public let meaningTarget: String?
+    /// Nghĩa theo ngôn ngữ mẹ đẻ (native language).
+    public let meaningNative: String?
     public let audioUrl: String?
     public let order: Int?
 
-    public init(id: String, text: String, audioUrl: String?, order: Int?) {
+    public init(
+        id: String,
+        text: String,
+        meaningTarget: String? = nil,
+        meaningNative: String? = nil,
+        audioUrl: String?,
+        order: Int?
+    ) {
         self.id = id
         self.text = text
+        self.meaningTarget = meaningTarget
+        self.meaningNative = meaningNative
         self.audioUrl = audioUrl
         self.order = order
     }

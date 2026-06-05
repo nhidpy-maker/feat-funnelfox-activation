@@ -38,3 +38,7 @@ python -m etcontext.digest
 
 ## VPS deploy
 See `deploy/install-vps.sh` and the `deploy/etcontext-*.service|timer` units.
+
+## Duyệt PR ngay trên Discord (nút Merge/Close)
+Mỗi ping ở `#sot-review` kèm nút **✅ Merge** / **❌ Close**. Chỉ PM (`PM_DISCORD_ID`) bấm được;
+Merge bị chặn nếu CI chưa xanh (`gh pr checks`). Xử lý ở `discord_bot.on_interaction`.

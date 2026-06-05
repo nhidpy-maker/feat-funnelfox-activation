@@ -12,7 +12,9 @@ huống, các mission, và một "quick look" về vocabulary + phrase — do ma
 kèm đếm ngược tự khởi động vào cuộc nói chuyện.
 
 ## Trong phạm vi
-- Nạp lesson detail và đi qua các bước `situation → mission → quickLook → summary`. Mỗi bước phát audio của section (remote `introAudioUrl` nếu là http(s), ngược lại **fallback TTS on-device** của text); mascot lipsync và chơi gesture theo từng bước. (src: `ScenarioDetailViewModel.swift`)
+- Nạp lesson detail và đi qua các bước `situation → mission → quickLook → summary`. Mỗi bước phát audio của section (remote `introAudioUrl` nếu là http(s), ngược lại **fallback TTS** của text); mascot lipsync và chơi gesture theo từng bước. (src: `ScenarioDetailViewModel.swift`)
+- **Audio cho scenario description**: BE trả thêm trường `data.scenario.descriptionAudioUrl` (remote); phần scenario description phát audio riêng từ trường này. SDK cần thêm 1 trường để nhận audio. (source: discord msg 1512289943643361450, 1512290101391134762)
+- **TTS dùng service in-house** (toàn app, không dùng TTS mặc định theo device) — fallback TTS ở các bước/chip nay là in-house. (xem `decisions/0006-inhouse-tts-toan-app.md`; source: discord msg 1512295819875979377)
 - Bước summary hiện các **chip** vocabulary và phrase bấm được; bấm vào mở bottom sheet chi tiết (`WordDetailSheetView` / `PhraseDetailSheetView`) và phát audio của từ/cụm từ (URL remote hoặc fallback TTS).
 - **Tự khởi động khi idle**: sau khi prompt summary đọc xong, ngưỡng idle 5s rồi một đếm ngược 5s hiển thị tự khởi động lesson; bất kỳ drag/tap nào cũng reset lại.
 - **Redirect `pendingScore`**: nếu lesson đã finished-nhưng-chưa-scored, bỏ qua phần brief và đi thẳng tới scoring/Summary (`onResumeScoring(conversationId)`).

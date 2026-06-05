@@ -13,6 +13,7 @@ checklist mission, các lỗi hàng đầu, badge kỹ năng yếu nhất, và C
 
 ## Trong phạm vi
 - Gọi **scoring** khi xuất hiện, có retry (1 lần + 2 lần thử lại, backoff 2s/4s). Khi thất bại nó **vẫn ở màn Loading kèm màn hình "Thử lại đánh giá" (retry)** — không bao giờ hiện summary điểm-không (cổng QUIZ-06 qua `hasScore`). (src: `SummaryViewModel.swift`)
+- **Trạng thái chờ chấm điểm**: bỏ màn loading cũ; trong lúc chờ scoring hiển thị model **3D mascot** ("mascot thinking") với các **trạng thái biểu cảm chọn random**. (chốt ở #feat-quizz-practice, source: discord msg 1512292225269370921)
 - Map `SessionScore` → UI: điểm tổng; 6 dimension (Pronunciation/Fluency/Grammar/Vocabulary/Task/Register, ẩn nếu tất cả bằng không — "partial summary fallback"); bộ đếm vocab/phrase/mission + danh sách từng item (đúng nếu score ≥ 0.5); các lỗi hàng đầu; badge sub-dim/dim yếu nhất; thông tin lesson; lesson kế tiếp.
 - CTA "Next lesson" vs "You've completed the path" (khi `nextLessonId == nil`) → hoặc bắt đầu lesson kế tiếp hoặc về home.
 - Chỉ báo đang kết nối lại ("Đang kết nối..."); toast lỗi.
@@ -43,6 +44,8 @@ checklist mission, các lỗi hàng đầu, badge kỹ năng yếu nhất, và C
 - ⚠️ 6 dim engine-internal thang **0.0–1.0**; nhưng `LessonScore` (card) là **Int**, `SessionScore` là **Float** (xem `glossary.md` "Score"). Khớp scale khi map.
 
 ## Câu hỏi còn mở
+- Khi call API chấm điểm **thất bại sau khi retry hết** trong lúc đang ở màn "mascot thinking" → xử lý/hiển thị thế nào? (chưa chốt; source: discord msg 1512301029729763439)
+- Khi click "Next lesson" mà call API lỗi → xử lý/hiển thị gì? Spec chưa đề cập. (chưa chốt; source: discord msg 1512305498630914079)
 - Copy lẫn VN/EN ở các trạng thái loading/error — chuẩn hoá theo locale?
 - Mock `SkillProgress.mockSkills` v.v. chỉ dùng DEBUG/Preview — xác nhận không rò sang release.
 - (BA) Overall update mỗi 3 lesson + `last_overall_feedback` — endpoint `/learning/session/overall` hiện là doc-only; ai trigger batch (BE cron hay client)?

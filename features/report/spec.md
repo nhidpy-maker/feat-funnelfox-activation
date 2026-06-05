@@ -13,7 +13,7 @@ theo từng kỹ năng, và hai biểu đồ chuỗi thời gian (quality score 
 
 ## Trong phạm vi
 - Nạp dashboard overview + người dùng hiện tại song song; tính `lScore`, `CardType` (starter/active/behind/offPace từ trạng thái dashboard), và sáu dim `SkillProgress` (D1–D6). (src: `ReportViewModel.swift`)
-- `ProfileSummary`: avatar, tên hiển thị, vòng score; `TargetCardView` (target onboarding / CEFR / thời lượng). Sửa target mở `TargetModifyBottomSheet` → **re-target được gate sau** `paywallGate.show(.retargetReportClick)` (chỉ premium).
+- `ProfileSummary`: avatar (mặc định = ảnh **Mascot**, không phải ảnh placeholder cũ — src: discord msg 1512374285354795049), tên hiển thị, vòng score; `TargetCardView` (target onboarding / CEFR / thời lượng). Sửa target mở `TargetModifyBottomSheet` → **re-target được gate sau** `paywallGate.show(.retargetReportClick)` (chỉ premium).
 - Banner trạng thái `LearningCardView` → `paywallGate.show(.bannerReportClick)`.
 - Hai biểu đồ độc lập, mỗi cái có state period riêng (Tuần này / Tháng này) và vòng đời riêng (`QualityChartHolder`, `WeeklyChartHolder`): dropdown period, skeleton loading, error + retry.
 - Điểm vào Settings qua nút nav bên trái (push Setting trong stack Report).

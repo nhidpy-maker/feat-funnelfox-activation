@@ -28,3 +28,30 @@ Nếu hai người dùng từ khác nhau cho một khái niệm, hãy chọn m�
 | **Pro / entitlement** | Entitlement của RevenueCat (id `"pro"`) đánh dấu một user premium; mở khoá lesson + bỏ qua các paywall onboarding. | Một *Placement*. |
 | **Re-target** | Đổi mục tiêu/trình độ sau onboarding. Được hiện thực bằng cách **gọi lại** `POST /learning/onboarding`, không phải một endpoint riêng. | Onboarding lần đầu. |
 | **Apero SDK** | `AperoServiceKitSwift` (`ApeClient`) — client nội bộ mà mọi HTTP đi qua (`sdk.auth/learning/explore/upload`). | Một `APIClient` tự ghép (không tồn tại; file CLAUDE.md ở root mô tả nó đã lỗi thời). |
+
+## Thuật ngữ logic engine (thu từ BA logic docs — design intent)
+
+> Các từ dưới đây đến từ tài liệu **logic nghiệp vụ** (`/private/tmp/languoso-logic-docs`), mô tả engine BE/AI
+> **dự kiến** — phần lớn còn draft/"chờ confirm". Xem `decisions/0004-learning-engine-logic.md`.
+> **IIP505 vs IIP506:** cùng một sản phẩm (Languoso). Code/contract dùng bundle **IIP505**; một số doc gamification/
+> monetization ghi **IIP506**. Coi như alias cho tới khi PM xác nhận bundle chuẩn.
+
+| Thuật ngữ | Nghĩa | Đừng nhầm với |
+|------|-------|-------------------------|
+| **V / P / M score** | Sub-score của `L_score`: V=vocab (Σ/5×100), P=phrase (Σ/3×100), M=mission (Σ/3×100). `L_score = 0.25V+0.25P+0.50M`. | **L-Score** (tổng hợp), **dim D1–D6**. |
+| **Item score (0/0.5/1.0)** | Thang chấm mỗi vocab/phrase/mission/quiz item: 1 đúng, 0.5 đúng-một-phần/sai-rồi-đúng, 0 sai/chưa dùng. | Dim 0.0–1.0 (continuous), L_score 0–100. |
+| **Overall** | Profile tích lũy cập nhật **mỗi 3 lesson** (weighted avg L_score + dims + trend + feedback). | `L_score` một lesson đơn lẻ. |
+| **Coverage / Quality branch (A/B/C/D, PA/PB/PC/PD)** | Nhánh quyết loại quiz sau Talk theo số item dùng + chất lượng: LEARN/LEARN+DRILL/DRILL/CHALLENGE. | Loại quiz (MCQ/READ_ALOUD/SENTENCE_BUILD) — nhánh *chọn* loại. |
+| **Topic Anchor** | Tập bất biến (vocab/phrase/mission/scenario) mà hint LUÔN neo vào, chống drift. | Live conversation (thay đổi, có thể lệch). |
+| **Drift level** | Mức lệch chủ đề của câu user: NONE ≥0.6 / LIGHT 0.3–0.6 / HEAVY <0.3 (semantic similarity). | ASR error (lỗi kỹ thuật, không phải off-topic). |
+| **Lw (lessons_per_week)** | Số bài/tuần, **derived** `ceil(N_remaining/weeks_remaining)`, KHÔNG do user nhập. Cảnh báo khi >18. | `study_days_per_week`; `targetPerWeek` của WeeklyTarget (cùng ý, nguồn khác). |
+| **CEFR jump table** | Số bài cần mỗi bậc: A1→A2 50, A2→B1 100, B1→B2/B2→C1/C1→C2 125, maintain 40. | Số bài đã hoàn thành; total_lessons (path size thực, có 🔴). |
+| **Mode A / Mode B** | Cách LLM tạo 1 slot path: A = pick lesson nguyên bản từ pool 720; B = ráp element library (cap 30%). | Sáng tác text mới (KHÔNG bao giờ — chỉ pick/ráp). |
+| **PASS LESSON / LEVEL / TARGET** | Gate: lesson `L_score≥50`; level ≥70% subset + `L_avg≥T_L`; target = done hết + pass level đích. | Checkpoint (milestone hiển thị); Win (achievement). |
+| **Bài làm thêm 🔴** | Lesson bổ sung khi fail (cùng scenario, đổi item theo error log), max 2/node, **count vào total_lessons**. | Remedial round (5 bài, theo CEFR level fail). |
+| **Win / Achievement** | Tới 61 mốc (Quality / Per-Dim×CEFR / Streak / Path Progress / Halfway / Mastered) trao 1 lần. | **Checkpoint** (4 marker cá nhân hóa sinh ở OB); **Badge** (12, hệ riêng). |
+| **Badge (B01–B12)** | 12 huy hiệu Gamification V1 (4 nhóm), trao 1 lần theo event. | **Win** (hệ LP, 61 mốc); **Checkpoint**. |
+| **Streak** | Số ngày local liên tiếp có ≥1 lesson done (V2; V1 không có). Bỏ lỡ 1 ngày → reset 0. | **Win streak_5/10/25/50** (đếm lesson pass liên tiếp, không theo ngày). |
+| **User segment** | Phân loại CTA: Starter / Active / Behind / Off pace (priority order). = `LearningStatus`/`CardType`. | (Đã có ở bảng trên là "Learning status".) |
+| **Pool coverage** | % pool 720 đáp ứng `specific_target` (high/medium 80/20) → gap_summary cho content team. | `progress_ratio` (tiến độ user vs lịch). |
+| **Lesson sub-status (v5)** | TALK_ACTIVE/PENDING/DONE, QUIZ_ACTIVE/PENDING/DONE, SCORING — chỉ tồn tại ở bản v5 (resume). | **v6** (không có sub-status: thoát = reset). |

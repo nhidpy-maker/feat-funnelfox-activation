@@ -164,3 +164,75 @@
 --                                 settings | lessonHomeClick="lesson_home_click" | lessonExploreClick |
 --                                 bannerReportClick | retargetReportClick
 --   -- quyết định offering RevenueCat được hiển thị; entitlement id = "pro". Không có DTO (native của RevenueCat).
+--   -- (BA logic `Monetization/paywall-placement.md` map P1..P7; P7 = home_discount_popup chưa có trong enum code.)
+
+-- ████████████████████████████████████████████████████████████████████████████
+-- PROPOSED BACKEND — thu từ BA logic docs (`/private/tmp/languoso-logic-docs`), 2026-06-04
+-- ⚠️ DESIGN INTENT, CHƯA HIỆN THỰC: các shape dưới đây là engine BE/AI mà tài liệu nghiệp vụ
+-- đề xuất — KHÔNG có trong iOS client (client không có DB cục bộ; nó đọc các shape này gián tiếp
+-- qua learningPath/dashboard/score response). Để riêng dưới đây để PM curate; đừng nhầm với domain
+-- entity iOS ở trên. Nhiều phần còn draft / có 2 phiên bản (xem decisions/0004-learning-engine-logic.md).
+-- ████████████████████████████████████████████████████████████████████████████
+
+-- ──────────── Learning Path persistence (DDL gốc từ logic-update-lp-checkpoint-v2.md §D.2) ────────────
+ALTER TABLE user_progress ADD COLUMN dim_avg DECIMAL(3,2);   -- mean(D1..D6) cho UI + Quality/Level Check
+
+CREATE TABLE user_wins (              -- 61 achievement "wins" (Quality/Per-Dim/Streak/Path/Halfway/Mastered)
+    id UUID PRIMARY KEY,
+    user_id UUID NOT NULL,
+    win_id VARCHAR(30) NOT NULL,      -- vd 'solid', 'b1_mastered', 'pronunciation_b1_star', 'streak_10'
+    earned_at TIMESTAMPTZ DEFAULT NOW(),
+    shown_inline BOOLEAN DEFAULT TRUE,
+    metadata JSONB,
+    UNIQUE(user_id, win_id)           -- trao 1 lần/win
+);
+
+CREATE TABLE level_check_history (    -- kết quả mỗi lần check PASS LEVEL 1 CEFR subset
+    id UUID PRIMARY KEY,
+    user_id UUID NOT NULL,
+    cefr VARCHAR(2) NOT NULL,
+    result VARCHAR(20) NOT NULL,      -- mastered | remedial_round | not_mastered
+    L_avg DECIMAL(4,1),
+    dim_avg DECIMAL(3,2),
+    remedial_round_number SMALLINT DEFAULT 0,
+    checked_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- ──────────── Streak V2 (từ streak-v2-logic.md) ────────────
+-- user_streak           user_id, current_streak:int, longest_streak:int,
+--                       last_activity_date:date(UTC), updated_at:timestamp
+-- user_activity_log     user_id, activity_date:date(LOCAL — convert từ UTC + timezone_offset),
+--                       lesson_id, completed_at:timestamp(UTC), timezone_offset:string("+07:00")
+--   -- activity_date (local) là trường dùng render calendar + check streak; KHÔNG dùng completed_at raw.
+
+-- ──────────── Badge V1 record (từ badge-v1-logic.md) ────────────
+-- badge_record          badge_id:string(B01..B12), user_id, earned_at:timestamp, trigger_lesson_id?:string
+--   -- lưu theo account; không hidden badge; 12 badge cố định (xem features/gamification/spec.md).
+
+-- ──────────── LP engine JSON state (interface, BE tự quyết DDL chi tiết — tong-hop-lp-ver1.md §6) ───────
+-- roadmap_meta          user_id; total_lessons:int(=30 ở OB); roadmap_summary; pace_feasibility(comfortable|tight|aggressive);
+--                       target_cefr_path; duration_weeks, lessons_per_week, study_days_per_week:int;
+--                       estimated_completion_date:date; version:int
+-- path_item             user_id; lesson_no:int; lesson_id?(null nếu Mode B); composition_mode(pick_as_is|assemble);
+--                       source_elements?:[{type(vocab|phrase|mission|scenario), element_id}];
+--                       status(upcoming|current|passed|failed_extra_1|failed_extra_2); l_score?:int;
+--                       is_extra:bool; parent_lesson_no?:int; completed_at?
+-- user_checkpoint       user_id; cp_no:int(1..4); trigger_after_lesson_no:int; target_dim(D1..D6|overall);
+--                       target_score:int(0-100); cp_name(≤40 char); skill_label(BE-derived); skill_detail(LLM);
+--                       level_label(≤8 char, chứa CEFR token); status(pending|achieved — KHÔNG hiển UI);
+--                       actual_at_check?, checked_at?
+-- user_lpw_history      user_id; week_no:int; lessons_per_week, prev_lessons_per_week, delta:int;
+--                       velocity_ratio:float; avg_l_score:int; needed_lpw_to_finish:int;
+--                       alignment(behind|on_track|ahead); projected_completion_date:date;
+--                       change_reason(init|weekly_review_push|weekly_review_reduce|weekly_review_keep|user_manual|retarget_reset)
+-- pool_coverage         user_id; computed_at; trigger(init|rebuild); specific_target_raw; current_cefr, target_cefr;
+--                       pool_coverage_pct:int; n_high/medium/low_match:int; gap_summary(≤200); missing_topics_hint:[≤5];
+--                       action_taken(blocked_modal|banner_warning|silent_log|silent)
+-- user_retarget_events  user_id; triggered_at; days_inactive:int; modal_action(keep|retarget|dismiss); resolved_at?; next_check_at?
+
+-- ──────────── Lesson runtime session state (⚠️ CHỈ tồn tại ở v5 — bản v6 KHÔNG lưu mid-lesson) ──────────
+-- session (v5)          lesson_id; status(IN_PROGRESS|...); sub_status(TALK_ACTIVE|TALK_PENDING|TALK_DONE|
+--                       QUIZ_ACTIVE|QUIZ_PENDING|QUIZ_DONE|SCORING); created_at, pending_since?, last_saved_at;
+--                       talk_data{ conversation_history[], timer_remaining_sec, tracking{vocab_detected[],
+--                       phrases_detected[], missions_status{}} }; quiz_data?{ quizzes[], answers{}, current_index }
+--   -- v6: chỉ persist khi COMPLETED (scores + dims + vocab/phrase results + transcript). Xem features/lesson/spec.md.

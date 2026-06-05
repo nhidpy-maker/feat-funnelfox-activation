@@ -34,6 +34,16 @@ một timer theo từng câu, có đánh giá local + server. Kết quả đổ 
 - [ ] AC4: Timeout theo từng câu tự nộp; tự chuyển sau 3s; kết thúc sau câu cuối.
 - [ ] AC5: Danh sách quiz rỗng hoàn tất không lỗi; `ERR111` được xử lý như đã trả lời rồi.
 
+## Logic engine — sinh & chấm quiz (BA spec; src: `AI-Speaking/logic-danh-gia-talk-quiz.md`)
+> Logic BE quyết **5 câu hỏi nào** được sinh + cách chấm; client ở trên chỉ trình bày + nộp. Design intent.
+- **Đúng 5 quiz/lesson**, phân bổ theo nhánh đánh giá Talk (vocab A/B/C/D × phrase PA/PB/PC/PD):
+  LEARN → **MCQ** (item chưa dùng), DRILL → **READ_ALOUD** (item sai), CHALLENGE → **SENTENCE_BUILD** (transfer).
+  Quy ước ~3 slot vocab + ~2 slot phrase; item ưu tiên theo Leitner (sai nhiều → score thấp → gặp gần đây).
+- **Scoring per type** (0 / 0.5 / 1.0): MCQ đúng=1, sai-rồi-đúng=0.5; READ_ALOUD theo ASR confidence (≥0.7=1, 0.4–0.7=0.5, <0.4=0); SENTENCE_BUILD do LLM check (đủ từ+grammar=1, đủ từ+lỗi=0.5, thiếu từ=0).
+- **Timing organic**: quiz kết thúc khi xong 5 câu, cap `quiz_max = talk_duration × 0.5` (A1/A2 150s, B1/B2 210s, C1/C2 300s); vượt cap → auto submit, câu chưa làm tính sai.
+- Quiz **bổ sung** vào điểm Talk (V_final/P_final gộp talk+quiz) — user sai ở Talk nhưng đúng ở Quiz → điểm tăng (xem `lesson-summary`).
+
 ## Câu hỏi mở
 - Audio câu hỏi **chỉ là TTS on-device**; code có ghi chú "switch to `.remote(url)` when SDK ships audio URL" — cần theo dõi việc này.
 - Text intro đang hardcode — nên server- hay config-driven?
+- (BA) Phân bổ 5 quiz theo nhánh A/B/C/D × PA/PB/PC/PD đã hiện thực phía BE chưa, hay client hiện chỉ nhận list quiz đã chọn sẵn?

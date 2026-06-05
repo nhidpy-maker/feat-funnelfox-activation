@@ -36,7 +36,28 @@ server kết thúc session. Sau đó chuyển tiếp sang Quiz.
 - [ ] AC4: Talk timer khớp CEFR của lesson; khi hết giờ người dùng được đưa sang Quiz với các quiz ID do server chọn.
 - [ ] AC5: Sự kiện SSE `error` đóng stream một cách êm đẹp kèm bề mặt báo lỗi.
 
+## Logic engine (BA spec — design intent, chưa ship; src: `AI-Speaking/*`)
+> Đây là logic AI/BE đứng sau phần roleplay; tách khỏi hành vi client ở trên. Xem `decisions/0004-learning-engine-logic.md`.
+- **Hint Anti-Drift + Mission State Machine** (`logic-hint-anti-drift.md`): hint **LUÔN** sinh từ **Topic Anchor**
+  (vocab/phrase/mission/scenario — bất biến) + bước mission hiện tại, KHÔNG neo vào câu user vừa nói. Lesson model hóa
+  thành chuỗi bước mission có checkpoint; user lệch → đứng yên, không advance.
+  - **Drift detection 3 mức** (semantic similarity, không keyword): ≥0.6 NONE (advance) · 0.3–0.6 LIGHT (giữ chủ đề, không advance) · <0.3 HEAVY (Recovery).
+  - Trước drift: phân loại **ASR_ERROR** (fuzzy ≥0.5 → không phạt) / **UNCERTAIN** (0.3–0.5 → mascot confirm) / **OFF_TOPIC**.
+  - **Recovery 3 cấp** tăng dần: Soft Redirect (lần 1) → Re-ask (lần 2) → Hard Re-anchor (lần 3+, reset về last good checkpoint, bỏ history lệch).
+- **Talk ending** (`logic-talk-ending.md`): state machine NORMAL → BONUS (3/3 mission xong & còn >60s, max 3 turn free-talk) →
+  WRAP (≤60s, hỏi 1 câu cuối) → CLOSING (≤20s, tóm tắt 1 câu) → GOODBYE (≤10s, ≤8 từ) → ENDED. Prompt inject riêng mỗi
+  giai đoạn; timer PAUSE khi mascot nói (TTS); grace tối đa 15s nếu user đang nói lúc hết giờ.
+- **Talk → Quiz thích ứng** (`logic-danh-gia-talk-quiz.md`): sau Talk đo coverage/quality 5 vocab + 3 phrase → rẽ nhánh
+  vocab **A/B/C/D** + phrase **PA/PB/PC/PD** (LEARN/LEARN+DRILL/DRILL/CHALLENGE), quyết định phân bổ **đúng 5 quiz** (3 type).
+  Chi tiết phân bổ + scoring quiz: xem feature `quizz-practice`.
+- **Chấm điểm 6-dim + overall**: xem feature `lesson-summary` (`logic-cham-diem-lesson-overall.md`).
+- **Trạng thái lesson (v5/v6 mâu thuẫn)**: xem feature `lesson`.
+
+> ⚠️ Endpoint trong các tài liệu này (`/lesson/{id}/...`) là **đề xuất**, KHÁC endpoint thật client gọi
+> (`POST /conversations` + `POST /learning/session/{conversationId}` SSE). Đừng trỏ feature theo tài liệu logic.
+
 ## Câu hỏi còn mở
 - TODO trong code: early-end khi đạt 3/3 mission (AC11.2), banner "Keep going" khi hoàn thành một phần mission (AC8.5), toast bổ sung khi ASR fail 3× (AC7.4) — ship trong v1?
 - `HintManager.isAutoHintEnabled` ghi chú "set via remote config" — nối với remote config?
 - `SessionManager.saveSession(...)` / `RecordingUseCaseImpl.saveSession(...)` đang là stub rỗng — có cần lưu session cục bộ không?
+- (BA) Hint hiện sinh theo conversation history (gây drift) — bao giờ chuyển sang Topic-Anchor như spec anti-drift?

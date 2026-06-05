@@ -31,7 +31,19 @@ entitlement "pro" để unlock lesson và gate onboarding. Đây là bề mặt 
 - [ ] AC3: Placement không có offering → fallback sang `DefaultPaywallView`.
 - [ ] AC4: Cả 7 placement đều resolve được về một offering (hoặc về fallback).
 
+## Logic engine — Paywall placement (BA spec; src: `Monetization/paywall-placement.md`)
+> Logic *khi nào / ở đâu* hiện paywall + thiết kế P1. Design intent (tài liệu gốc là Confluence handout, có phần là task gỡ ảnh — chỉ phần mapping/psychology dưới đây là logic sản phẩm). Xem `decisions/0004-learning-engine-logic.md` §10.
+- **Mapping placement P1–P7** (đối chiếu với 7 placement đã wired ở trên):
+  - **P1 & P2** — onboarding tuần tự (`onboarding_paywall_201/202`); P1 đặt sau ONB trước Home, bật 1 lần ở D0; nút đóng (✕) của P2 theo cấu hình RevenueCat.
+  - **P4** = `lesson_explore_click` (Explore) · **P5** = `lesson_home_click` (Home/Learn).
+  - **Trigger lesson (P4 & P5)**: free **3 bài**; bài thứ **4** → vào Scenario Details → hết SD **mới** hiện paywall.
+  - `banner_report_click` — 1 dòng riêng, điều hướng vào Speak → P5 (không ID).
+  - **P7** = `home_discount_popup` — lần đầu vào Home → discount pop up (UI TBD).
+- **P1 layout** long-scroll (psychology D0): Hero (cá nhân hóa) → Plan visual → Value-prop benefit-led → Social proof + testimonials → Pricing 2-tier + decoy + anchoring → Close(✕) delay 3–5s + CTA → Legal + Restore. (xem bảng 7 dòng tâm lý trong tài liệu)
+- ⚠️ Tài liệu dùng bundle **IIP506**; cột ID P1–P7 "đề xuất, chưa chốt dứt khoát".
+
 ## Câu hỏi mở
 - `RevenueCatManager.isPremium` có các dòng test-toggle bị comment ("duypd — uncomment to restore real entitlement check") — xác nhận bản ship dùng đúng check thật.
+- (BA) Free-3-bài → bài-4 paywall sau Scenario Detail: gate này đã hiện thực chưa, hay placement chỉ trigger thủ công? P7 discount popup UI?
 - Còn để lại nhiều `print("[Paywall] …")` + `Purchases.logLevel = .debug` — gỡ trước khi release?
 - Entitlement có nên được verify ở phía server, không chỉ phía client?

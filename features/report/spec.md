@@ -33,7 +33,20 @@ theo từng kỹ năng, và hai biểu đồ chuỗi thời gian (quality score 
 - [ ] AC3: Sửa target mở paywall tại `retarget_report_click`; khi premium, nộp re-target và refresh profile.
 - [ ] AC4: Banner trạng thái mở paywall tại `banner_report_click`.
 
+## Logic engine — phân loại user 4 segment (BA spec; src: `Dashboard-Report/profile-report-phan-loai-user-v1.md`)
+> Thuật toán quyết `LearningStatus`/`CardType` (Starter/Active/Behind/Off pace) mà server trả về để render CTA. Design intent.
+- Chạy theo **thứ tự ưu tiên từ trên xuống**:
+  1. **Starter** ⇔ `total_completed_lessons == 0`
+  2. **Off pace** ⇔ `days_since_last_lesson ≥ 10`
+  3. **Active** ⇔ `completed_lessons_this_week ≥ expected_lessons_by_today`
+  4. **Behind** ⇔ còn lại (`< expected` và `days_since_last < 10`)
+- `expected_lessons_by_today = floor(required_lessons_this_week × (current_day_of_week − 1) / 7)` (Mon=1…Sun=7) —
+  đánh giá theo mốc trong tuần thay vì dồn toàn target từ đầu tuần. `required_lessons_this_week` do Learning Path Engine cấp.
+- API đề xuất trả `{ user_segment, ...metrics, cta_key }`; mỗi segment map 1 CTA + tone (xem tài liệu §8).
+- Liên hệ: badge **B09 Welcome Back** (Off pace + hoàn thành 1 bài) ăn theo phân loại này (`gamification`).
+
 ## Câu hỏi mở
 - Chart fallback về dữ liệu **mock** `.preview` khi API trả về rỗng — khi rỗng có nên render một empty-state thật không?
+- (BA) `current_day_of_week` + `expected_by_today` tính ở BE hay FE? Mốc Off-pace 10 ngày vs off-track retarget 7 ngày (LP) — hai ngưỡng khác nhau, cố ý?
 - `targetCEFR` cố định là English ở v1; UI `deadlineWeeks` xử lý theo tháng ở nội bộ (`/4`, `*4`). Xác nhận đúng ý.
 - Handler sửa avatar + tooltip score là stub rỗng — có thuộc phạm vi v1?

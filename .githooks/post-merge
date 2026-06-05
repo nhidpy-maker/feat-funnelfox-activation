@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Tự đồng bộ SoT sau mỗi 'git pull'/merge của repo app.
+"$(git rev-parse --show-toplevel)/scripts/sot-sync.sh" || true

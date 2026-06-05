@@ -36,12 +36,23 @@ public struct Scenario: Codable, Sendable, Equatable {
     public let id: String
     public let title: String
     public let description: String?
+    /// URL audio TTS cho `description` (§5.3). Sinh đồng bộ ở lần gọi lesson-detail
+    /// đầu tiên, cache trên Scenario row (nội dung dùng chung — mọi user/lesson cùng URL).
+    /// `nil` nếu chưa sinh hoặc `description == nil`. Xử lý như các field audio khác.
+    public let descriptionAudioUrl: String?
     public let backgroundImg: String?
 
-    public init(id: String, title: String, description: String? = nil, backgroundImg: String? = nil) {
+    public init(
+        id: String,
+        title: String,
+        description: String? = nil,
+        descriptionAudioUrl: String? = nil,
+        backgroundImg: String? = nil
+    ) {
         self.id = id
         self.title = title
         self.description = description
+        self.descriptionAudioUrl = descriptionAudioUrl
         self.backgroundImg = backgroundImg
     }
 }

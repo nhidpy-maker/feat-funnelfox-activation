@@ -32,7 +32,7 @@ server kết thúc session. Sau đó chuyển tiếp sang Quiz.
 - `contracts/design/tokens.json` → `color.component.quiz` (màu mic/active), brand ramp.
 
 ## Tiêu chí nghiệm thu  (← đây là cổng CI)
-- [ ] AC1: Lượt mở đầu stream theo từng phần (chunk text → lượt hoàn tất → TTS), không chờ trọn response.
+- [ ] AC1: Mỗi lượt của mascot stream **voice và text đồng thời** — KHÔNG trả về toàn bộ text rồi mới phát speech; vẫn stream theo từng phần, không chờ trọn response. (source: discord msg 1512075819311304784)
 - [ ] AC2: Giữ <1s bị bỏ qua kèm toast; ≥1s thì ghi âm; 30s tự nhả.
 - [ ] AC3: Upload audio thất bại thì hạ xuống lượt chỉ-có-text (không crash, không mất lượt).
 - [ ] AC4: Talk timer khớp CEFR của lesson; khi hết giờ người dùng được đưa sang Quiz với các quiz ID do server chọn.

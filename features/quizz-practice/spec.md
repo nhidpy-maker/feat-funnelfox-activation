@@ -18,6 +18,7 @@ một timer theo từng câu, có đánh giá local + server. Kết quả đổ 
   - **READ_ALOUD / SENTENCE_BUILD** — free text qua STT giữ mic, nộp để AI đánh giá; trạng thái câu trả lời `.submitted` hiện feedback trung tính (KHÔNG tiết lộ đúng/sai).
 - **Đếm ngược** theo từng câu (`quizTime`); timeout tự nộp (MCQ → sai qua sentinel index -1; free-text → transcript hiện tại kể cả rỗng). Tự chuyển câu sau 3s; tự kết thúc sau câu cuối.
 - Mascot đọc mỗi prompt qua TTS; có nút replay; barge-in dừng audio khi nhấn mic. Danh sách quiz rỗng → nhảy thẳng tới `finished`. `ERR111` được coi là `alreadyAnswered` (idempotent).
+- **Chuyển từ quiz sang lesson summary**: call API fail lần 1 → update UI, mobile **tự động retry**; retry thành công → đi tiếp luồng vào lesson summary; retry thất bại → **tự động back về home**. Vào lại đúng lesson đó từ home → đi luồng check status `pending` như cũ. (source: discord msg 1512307463066488944)
 
 ## Ngoài phạm vi (thuộc nơi khác)
 - Hội thoại trực tiếp → `ai-speaking`. Chấm điểm/tổng kết cuối → `lesson-summary` (điều hướng tới đó qua `onFinished`). Hạ tầng ghi âm STT → `Core/Speech`.
@@ -33,6 +34,7 @@ một timer theo từng câu, có đánh giá local + server. Kết quả đổ 
 - [ ] AC3: READ_ALOUD/SENTENCE_BUILD nộp text đã nói để AI eval và hiện feedback trung tính.
 - [ ] AC4: Timeout theo từng câu tự nộp; tự chuyển sau 3s; kết thúc sau câu cuối.
 - [ ] AC5: Danh sách quiz rỗng hoàn tất không lỗi; `ERR111` được xử lý như đã trả lời rồi.
+- [ ] AC6: Khi chuyển sang lesson summary mà API fail lần 1 → auto-retry; thành công → vào lesson summary; thất bại → back về home; vào lại lesson từ home đi luồng check status `pending`. (source: discord msg 1512307463066488944)
 
 ## Logic engine — sinh & chấm quiz (BA spec; src: `AI-Speaking/logic-danh-gia-talk-quiz.md`)
 > Logic BE quyết **5 câu hỏi nào** được sinh + cách chấm; client ở trên chỉ trình bày + nộp. Design intent.

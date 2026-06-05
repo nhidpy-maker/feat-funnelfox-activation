@@ -121,3 +121,22 @@ Use the shared `.baseBottomSheet(...)` modifier from `Presentation/Components/Ba
 - `AppLogger` (`Core/Utils/AppLogger.swift`) exposes `network`, `app`, and `ui` `Logger` categories — prefer these over `print`.
 - The `ios-code-reviewer` agent in `.claude/agents/` encodes the full layer-by-layer checklist; invoke it after non-trivial Swift edits.
 - Assets live in `Assets.xcassets` and are referenced by name (`Image("ic_home")`, `Image("home_bg")`); see existing imagesets before adding new ones.
+
+## Source of Truth (SoT) — spec & contract của sản phẩm
+Sản phẩm có một **SoT riêng** (spec từng feature, contract API/DB/design, quyết định, tiếng Việt):
+`github.com/Apero-Vibecode/vsl-app-iip505-languoso-sot`
+
+**Cài 1 lần** (sau khi clone repo app):
+```bash
+scripts/setup-sot.sh   # clone SoT vào ../vsl-app-iip505-languoso-sot + bật auto-sync sau mỗi git pull
+```
+Từ đó mỗi `git pull` repo app sẽ **tự kéo SoT mới nhất** (qua git hook `post-merge`).
+Kéo thủ công bất kỳ lúc nào: `scripts/sot-sync.sh`.
+
+**Trước khi code feature `<x>`:** chạy `scripts/sot-sync.sh`, rồi ĐỌC từ SoT:
+- `../vsl-app-iip505-languoso-sot/features/<x>/CLAUDE.md` — ngữ cảnh + spec + acceptance criteria
+- `../vsl-app-iip505-languoso-sot/contracts/` — API (openapi.yaml) / DB / design tokens **(nguồn chuẩn)**
+- `../vsl-app-iip505-languoso-sot/CONVENTIONS.md` — quy ước code
+
+**Luật:** KHÔNG tự bịa API/spec/giá trị design — lấy từ SoT. Cần đổi contract → mở PR vào **repo SoT**
+(PM duyệt), không tự sửa trong app rồi để lệch.

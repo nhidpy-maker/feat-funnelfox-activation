@@ -20,6 +20,7 @@ server kết thúc session. Sau đó chuyển tiếp sang Quiz.
 - Upload audio mỗi lượt theo kiểu **best-effort** với backoff lũy thừa (1s/2s/4s, 3 lần thử lại); nếu thất bại thì lùi về lượt chỉ-có-text.
 - Banner/toast mission được điều khiển bởi cờ SSE (`missionMoment`, `completedMissions`); hệ thống gợi ý khi rảnh (tối đa 3 gợi ý tiếp nối; **3s idle** / 10s fade / 15s cooldown). (cập nhật: auto bắn hint sau 3s thay cho 5s — source: discord msg 1512057177844482228, 1512058514196009010)
 - Đồng hồ đếm ngược **talk timer** có độ dài theo CEFR (`talkDurationInSec`: A1/A2 300s, B1/B2 420s, C1/C2 600s); tạm dừng khi mascot đang nói; khi hết giờ thì poll lesson detail tối đa 3× để lấy quiz ID, rồi điều hướng sang Quiz.
+- **Im lặng → hết giờ → khoá lesson**: nếu user im lặng vẫn chạy đủ logic loop hint 3 lần; BE/Mobile vẫn đếm ngược tới khi hết giờ; hết giờ thì mobile check list quiz — nếu **rỗng** thì back về `scenario-detail`. Vào lại lesson sẽ **không talk lại được** (đã hết giờ), không quiz, không action gì với lesson này. **BE chốt xử lý bằng 2 API: 1 API `pending` + 1 API `start lại`** (bàn giao trên dev sáng hôm sau). (source: discord msg 1512431666038177953)
 - Sheet xác nhận thoát ("Leaving already?" → Keep going / Leave anyway).
 
 ## Ngoài phạm vi (do nơi khác sở hữu)

@@ -16,6 +16,7 @@ người dùng và render **learning path** do AI sinh. Chạy một lần trư�
 - **Engine (Block A)**: duyệt các màn hình được bật (story / question / paywall). Màn paywall bị bỏ qua nếu đã premium. Hỗ trợ resume (lưu screenId; khôi phục nếu flow khớp). Analytics theo từng màn (view/exit/background/kill qua `HardDropTracker`, `OnboardingAnalytics`). Có arg DEBUG `-OBStartScreen`.
 - **Question renderer**: text, single-select dạng list (tìm kiếm được), single-select dạng card, grid tile (gồm cả multi-select với `max_selections`, ví dụ chọn 3 chủ đề). Câu trả lời lưu trong `OnboardingUserProfile`.
 - **Finalize (Block B)**: summary → submit (loading, tối thiểu 8s) → màn learning-path. Bước submit race giữa response / mất mạng / timeout; retry khi thất bại. Map các profile field key → `OnboardingSubmission` (age-range → trung điểm, goal-timeline → deadlineWeeks với sentinel "help"=999, ai-attitude → persona, v.v.). (src: `OnboardingUserProfile+Submission.swift`, `Finalize/*`)
+- **Luồng FunnelFox (web-funnel) — hiện trạng**: user nhập email + các thông tin khác trên FunnelFox, nhưng **phiên bản này chỉ ghi nhận email**. Email đã kích hoạt subscription (đã mua trên FunnelFox) từ một thiết bị thì **không dùng lại được trên thiết bị khác** — email chỉ được dùng **một lần**. (source: discord msg 1512426028864241807)
 
 ## Ngoài phạm vi (thuộc nơi khác)
 - Hiển thị paywall → `monetization` (qua `PaywallGate`). Sinh learning-path → server. Roadmap home sau onboarding → `home`.

@@ -63,6 +63,17 @@ import Foundation
 /// let path = try await client.upload.uploadAudio(
 ///     data: audioData, fileName: "rec.mp3", contentType: "audio/mpeg"
 /// )
+///
+/// // 9. (Settings) Activate Email — định danh gói đã mua trên funnel FunnelFox/Stripe (§13)
+/// let result = try await client.subscriptions.stripeRegister(email: email)
+/// if result.isIdentified {
+///     // synced thành công → bật UI Pro (xác nhận thêm qua subscriptions.current() nếu cần)
+///     let sub = try await client.subscriptions.current()
+///     showPro(sub.isActive)
+/// } else {
+///     // chưa nhận diện được → lưu email vào profile, thử lại sau
+///     _ = try await client.auth.updateProfile(.init(email: email))
+/// }
 /// ```
 public final class ApeClient: @unchecked Sendable {
 
@@ -76,6 +87,8 @@ public final class ApeClient: @unchecked Sendable {
     public let upload: UploadService
     /// Service `/explore/*` — list contexts/topics/scenarios + reset progress.
     public let explore: ExploreService
+    /// Service `/subscriptions/*` — định danh email FunnelFox/Stripe (§13) + trạng thái gói (§15).
+    public let subscriptions: SubscriptionService
 
     public init(config: ApeConfig) {
         let http = HTTPClient(config: config)
@@ -84,6 +97,7 @@ public final class ApeClient: @unchecked Sendable {
         self.learning = LearningService(http: http)
         self.upload = UploadService(http: http)
         self.explore = ExploreService(http: http)
+        self.subscriptions = SubscriptionService(http: http)
 
         // Pre-warm timestamp background nếu config có. Fire-and-forget.
         if config.timestampConfig != nil {

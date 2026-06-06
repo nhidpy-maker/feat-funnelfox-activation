@@ -33,6 +33,30 @@ public actor SubscriptionService {
         return try await http.sendUnwrapped(endpoint, decode: StripeRegisterResponse.self)
     }
 
+    /// `POST /subscriptions/apple/register` — đăng ký giao dịch StoreKit cho thiết bị hiện tại (§15).
+    ///
+    /// Gọi sau khi user mua/restore gói qua StoreKit, truyền `originalTransactionId`
+    /// (StoreKit 2: `Transaction.originalID`). Backend gắn giao dịch vào thiết bị
+    /// (deviceId lấy từ token) và verify với Apple — sau đó khối `apple` trong
+    /// `current()` mới bật `hasActiveSub`.
+    ///
+    /// - `response.registered == true` ⇔ server đã ghi nhận giao dịch. Gọi `current()`
+    ///   để biết gói có thực sự active không.
+    ///
+    /// Throws:
+    /// - `.api(400, "ERR16", ...)` — thiếu/không hợp lệ `originalTransactionId`.
+    @discardableResult
+    public func appleRegister(
+        originalTransactionId: String,
+        appleProductId: String? = nil
+    ) async throws -> AppleRegisterResponse {
+        let body = try encodeBody(
+            AppleRegisterRequest(originalTransactionId: originalTransactionId, appleProductId: appleProductId)
+        )
+        let endpoint = Endpoint(path: "subscriptions/apple/register", method: .post, body: body)
+        return try await http.sendUnwrapped(endpoint, decode: AppleRegisterResponse.self)
+    }
+
     /// `GET /subscriptions/current` — trạng thái subscription hiện tại của cả Apple + Stripe (§15).
     ///
     /// Dùng `CurrentSubscription.isActive` để bật/tắt UI Pro.

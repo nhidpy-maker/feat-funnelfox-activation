@@ -109,6 +109,79 @@ final class SubscriptionServiceTests: XCTestCase {
         }
     }
 
+    // MARK: - appleRegister
+
+    func testAppleRegisterSendsTransactionIdAndDecodesResponse() async throws {
+        var capturedBody: Data?
+        MockURLProtocol.responder = { [self] req in
+            XCTAssertEqual(req.url?.path, "/v1/subscriptions/apple/register")
+            XCTAssertEqual(req.httpMethod, "POST")
+            capturedBody = readBody(req)
+            let body = #"""
+            {"statusCode":201,"message":"Success","data":{"registered":true,"originalTransactionId":"2000000812345678"}}
+            """#
+            let resp = HTTPURLResponse(url: req.url!, statusCode: 201, httpVersion: nil, headerFields: nil)!
+            return (resp, Data(body.utf8))
+        }
+        let service = SubscriptionService(http: makeHTTP())
+        let result = try await service.appleRegister(
+            originalTransactionId: "2000000812345678",
+            appleProductId: "vn.apero.app.weekly"
+        )
+
+        XCTAssertTrue(result.registered)
+        XCTAssertEqual(result.originalTransactionId, "2000000812345678")
+
+        let json = try XCTUnwrap(
+            (capturedBody.flatMap { try? JSONSerialization.jsonObject(with: $0) }) as? [String: Any]
+        )
+        XCTAssertEqual(json["originalTransactionId"] as? String, "2000000812345678")
+        XCTAssertEqual(json["appleProductId"] as? String, "vn.apero.app.weekly")
+    }
+
+    func testAppleRegisterOmitsProductIdWhenNil() async throws {
+        var capturedBody: Data?
+        MockURLProtocol.responder = { [self] req in
+            capturedBody = readBody(req)
+            let body = #"""
+            {"statusCode":201,"message":"Success","data":{"registered":true,"originalTransactionId":"txn-1"}}
+            """#
+            let resp = HTTPURLResponse(url: req.url!, statusCode: 201, httpVersion: nil, headerFields: nil)!
+            return (resp, Data(body.utf8))
+        }
+        let service = SubscriptionService(http: makeHTTP())
+        _ = try await service.appleRegister(originalTransactionId: "txn-1")
+
+        let json = try XCTUnwrap(
+            (capturedBody.flatMap { try? JSONSerialization.jsonObject(with: $0) }) as? [String: Any]
+        )
+        XCTAssertEqual(json["originalTransactionId"] as? String, "txn-1")
+        XCTAssertNil(json["appleProductId"])
+    }
+
+    func testAppleRegisterMissingTransactionIdThrowsERR16() async throws {
+        MockURLProtocol.responder = { req in
+            let body = #"""
+            {"statusCode":400,"message":"originalTransactionId must be a string",
+             "errorCode":"ERR16","timestamp":"2026-06-06T13:22:14.954Z","path":"/api/v1/subscriptions/apple/register"}
+            """#
+            let resp = HTTPURLResponse(url: req.url!, statusCode: 400, httpVersion: nil, headerFields: nil)!
+            return (resp, Data(body.utf8))
+        }
+        let service = SubscriptionService(http: makeHTTP())
+        do {
+            _ = try await service.appleRegister(originalTransactionId: "")
+            XCTFail("Expected throw")
+        } catch let error as ApeError {
+            guard case .api(let code, let errorCode, _, _) = error else {
+                XCTFail("Expected .api, got \(error)")
+                return
+            }
+            XCTAssertEqual(code, 400)
+            XCTAssertEqual(errorCode, "ERR16")
+        }
+    }
+
     // MARK: - current
 
     func testCurrentWithActiveStripeSubscription() async throws {

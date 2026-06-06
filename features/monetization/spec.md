@@ -42,6 +42,9 @@ entitlement "pro" để unlock lesson và gate onboarding. Đây là bề mặt 
 - **P1 layout** long-scroll (psychology D0): Hero (cá nhân hóa) → Plan visual → Value-prop benefit-led → Social proof + testimonials → Pricing 2-tier + decoy + anchoring → Close(✕) delay 3–5s + CTA → Legal + Restore. (xem bảng 7 dòng tâm lý trong tài liệu)
 - ⚠️ Tài liệu dùng bundle **IIP506**; cột ID P1–P7 "đề xuất, chưa chốt dứt khoát".
 
+## Ràng buộc thuê bao ↔ email/device (BE)
+- 1 email chỉ **kích hoạt sub một lần**; một device "ăn theo" email đã mua sub. Nếu email **chưa** mua sub thì vẫn đổi device được. (source: discord msg 1512744581832245248, 1512745590281342996, 1512747120518762596)
+
 ## Câu hỏi mở
 - `RevenueCatManager.isPremium` có các dòng test-toggle bị comment ("duypd — uncomment to restore real entitlement check") — xác nhận bản ship dùng đúng check thật.
 - (BA) Free-3-bài → bài-4 paywall sau Scenario Detail: gate này đã hiện thực chưa, hay placement chỉ trigger thủ công? P7 discount popup UI?

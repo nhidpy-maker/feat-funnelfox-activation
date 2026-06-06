@@ -26,6 +26,7 @@ Nếu hai người dùng từ khác nhau cho một khái niệm, hãy chọn m�
 | **Mascot** | Nhân vật 3D GLB (SceneKit) thuyết minh/đóng vai, có lipsync on-device (viseme từ điển CMU). | — |
 | **Placement** | Một vị trí có tên nơi paywall được hiển thị (`PaywallPlacement`, vd `lesson_home_click`); điều khiển offering của RevenueCat. | Entitlement **pro** (thứ mà một lần mua cấp cho). |
 | **Pro / entitlement** | Entitlement của RevenueCat (id `"pro"`) đánh dấu một user premium; mở khoá lesson + bỏ qua các paywall onboarding. | Một *Placement*. |
+| **Paywall 1 / Paywall 2** | Tên gọi nội bộ team QA cho **2 paywall trong luồng onboarding**: Paywall 1 là paywall nằm giữa luồng onboarding. Alias của P1/P2 (`onboarding_paywall_201/202`) trong spec monetization. (source: discord msg 1512655816002633889, 1512655856607432864, 1512655967802753084) | P4–P7 (paywall lesson/report/discount, không thuộc onboarding). |
 | **Re-target** | Đổi mục tiêu/trình độ sau onboarding. Được hiện thực bằng cách **gọi lại** `POST /learning/onboarding`, không phải một endpoint riêng. | Onboarding lần đầu. |
 | **Apero SDK** | `AperoServiceKitSwift` (`ApeClient`) — client nội bộ mà mọi HTTP đi qua (`sdk.auth/learning/explore/upload`). | Một `APIClient` tự ghép (không tồn tại; file CLAUDE.md ở root mô tả nó đã lỗi thời). |
 

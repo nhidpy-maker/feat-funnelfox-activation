@@ -18,7 +18,7 @@ entitlement "pro" để unlock lesson và gate onboarding. Đây là bề mặt 
 - **Các placement đã wired** (7): `onboarding_paywall_201/202`, `settings`, `lesson_home_click` (node bị khoá ở Home), `lesson_explore_click` (bắt đầu Explore, unlock lesson), `banner_report_click` + `retarget_report_click` (Report).
 
 ## Ngoài phạm vi (thuộc nơi khác)
-- Việc mỗi placement được trigger ở đâu nằm trong feature host (home/explore/report/onboarding/setting). Việc thực thi entitlement **chỉ ở phía client** (gate navigation/unlock).
+- Việc mỗi placement được trigger ở đâu nằm trong feature host (home/explore/report/onboarding/setting). Việc thực thi entitlement ở client (gate navigation/unlock) — nhưng nguồn xác thực subscription nay là **Backend** (check thẳng từ Apple Store), không còn chỉ dựa RevenueCat. (xem `decisions/0007-server-side-subscription-check.md`; source: discord msg 1512691332752211988)
 
 ## Các contract feature này phụ thuộc
 - `contracts/api/openapi.yaml` → chủ yếu là RevenueCat SDK (không phải API của ta). Phía backend: `POST /subscriptions/stripe/register`, `GET /subscriptions/current` (doc-only) cho luồng claim từ web-funnel.
@@ -46,4 +46,4 @@ entitlement "pro" để unlock lesson và gate onboarding. Đây là bề mặt 
 - `RevenueCatManager.isPremium` có các dòng test-toggle bị comment ("duypd — uncomment to restore real entitlement check") — xác nhận bản ship dùng đúng check thật.
 - (BA) Free-3-bài → bài-4 paywall sau Scenario Detail: gate này đã hiện thực chưa, hay placement chỉ trigger thủ công? P7 discount popup UI?
 - Còn để lại nhiều `print("[Paywall] …")` + `Purchases.logLevel = .debug` — gỡ trước khi release?
-- Entitlement có nên được verify ở phía server, không chỉ phía client?
+- ~~Entitlement có nên được verify ở phía server, không chỉ phía client?~~ → **Đã chốt**: check qua Backend (nguồn Apple Store), xem `decisions/0007-server-side-subscription-check.md`. (source: discord msg 1512691332752211988, 1512692040239022160)

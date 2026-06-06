@@ -2,6 +2,8 @@
 
 Thư viện iOS/macOS wrap **Apero Learning API**. Đóng gói SPM (source) hoặc XCFramework (binary closed-source).
 
+**Repository:** [github.com/Apero-Vibecode/VSL-AperoServiceKitSwift](https://github.com/Apero-Vibecode/VSL-AperoServiceKitSwift)
+
 Tên module SPM: `AperoServiceKitSwift` — `import AperoServiceKitSwift`
 
 - **Platform:** iOS 16+, macOS 13+
@@ -60,13 +62,28 @@ Không có path nào tự build `URLRequest` ngoài `HTTPClient.putAbsolute` (d�
 
 ## 2. Cài đặt
 
+### Option 1: SPM qua GitHub
+
 Thêm vào `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/Apero/AperoServiceKitSwift", from: "1.0.0")
+.package(url: "https://github.com/Apero-Vibecode/VSL-AperoServiceKitSwift.git", from: "1.0.0")
 ```
 
-Hoặc dùng XCFramework: chạy `./Scripts/build-xcframework.sh` → `build/AperoServiceKitSwift.xcframework`.
+Hoặc trong Xcode: **File → Add Package Dependencies** → nhập URL:
+```
+https://github.com/Apero-Vibecode/VSL-AperoServiceKitSwift.git
+```
+
+### Option 2: XCFramework (binary)
+
+Chạy script build:
+```bash
+./Scripts/build-xcframework.sh
+```
+→ Output: `build/AperoServiceKitSwift.xcframework`
+
+Kéo `AperoServiceKitSwift.xcframework` vào Xcode project và đảm bảo **Embed & Sign** được chọn.
 
 ---
 

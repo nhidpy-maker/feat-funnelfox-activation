@@ -15,19 +15,25 @@ struct Endpoint {
     let body: Data?
     let extraHeaders: [String: String]
     let queryItems: [URLQueryItem]
+    /// Override timeout cho riêng request này (giây). `nil` → dùng timeout từ `ApeConfig`
+    /// (`timeoutInterval` / `streamTimeoutInterval` tùy cờ `streaming`). Dùng cho các endpoint
+    /// xử lý đồng bộ lâu hơn mặc định, vd `POST /tts` (§16) có thể tới 60s.
+    let timeoutOverride: TimeInterval?
 
     init(
         path: String,
         method: HTTPMethod = .post,
         body: Data? = nil,
         extraHeaders: [String: String] = [:],
-        queryItems: [URLQueryItem] = []
+        queryItems: [URLQueryItem] = [],
+        timeoutOverride: TimeInterval? = nil
     ) {
         self.path = path
         self.method = method
         self.body = body
         self.extraHeaders = extraHeaders
         self.queryItems = queryItems
+        self.timeoutOverride = timeoutOverride
     }
 }
 
@@ -82,7 +88,7 @@ extension Endpoint {
         var request = URLRequest(
             url: url,
             cachePolicy: .reloadIgnoringLocalCacheData,
-            timeoutInterval: streaming ? config.streamTimeoutInterval : config.timeoutInterval
+            timeoutInterval: timeoutOverride ?? (streaming ? config.streamTimeoutInterval : config.timeoutInterval)
         )
         request.httpMethod = method.rawValue
         request.httpBody = body

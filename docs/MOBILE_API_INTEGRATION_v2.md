@@ -1,6 +1,7 @@
 # Mobile API Integration Guide
 
 > Base URL DEV: `https://api-chatbot-ai-iip505.dev.aperogroup.ai/`  
+> Base URL PROD: `https://api-chatbot-ai-iip505.aperogroup.ai/` — credentials xem [§14](#14-production-environment)  
 > All requests and responses are `application/json` unless noted otherwise.
 
 ---
@@ -9,6 +10,13 @@
 
 | Date | Section | Change |
 |------|---------|--------|
+| 2026-06-06 | [§16 Text-to-Speech](#16-text-to-speech--post-apiv1tts) | **New endpoint `POST /api/v1/tts`**: chuyển văn bản  thành giọng nói, trả `{audioUrl}` (URL HTTPS đầy đủ). Voice luôn là giọng mặc định hệ thống — không nhận tham số voice. Xử lý đồng bộ, có thể tới 60s — client đặt timeout ≥ 65s. Dành cho nhu cầu đọc văn bản ngoài luồng session (audio trong lesson vẫn tự sinh qua SSE `tts_ready` như cũ). |
+| 2026-06-06 | [§5.4 Session (SSE)](#54-session-sse-streaming) | **Fix replay mất `selectedQuizIds`**: call lại `POST /session/:convId` sau khi conversation đã kết thúc (timeout hoặc completed) trước đây trả `selectedQuizIds: []` — giờ replay **đọc lại danh sách quiz đã lưu bền** và trả đúng list như event kết thúc đầu tiên (khớp `GET /session/:convId/quizzes`). `[]` chỉ khi lesson thực sự không có quiz. |
+| 2026-06-06 | [§15 Current Subscription](#15-current-subscription--get-apiv1subscriptionscurrent) | **New section**: tài liệu hóa `GET /api/v1/subscriptions/current` với response thực tế — 2 khối `apple` (gắn theo thiết bị) + `stripe` (mirror từ Midas, gắn theo tài khoản sau khi định danh email). Example đầy đủ cho cả 2 case: **có gói Stripe active** và **không có gì**. FE check "đang có gói" = `apple.hasActiveSub` hoặc `stripe.currentSubscriptions.length > 0`; giá Stripe tính bằng cent; ưu tiên `computedStatus`/`isCurrentlyActive` thay vì `status`. Swagger cũng được bổ sung tương ứng. |
+| 2026-06-06 | [§5.4b Talk Timer Start/End](#54b-talk-timer-start--end-pauseresume) | **New: pause/resume talk timer (cặp API PHỤ)** — `POST /session/:convId/talk/end` (pause) + `POST /session/:convId/talk/start` (resume). **Timer bắt đầu thực sự vẫn theo luồng cũ** (user gửi message đầu tiên qua POST /session/:convId) — cặp API này chỉ phục vụ **dừng giữa chừng**: end chốt sổ số giây đã talk, start resume phần còn lại (vd timeTalk 300s, talk 200s rồi pause → resume đếm tiếp 100s); `talk/start` khi `notStarted` là no-op. Cả 2 idempotent theo trạng thái, trả `{status, timeTalkSec, elapsedSec, remainingSec}` với `status: notStarted\|running\|pending\|expired\|finished` (`finished` = học xong trọn vẹn — terminal, không xuất hiện ở 2 API talk vì conversation finished trả 400). Gửi message khi `pending` cũng tự resume. **FE phải gọi `talk/end` mỗi khi user rời màn hình talk** — không gọi thì thời gian treo app vẫn bị tính. Phân biệt kết thúc completed vs timeout vẫn dùng `reason` trong SSE / `endReason` — không dựa vào `talkStatus`. |
+| 2026-06-05 | [§13.4 Stripe Register](#134-step-3--vào-app-đăng-nhập--nhận-diện) | **Merge onboarding TẮT + định danh 1-device**: `POST /api/v1/subscriptions/stripe/register` hiện chỉ **định danh email** (Midas gắn gói đã mua vào tài khoản + set email cho tài khoản trên máy) và check thiết bị đã có sub — **không** còn đồng bộ onboarding/learning-path từ funnel về máy. **Mỗi email chỉ định danh được 1 device**: device đầu tiên giữ email, device thứ hai gọi cùng email → `409 ERR111` (`"Email already identified on another device"`); gọi lại từ chính device đã định danh vẫn ok. Response **bỏ field `synced`** (`data` chỉ còn `user`). Guard 409 thiết-bị-đã-có-sub giữ nguyên. |
+| 2026-06-05 | [§14 Production Environment](#14-production-environment) | **New**: công bố Base URL PROD `https://api-chatbot-ai-iip505.aperogroup.ai/` + credentials production (`apiKey`, `publicKey`) dùng cho API Signature ([§9](#9-api-signature)). |
+| 2026-06-05 | [§5.3 Lesson Detail](#53-lesson-detail), [§11 Explore Flow](#11-explore-flow) | **Explore content fallback**: with `?source=explore`, a lesson outside the user's LP no longer returns empty `missions`/`vocabulary`/`phrases` — BE falls back to the lesson's seeded base content (master assignments). `questions` is excluded from the fallback (stays `[]` until session end, same as LP); lesson-level `intro`/`introAudioUrl` are always `null` in Explore; fallback missions have `introAudioUrl: null`. |
 | 2026-06-05 | [§5.12 Dashboard](#512-dashboard) | **`learningTime` formula fixed**: `durationMinutes` is now *activity-anchored* — counts from the user's **first message** (bot greeting / idle time before actually talking is excluded) over all session activity events (messages + quiz opens + quiz answers + scoring), with each idle gap capped at 5 minutes. A lesson left open overnight no longer inflates learning time (e.g. 496m → 2m). No response shape change — only the values are now accurate. |
 | 2026-06-05 | [§5.3 Lesson Detail](#53-lesson-detail) | **New field `scenario.descriptionAudioUrl`**: TTS audio for `scenario.description`. Generated synchronously on the first lesson-detail call, cached on the Scenario row (shared content — same URL for every user). `null` until generated or when `description` is null — handle like other audio fields. |
 | 2026-06-03 | [§5.3 Lesson Detail](#53-lesson-detail), [§5.7 Quiz Evaluation](#57-quiz-evaluation) | **New flag `pendingScore`**: when the last quiz-eval returns `allQuizCompleted: true`, BE marks the conversation as *learned* (talk + quiz done). Lesson Detail now returns `pendingScore: true` + `pendingScoreConversationId` until `POST /session/:convId/score` is called — use it to detect lessons finished but not yet scored (e.g. after app restart). |
@@ -42,6 +50,10 @@
     - [5.3 Lesson Detail](#53-lesson-detail)
     - [5.4 Session (SSE Streaming)](#54-session-sse-streaming)
       - [Create Conversation](#create-conversation)
+    - [5.4b Talk Timer Start / End (pause/resume)](#54b-talk-timer-start--end-pauseresume)
+      - [Start / Resume Talk Timer](#start--resume-talk-timer)
+      - [End / Pause Talk Timer](#end--pause-talk-timer)
+      - [Lưu ý tích hợp](#lưu-ý-tích-hợp)
     - [5.5 Quiz List (for conversation)](#55-quiz-list-for-conversation)
     - [5.6 Quiz Detail](#56-quiz-detail)
     - [5.7 Quiz Evaluation](#57-quiz-evaluation)
@@ -83,6 +95,9 @@
     - [13.3 Step 2 — Thanh toán trên funnel](#133-step-2--thanh-toán-trên-funnel)
     - [13.4 Step 3 — Vào app: đăng nhập + nhận diện](#134-step-3--vào-app-đăng-nhập--nhận-diện)
     - [13.5 Lưu ý cho client](#135-lưu-ý-cho-client)
+  - [14. Production Environment](#14-production-environment)
+  - [15. Current Subscription — `GET /api/v1/subscriptions/current`](#15-current-subscription--get-apiv1subscriptionscurrent)
+  - [16. Text-to-Speech — `POST /api/v1/tts`](#16-text-to-speech--post-apiv1tts)
 
 ---
 
@@ -594,7 +609,7 @@ POST /api/v1/learning/onboarding/funnelfox
 
 Body giống [§5.1 Onboarding](#51-onboarding) **+ `email` bắt buộc**. Phản hồi là `pathData` như §5.1, không trả token. Email đã có gói đang hoạt động → `409 ERR111`.
 
-> **Toàn bộ luồng (onboarding trên funnel → mua gói → đồng bộ về app) xem [§13](#13-onboarding-qua-funnel--funnelfoxstripe-no-auth--sync).**
+> **Toàn bộ luồng (onboarding trên funnel → mua gói → định danh trong app) xem [§13](#13-onboarding-qua-funnel--funnelfoxstripe-no-auth--sync).** Lưu ý: bước đồng bộ onboarding về app hiện đang **tắt** (xem [§13.4](#134-step-3--vào-app-đăng-nhập--nhận-diện)).
 
 ---
 
@@ -904,6 +919,8 @@ Authorization: Bearer <accessToken>
 | Query param | Required | Values | Notes |
 |-------------|----------|--------|-------|
 | `source` | No | `explore` | Bypass LP lock check — use when fetching lesson detail in Explore flow |
+
+> **Explore content fallback** — lessons opened via Explore are usually **outside the user's LP**, so no personalized records exist yet (those are only created when the LP is generated). With `?source=explore`, if the personalized set is empty the backend falls back to the lesson's **seeded base content** per collection: `missions`, `vocabulary`, and `phrases` are returned from the lesson's master assignments instead of `[]`. **`questions` is NOT included in the fallback** — it stays `[]` until the talk session ends, exactly like LP mode (quiz records are assigned by the agent during the session). Other differences vs LP mode: lesson-level `intro` and `introAudioUrl` are **always `null`** in Explore (the personalized intro belongs to the LP journey — not shown when exploring), and fallback missions have `introAudioUrl: null` (no per-user TTS persisted).
 
 > **Resume scoring after app exit** — always check `pendingScore` first when opening a lesson. If `pendingScore: true`, the user already finished learning (talk + all quizzes) but the lesson was never scored (e.g. app was killed right after the last quiz). **Do not restart the lesson** — call `POST /api/v1/learning/session/:pendingScoreConversationId/score` directly and show the score screen.
 
@@ -1575,15 +1592,17 @@ POST /api/v1/learning/session/3b1e7d22   body: {"message":"One more question?"}
 ── Re-call after the conversation already finished ──────────────────────────
 POST /api/v1/learning/session/3b1e7d22   body: {} (or with a message — same result)
 
-← event: lesson_turn    data: {"type":"lesson_turn","stepIndex":0,"data":{"flags":{"isFinished":true},"selectedQuizIds":[],"reason":"timeout"}}
-← event: stream_end     data: {"type":"stream_end","stepIndex":1,"data":{"isFinished":true,"selectedQuizIds":[],"reason":"timeout"}}
+← event: lesson_turn    data: {"type":"lesson_turn","stepIndex":0,"data":{"flags":{"isFinished":true},"selectedQuizIds":["quiz.001","quiz.002","quiz.003"],"reason":"timeout"}}
+← event: stream_end     data: {"type":"stream_end","stepIndex":1,"data":{"isFinished":true,"selectedQuizIds":["quiz.001","quiz.002","quiz.003"],"reason":"timeout"}}
 
 → Once a conversation has finished (timeout OR normal completion), every
   subsequent call — including the empty-body opening turn — replays the
   finished state. The backend does NOT generate a new assistant turn and does
   NOT persist the message. `reason` is "timeout" or "completed".
-→ `selectedQuizIds` is empty `[]` on replay — use
-  GET /api/v1/learning/session/:convId/quizzes to fetch the quiz list instead.
+→ `selectedQuizIds` on replay is re-read from the persisted quiz assignments —
+  same list as the original finish event and as
+  GET /api/v1/learning/session/:convId/quizzes. (Previously replay returned
+  `[]` — fixed 2026-06-06.) Empty `[]` only when the lesson truly has no quiz.
 ```
 
 > **Talk-expiry check applies to every call** — including the empty-body
@@ -1654,6 +1673,192 @@ eventSource.onEvent { event in
   }
 }
 ```
+
+---
+
+### 5.4b Talk Timer Start / End (pause/resume)
+
+> **Đây là cặp API PHỤ, chỉ phục vụ việc dừng giữa chừng.** Timer **bắt đầu thực sự vẫn theo luồng cũ**: user gửi message đầu tiên qua `POST /session/:convId` ([§5.4](#54-session-sse-streaming)). `talk/end` để pause khi user rời màn hình giữa chừng, `talk/start` để resume phần thời gian còn lại — `talk/start` khi chưa từng bắt đầu là **no-op**.
+
+Talk timer đo **tổng thời gian talk thực tế** của conversation, cộng dồn qua các lượt pause/resume. Ví dụ `timeTalk` 300s: user talk 200s rồi pause → resume chỉ đếm tiếp 100s còn lại.
+
+Cả hai endpoint **idempotent theo trạng thái** — gọi ở trạng thái không phù hợp sẽ no-op và trả trạng thái hiện tại (không lỗi):
+
+| Trạng thái hiện tại | `talk/start` | `talk/end` |
+|---|---|---|
+| `notStarted` | **no-op** → `notStarted` (timer chỉ start khi user gửi message đầu, [§5.4](#54-session-sse-streaming)) | no-op → `notStarted` |
+| `running` | no-op → `running` | chốt sổ + dừng → `pending` |
+| `pending` | resume phần còn lại → `running` | no-op → `pending` |
+| `expired` | no-op → `expired` (FE chuyển sang phase quiz) | no-op → `expired` |
+
+> **Trạng thái terminal `finished`** — khi lesson **học xong trọn vẹn** (SSE `isFinished: true` không kèm `reason: "timeout"`), BE set `talkStatus: "finished"` và chốt sổ nốt `elapsedSec`. FE sẽ **không bao giờ thấy** giá trị này qua 2 API talk: conversation đã kết thúc nên cả `talk/start` lẫn `talk/end` đều trả `400 ERR100 "Conversation already finished"`. Phân biệt lý do kết thúc luôn dùng `reason` trong SSE (`"timeout"` = hết giờ; không có / replay trả `"completed"` = học xong) — không dựa vào `talkStatus`.
+
+Cả hai trả về cùng shape `data`:
+
+| Field | Type | Description |
+|---|---|---|
+| `status` | string | `notStarted` \| `running` \| `pending` (đã pause) \| `expired` (hết giờ) \| `finished` (học xong — không xuất hiện ở 2 API này, xem ghi chú dưới bảng trạng thái) |
+| `timeTalkSec` | number | Tổng giây cho phase talk (`lesson.timeTalk`) |
+| `elapsedSec` | number | Tổng giây đã talk thực tế, cộng dồn qua các lượt (gồm cả lượt đang chạy) |
+| `remainingSec` | number | Số giây còn lại (`timeTalkSec − elapsedSec`, tối thiểu 0) |
+
+#### Start / Resume Talk Timer
+
+```
+POST /api/v1/learning/session/:conversationId/talk/start
+```
+
+Auth required. Body rỗng. **Resume** phần thời gian **còn lại** sau khi pause (`pending` → `running`). Không dùng để bắt đầu lần đầu — khi `notStarted` API này no-op, timer chỉ thực sự start khi user gửi message đầu tiên ([§5.4](#54-session-sse-streaming)).
+
+**Response — resume sau pause (đã talk 200s/300s, đếm tiếp 100s) (HTTP 201)**
+
+```json
+{
+  "statusCode": 201,
+  "message": "Success",
+  "data": {
+    "status": "running",
+    "timeTalkSec": 300,
+    "elapsedSec": 200,
+    "remainingSec": 100
+  },
+  "timestamp": "2026-06-06T08:05:00.000Z",
+  "path": "/api/v1/learning/session/3f2b.../talk/start",
+  "traceId": "f4d1..."
+}
+```
+
+**Response — đã hết giờ (không tạo lại giờ, FE chuyển sang phase quiz)**
+
+```json
+{
+  "statusCode": 201,
+  "message": "Success",
+  "data": {
+    "status": "expired",
+    "timeTalkSec": 300,
+    "elapsedSec": 300,
+    "remainingSec": 0
+  },
+  "timestamp": "2026-06-06T08:10:00.000Z",
+  "path": "/api/v1/learning/session/3f2b.../talk/start",
+  "traceId": "f4d1..."
+}
+```
+
+**Response — chưa từng bắt đầu (no-op, timer chỉ start khi user gửi message đầu tiên)**
+
+```json
+{
+  "statusCode": 201,
+  "message": "Success",
+  "data": {
+    "status": "notStarted",
+    "timeTalkSec": 300,
+    "elapsedSec": 0,
+    "remainingSec": 300
+  },
+  "timestamp": "2026-06-06T07:55:00.000Z",
+  "path": "/api/v1/learning/session/3f2b.../talk/start",
+  "traceId": "f4d1..."
+}
+```
+
+**Failure cases**
+
+| HTTP | errorCode | message | Khi nào |
+|---|---|---|---|
+| 400 | `ERR100` | `Conversation already finished` | Conversation đã kết thúc (học xong/đã chấm điểm) |
+| 400 | `ERR100` | `Lesson has no timeTalk configured` | Lesson không giới hạn giờ talk (`timeTalk` null) |
+| 401 | `ERR15` | `Unauthorized` | Thiếu/sai token |
+| 404 | `ERR24` | `Conversation not found` | Conversation không tồn tại / không thuộc user |
+
+#### End / Pause Talk Timer
+
+```
+POST /api/v1/learning/session/:conversationId/talk/end
+```
+
+Auth required. Body rỗng. Chốt sổ số giây đã talk của lượt hiện tại vào tổng `elapsedSec` và dừng đếm giờ.
+
+**Response — pause thành công (HTTP 201)**
+
+```json
+{
+  "statusCode": 201,
+  "message": "Success",
+  "data": {
+    "status": "pending",
+    "timeTalkSec": 300,
+    "elapsedSec": 200,
+    "remainingSec": 100
+  },
+  "timestamp": "2026-06-06T08:03:20.000Z",
+  "path": "/api/v1/learning/session/3f2b.../talk/end",
+  "traceId": "f4d1..."
+}
+```
+
+**Response — end đúng lúc hết giờ (timer đã fire trước đó)**
+
+```json
+{
+  "statusCode": 201,
+  "message": "Success",
+  "data": {
+    "status": "expired",
+    "timeTalkSec": 300,
+    "elapsedSec": 300,
+    "remainingSec": 0
+  },
+  "timestamp": "2026-06-06T08:05:00.000Z",
+  "path": "/api/v1/learning/session/3f2b.../talk/end",
+  "traceId": "f4d1..."
+}
+```
+
+**Response — end khi chưa start (no-op)**
+
+```json
+{
+  "statusCode": 201,
+  "message": "Success",
+  "data": {
+    "status": "notStarted",
+    "timeTalkSec": 300,
+    "elapsedSec": 0,
+    "remainingSec": 300
+  },
+  "timestamp": "2026-06-06T08:00:00.000Z",
+  "path": "/api/v1/learning/session/3f2b.../talk/end",
+  "traceId": "f4d1..."
+}
+```
+
+**Failure cases**
+
+| HTTP | errorCode | message | Khi nào |
+|---|---|---|---|
+| 400 | `ERR100` | `Conversation already finished` | Conversation đã kết thúc (học xong/đã chấm điểm) |
+| 400 | `ERR100` | `Lesson has no timeTalk configured` | Lesson không giới hạn giờ talk (`timeTalk` null) |
+| 401 | `ERR15` | `Unauthorized` | Thiếu/sai token |
+| 404 | `ERR24` | `Conversation not found` | Conversation không tồn tại / không thuộc user |
+
+#### Lưu ý tích hợp
+
+**Chat khi đang `pending` — VẪN CHAT ĐƯỢC, và timer tự resume.** `pending` không chặn `POST /session/:convId`; hành vi chat theo từng trạng thái:
+
+| `talkStatus` | `POST /session/:convId` (gửi message) |
+|---|---|
+| `notStarted` | ✅ Chat được — message đầu tiên **tự start** timer (luồng cũ, đếm đủ `timeTalkSec`) |
+| `running` | ✅ Chat bình thường, timer đang đếm |
+| `pending` | ✅ Chat được — message gửi lên **tự resume** timer (đếm tiếp phần còn lại), status chuyển `running`. KHÔNG có chuyện chat "miễn phí" ngoài giờ khi đang pause |
+| `expired` | ❌ Chặn — trả SSE `lesson_turn`/`stream_end` với `isFinished: true, reason: "timeout"` ([§7](#7-sse-event-reference)) |
+
+Vì vậy `talk/start` **không bắt buộc** phải gọi trước khi nhắn tiếp — nhưng nên gọi khi quay lại màn hình để lấy `elapsedSec`/`remainingSec` đồng bộ UI đồng hồ đếm.
+
+- **Gọi `talk/end` mỗi khi user rời màn hình talk** (background app, chuyển màn hình). Không gọi thì timer vẫn chạy — thời gian treo app bị tính vào giờ talk và conversation sẽ timeout đúng hạn.
+- `talk/start` khi đã `expired` không tạo lại giờ — trả `expired` để FE chuyển sang phase quiz (giống luồng timeout qua SSE `reason: "timeout"`, [§7](#7-sse-event-reference)).
 
 ---
 
@@ -2706,7 +2911,7 @@ Client                                     Server
 
 **Issued credentials for this app — môi trường DEV:**
 
-> ⚠️ Các giá trị dưới đây chỉ dùng cho **môi trường DEV** (`https://api-chatbot-ai-iip505.dev.aperogroup.ai/`). Credentials cho production sẽ được cấp riêng.
+> ⚠️ Các giá trị dưới đây chỉ dùng cho **môi trường DEV** (`https://api-chatbot-ai-iip505.dev.aperogroup.ai/`). Credentials cho production xem [§14 Production Environment](#14-production-environment).
 
 | Credential | Value |
 |------------|-------|
@@ -3223,7 +3428,8 @@ This week's target → data.weeklyLessonsCompleted / data.learningPath.lwRequire
 
 > Bước 3–6 **reuse hoàn toàn LP pipeline** — chỉ khác là `source: "EXPLORE"` trong body tạo conversation.  
 > Score trả về bình thường nhưng **không lưu DB**. `ExploreCompletion` ghi tự động trong bước 6.  
-> Bước 2.5: `?source=explore` bắt buộc — không có param này sẽ trả `403 ERR107` nếu lesson đang LOCKED trong LP.
+> Bước 2.5: `?source=explore` bắt buộc — không có param này sẽ trả `403 ERR107` nếu lesson đang LOCKED trong LP.  
+> Bước 2.5: lesson ngoài LP chưa có dữ liệu cá nhân hoá → BE tự fallback về **content gốc từ seed** của lesson (`missions`/`vocabulary`/`phrases` lấy từ master assignments; mission `introAudioUrl` là `null`). `questions` **không fallback** — vẫn `[]` cho tới khi talk session kết thúc, giống LP. `intro`/`introAudioUrl` của lesson **luôn `null`** trong Explore (intro cá nhân hoá chỉ thuộc LP). Xem chi tiết tại [§5.3](#53-lesson-detail).
 
 ---
 
@@ -3510,7 +3716,9 @@ Content-Type: application/json
 
 ## 13. Onboarding qua Funnel + FunnelFox/Stripe (No-Auth → Sync)
 
-Cho phép người dùng hoàn tất onboarding và mua gói trên web (funnel) **trước khi cài app**. Khi mở app lần đầu và đăng nhập, gói đã mua cùng toàn bộ dữ liệu onboarding sẽ được gắn vào tài khoản trên máy — người dùng **không phải onboarding lại**.
+Cho phép người dùng hoàn tất onboarding và mua gói trên web (funnel) **trước khi cài app**. Khi mở app lần đầu và đăng nhập, gói đã mua sẽ được gắn vào tài khoản trên máy.
+
+> ⚠️ **2026-06-05 — Merge onboarding đang TẮT:** bước nhận diện (`/stripe/register`) hiện **chỉ định danh email + gắn gói đã mua**; dữ liệu onboarding/learning-path làm trên funnel **không** được đồng bộ về máy nữa — người dùng vẫn onboarding trong app như bình thường.
 
 > Mỗi email tương ứng **đúng một tài khoản**. Người dùng dùng cùng một email ở funnel và ở app để hệ thống nhận diện.
 
@@ -3527,7 +3735,8 @@ Cho phép người dùng hoàn tất onboarding và mua gói trên web (funnel) 
         → POST /api/v1/auth/login
   4. Gửi email đã dùng ở funnel để nhận diện
         → POST /api/v1/subscriptions/stripe/register
-        → gói đã mua + dữ liệu onboarding được gắn vào tài khoản trên máy
+        → gói đã mua được gắn vào tài khoản trên máy
+          (KHÔNG đồng bộ dữ liệu onboarding — merge đang tắt)
 ```
 
 > Sau bước 4, **không cần đăng nhập lại** — token nhận ở bước 3 vẫn dùng được. Gọi `GET /api/v1/subscriptions/current` để xem gói đã mua.
@@ -3586,7 +3795,8 @@ Authorization: Bearer <accessToken>
 Kết quả (quan sát được từ client):
 
 - Gói đã mua trên funnel được **gắn vào tài khoản hiện tại** → sau đó `GET /api/v1/subscriptions/current` trả về gói đang hoạt động.
-- Dữ liệu onboarding + learning path đã làm ở funnel được **đồng bộ về tài khoản** → không cần onboarding lại; gọi `GET /api/v1/learning/lessons` thấy lộ trình học.
+- Email được **set vào tài khoản trên máy** — **mỗi email chỉ định danh được 1 device**: device đầu tiên gọi thành công sẽ giữ email; device thứ hai gọi cùng email → `409 ERR111`. Gọi lại từ chính device đã định danh vẫn ok (idempotent).
+- ~~Dữ liệu onboarding + learning path đã làm ở funnel được đồng bộ về tài khoản~~ — **merge đang TẮT (2026-06-05)**: endpoint chỉ định danh + gắn gói; người dùng onboarding trong app như bình thường.
 - **Token không đổi** — tiếp tục dùng token đã có sau khi đăng nhập.
 
 > **Điều kiện:** chỉ định danh được trên **thiết bị chưa có subscription**. Nếu thiết bị hiện tại **đã có gói đang hoạt động** (vd Apple sub từ kênh khác) thì server trả `409 ERR111` — hãy dùng funnel purchase đó để định danh trên **một thiết bị khác (còn trắng)**.
@@ -3607,8 +3817,7 @@ Kết quả (quan sát được từ client):
       "packageId": null,
       "createdAt": "2026-06-02T10:09:14.192Z",
       "updatedAt": "2026-06-02T10:09:14.192Z"
-    },
-    "synced": true
+    }
   },
   "timestamp": "02/06/2026 17:09:45",
   "path": "/api/v1/subscriptions/stripe/register",
@@ -3622,7 +3831,7 @@ Khi email **chưa nhận diện được** ở Midas (chưa thanh toán xong, ho
 {
   "statusCode": 201,
   "message": "Success",
-  "data": { "user": null, "synced": false },
+  "data": { "user": null },
   "timestamp": "02/06/2026 17:09:44",
   "path": "/api/v1/subscriptions/stripe/register",
   "traceId": "e1720bc8-9360-4c23-a178-478c4ab12489"
@@ -3641,15 +3850,15 @@ Các field trong `data`:
 | `user.isShadow` | boolean | User ẩn (chưa bind thiết bị thật) hay không. |
 | `user.packageId` | string \| null | Gói tham chiếu (nếu có). |
 | `user.createdAt` / `user.updatedAt` | string (ISO) | Thời điểm tạo/cập nhật. |
-| `synced` | boolean | `true` nếu có tài khoản onboarding từ funnel (deviceId = email) được merge về máy; `false` nếu không có gì để đồng bộ. |
 
-> **Lưu ý:** response Đọc `data.user != null` để biết đã nhận diện thành công; đọc `data.synced` để biết onboarding funnel đã được kéo về chưa.
+> **Lưu ý:** đọc `data.user != null` để biết đã nhận diện thành công. Field `synced` đã bị **bỏ** từ 2026-06-05 (merge onboarding tắt).
 
 **Failure cases** (lỗi riêng của endpoint)
 
 | Condition | HTTP | errorCode | Message |
 | --------- | ---- | --------- | ------- |
 | Thiết bị đã có subscription đang hoạt động (vd Apple sub) | 409 | `ERR111` | `"Device already has an active subscription; register the funnel purchase on a new device"` |
+| Email đã được định danh cho **một thiết bị khác** (mỗi email chỉ định danh 1 device — device đầu tiên giữ email) | 409 | `ERR111` | `"Email already identified on another device"` |
 | `email` sai định dạng / thiếu | 400 | `ERR16` | `"email must be an email"` |
 
 ### 13.5 Lưu ý cho client
@@ -3657,6 +3866,332 @@ Các field trong `data`:
 - **Dùng cùng một email** ở funnel (Step 1) và khi gọi `/stripe/register` (Step 4). Email khác nhau sẽ không nhận diện được tài khoản đã onboarding/đã mua.
 - **Mỗi email một tài khoản**: nếu email đã có gói đang hoạt động, gọi lại onboarding funnelfox (Step 1) sẽ bị chặn `409 ERR111`. Ở Step 4, nếu email chưa nhận diện được (chưa thanh toán xong hoặc đã thuộc tài khoản khác), `/stripe/register` trả `201` với `data.user = null` — client coi như **chưa** nhận diện được, thử lại sau.
 - **Không đăng nhập lại** sau Step 4 — token hiện tại vẫn hợp lệ.
-- Gói vừa mua có thể mất một chút thời gian mới hiển thị ở `/subscriptions/current`; nếu chưa thấy ngay, thử gọi lại sau ít giây.
+- Gói vừa mua có thể mất một chút thời gian mới hiển thị ở `/subscriptions/current` ([§15](#15-current-subscription--get-apiv1subscriptionscurrent)); nếu chưa thấy ngay, thử gọi lại sau ít giây.
+
+---
+
+## 14. Production Environment
+
+> Base URL PROD: `https://api-chatbot-ai-iip505.aperogroup.ai/`
+
+Credentials dưới đây dùng cho **môi trường PRODUCTION**. Cách build signature giống hệt DEV — xem [§9 API Signature](#9-api-signature); chỉ thay `apiKey` + `publicKey` bằng giá trị PROD bên dưới.
+
+**Issued credentials for this app — môi trường PROD:**
+
+| Credential | Value |
+|------------|-------|
+| `bundleId` | `com.ailanguagespeaking.aiconversation.practicespeaking` |
+| `apiKey`   | `sk-4ZLEjHM1gpOMR5w7u3oQCf8hIMvPqf8Me9oyxy7oIaWgMiIza0` |
+
+`publicKey` (PEM):
+
+```
+-----BEGIN PUBLIC KEY-----
+MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAlKOSmu/5LE1S4cJROfkQ
+BNeeo1lr2fRvHyyjGNkCl0NLLSvasEnXmTLh2nk+1t+N+QLlM5PhR6lR7VrFsV7B
+O7pzm40V5MJGCV6JB+Muq5gAFvgpv8273tvnp9yhsi8rgKptJA2qzf8bpPchcofa
+wIzOVssmKT8guio8nutSnh64eezqmKp/SKKassi3G/ol8g8W5umJMIKFT+uj8d+p
+QYCDHhIH+Xvz0kIVWS2i7PWlEW7uIVs5HhhxaGiv5HbmEgyKy7+kFesQD8tsc8RZ
+SFeUiJ5TfyP+aG2cHKeVIZ9M3g29u8fmaekH8+98GrcJVCqMQn1SqyWbWIA+mg6S
+awIDAQAB
+-----END PUBLIC KEY-----
+```
+
+> ⚠️ **Lưu ý:** `apiKey` + `publicKey` của DEV ([§9.2](#92-how-it-works)) và PROD **không dùng lẫn** được — gọi PROD bằng key DEV (hoặc ngược lại) sẽ trả `400 ERR02` (Invalid keyId).
+
+---
+
+## 15. Current Subscription — `GET /api/v1/subscriptions/current`
+
+```
+GET /api/v1/subscriptions/current
+```
+
+Auth required. Trả về trạng thái subscription hiện tại của **tất cả provider**, gồm 2 khối:
+
+| Khối | Gắn theo | Nguồn dữ liệu |
+|---|---|---|
+| `apple` | **Thiết bị** (`deviceId` lấy từ token) | DB nội bộ (đăng ký qua `POST /subscriptions/apple/register`) |
+| `stripe` | **Tài khoản** | Mirror từ Midas — chỉ có dữ liệu sau khi định danh email qua `POST /subscriptions/stripe/register` ([§13.4](#134-step-3--vào-app-đăng-nhập--nhận-diện)) |
+
+> **FE check "đang có gói":** `apple.hasActiveSub === true` **HOẶC** `stripe.currentSubscriptions.length > 0`.
+
+**Response — có gói Stripe đang hoạt động (HTTP 200)**
+
+```json
+{
+  "statusCode": 200,
+  "message": "Success",
+  "data": {
+    "apple": {
+      "hasActiveSub": false,
+      "isFrozen": false,
+      "subscription": null
+    },
+    "stripe": {
+      "customer": {
+        "id": "cmq1qqgyl0011mbtyvsppp3ou",
+        "email": "checkstatsus@gmail.com",
+        "externalPSPUserId": "cus_UeSzNfacD6ZeeE"
+      },
+      "allSubscriptions": [
+        {
+          "id": "cmq1qo34u000kmbtyog0sull9",
+          "userId": "cmq1qqgyl0011mbtyvsppp3ou",
+          "appName": null,
+          "bundleId": "stripe.bundle",
+          "productId": "prod_U1uM6dB0lEZ2Ex",
+          "stripe_priceId": "price_1T6hcfJtql7mvlnt3gDZL1rB",
+          "stripe_invoiceId": "in_1TfA37Jtql7mvlntiLzShSxk",
+          "stripe_price": 999,
+          "stripe_originalPrice": 999,
+          "stripe_discount": 0,
+          "paid": 999,
+          "status": "ACTIVE",
+          "autoRenew": true,
+          "provider": "stripe",
+          "currency": "usd",
+          "externalId": "sub_1TfA3AJtql7mvlntbl5aRISV",
+          "metadata": null,
+          "startAt": "2026-06-06T02:33:25.000Z",
+          "expiresAt": "2026-06-13T02:33:25.000Z",
+          "cancelledAt": null,
+          "lastEventAt": "2026-06-06T02:33:28.000Z",
+          "lastEventId": "evt_1TfA3BJtql7mvlntm1l4HftD",
+          "createdAt": "2026-06-06T02:33:30.846Z",
+          "updatedAt": "2026-06-06T02:35:22.086Z",
+          "computedStatus": "ACTIVE",
+          "isCurrentlyActive": true
+        }
+      ],
+      "byProvider": [
+        {
+          "provider": "stripe",
+          "subscriptions": [
+            {
+              "id": "cmq1qo34u000kmbtyog0sull9",
+              "userId": "cmq1qqgyl0011mbtyvsppp3ou",
+              "appName": null,
+              "bundleId": "stripe.bundle",
+              "productId": "prod_U1uM6dB0lEZ2Ex",
+              "stripe_priceId": "price_1T6hcfJtql7mvlnt3gDZL1rB",
+              "stripe_invoiceId": "in_1TfA37Jtql7mvlntiLzShSxk",
+              "stripe_price": 999,
+              "stripe_originalPrice": 999,
+              "stripe_discount": 0,
+              "paid": 999,
+              "status": "ACTIVE",
+              "autoRenew": true,
+              "provider": "stripe",
+              "currency": "usd",
+              "externalId": "sub_1TfA3AJtql7mvlntbl5aRISV",
+              "metadata": null,
+              "startAt": "2026-06-06T02:33:25.000Z",
+              "expiresAt": "2026-06-13T02:33:25.000Z",
+              "cancelledAt": null,
+              "lastEventAt": "2026-06-06T02:33:28.000Z",
+              "lastEventId": "evt_1TfA3BJtql7mvlntm1l4HftD",
+              "createdAt": "2026-06-06T02:33:30.846Z",
+              "updatedAt": "2026-06-06T02:35:22.086Z",
+              "computedStatus": "ACTIVE",
+              "isCurrentlyActive": true
+            }
+          ],
+          "currentSubscription": {
+            "id": "cmq1qo34u000kmbtyog0sull9",
+            "userId": "cmq1qqgyl0011mbtyvsppp3ou",
+            "appName": null,
+            "bundleId": "stripe.bundle",
+            "productId": "prod_U1uM6dB0lEZ2Ex",
+            "stripe_priceId": "price_1T6hcfJtql7mvlnt3gDZL1rB",
+            "stripe_invoiceId": "in_1TfA37Jtql7mvlntiLzShSxk",
+            "stripe_price": 999,
+            "stripe_originalPrice": 999,
+            "stripe_discount": 0,
+            "paid": 999,
+            "status": "ACTIVE",
+            "autoRenew": true,
+            "provider": "stripe",
+            "currency": "usd",
+            "externalId": "sub_1TfA3AJtql7mvlntbl5aRISV",
+            "metadata": null,
+            "startAt": "2026-06-06T02:33:25.000Z",
+            "expiresAt": "2026-06-13T02:33:25.000Z",
+            "cancelledAt": null,
+            "lastEventAt": "2026-06-06T02:33:28.000Z",
+            "lastEventId": "evt_1TfA3BJtql7mvlntm1l4HftD",
+            "createdAt": "2026-06-06T02:33:30.846Z",
+            "updatedAt": "2026-06-06T02:35:22.086Z",
+            "computedStatus": "ACTIVE",
+            "isCurrentlyActive": true
+          },
+          "hasMultipleActive": false
+        }
+      ],
+      "currentSubscriptions": [
+        {
+          "id": "cmq1qo34u000kmbtyog0sull9",
+          "userId": "cmq1qqgyl0011mbtyvsppp3ou",
+          "appName": null,
+          "bundleId": "stripe.bundle",
+          "productId": "prod_U1uM6dB0lEZ2Ex",
+          "stripe_priceId": "price_1T6hcfJtql7mvlnt3gDZL1rB",
+          "stripe_invoiceId": "in_1TfA37Jtql7mvlntiLzShSxk",
+          "stripe_price": 999,
+          "stripe_originalPrice": 999,
+          "stripe_discount": 0,
+          "paid": 999,
+          "status": "ACTIVE",
+          "autoRenew": true,
+          "provider": "stripe",
+          "currency": "usd",
+          "externalId": "sub_1TfA3AJtql7mvlntbl5aRISV",
+          "metadata": null,
+          "startAt": "2026-06-06T02:33:25.000Z",
+          "expiresAt": "2026-06-13T02:33:25.000Z",
+          "cancelledAt": null,
+          "lastEventAt": "2026-06-06T02:33:28.000Z",
+          "lastEventId": "evt_1TfA3BJtql7mvlntm1l4HftD",
+          "createdAt": "2026-06-06T02:33:30.846Z",
+          "updatedAt": "2026-06-06T02:35:22.086Z",
+          "computedStatus": "ACTIVE",
+          "isCurrentlyActive": true
+        }
+      ],
+      "hasMultipleActiveWarning": false
+    }
+  },
+  "timestamp": "06/06/2026 09:35:27",
+  "path": "/api/v1/subscriptions/current",
+  "traceId": "832c166c-d870-4577-be5e-177ca22146c1"
+}
+```
+
+> Object subscription **lặp lại nguyên vẹn** ở 4 chỗ: `allSubscriptions[]`, `byProvider[].subscriptions[]`, `byProvider[].currentSubscription`, `currentSubscriptions[]` — FE chỉ cần đọc **`currentSubscriptions`** (các gói đang hoạt động) cho UI; các khối còn lại phục vụ debug/lịch sử.
+
+**Response — không có gói nào (HTTP 200)**
+
+```json
+{
+  "statusCode": 200,
+  "message": "Success",
+  "data": {
+    "apple": {
+      "hasActiveSub": false,
+      "isFrozen": false,
+      "subscription": null
+    },
+    "stripe": {
+      "customer": null,
+      "allSubscriptions": [],
+      "byProvider": [],
+      "currentSubscriptions": [],
+      "hasMultipleActiveWarning": false
+    }
+  },
+  "timestamp": "06/06/2026 09:38:10",
+  "path": "/api/v1/subscriptions/current",
+  "traceId": "561986c8-c964-4850-8e42-e8133227f590"
+}
+```
+
+**Khối `apple`**
+
+| Field | Type | Description |
+|---|---|---|
+| `hasActiveSub` | boolean | `true` khi thiết bị có Apple sub còn hạn (`isActive` + `expiresAt` > now) |
+| `isFrozen` | boolean | Nghịch đảo của `hasActiveSub` — `true` = không có gói hoạt động trên thiết bị |
+| `subscription` | object \| null | `null` khi thiết bị chưa đăng ký. Khi có: `{originalTransactionId, appleProductId, isActive, expiresAt, autoRenew}` |
+
+**Khối `stripe`**
+
+| Field | Type | Description |
+|---|---|---|
+| `customer` | object \| null | `null` khi chưa định danh email ([§13.4](#134-step-3--vào-app-đăng-nhập--nhận-diện)). Khi có: `{id, email, externalPSPUserId}` (`externalPSPUserId` = Stripe customer id) |
+| `allSubscriptions` | array | Toàn bộ subscription của tài khoản (kể cả đã hết hạn/hủy) |
+| `byProvider` | array | Nhóm theo provider: `{provider, subscriptions[], currentSubscription, hasMultipleActive}` |
+| `currentSubscriptions` | array | **Chỉ các gói đang hoạt động** — FE đọc khối này |
+| `hasMultipleActiveWarning` | boolean | `true` khi user có nhiều hơn 1 gói đang hoạt động (bất thường) |
+
+**Subscription item (các field FE cần)**
+
+| Field | Type | Description |
+|---|---|---|
+| `productId` / `stripe_priceId` | string | Product/Price trên Stripe |
+| `stripe_price`, `stripe_originalPrice`, `paid` | number | Giá tính bằng **cent** (999 = $9.99); `paid` = số tiền thực trả sau discount |
+| `stripe_discount` | number | Số cent được giảm |
+| `currency` | string | Mã tiền tệ (vd `usd`) |
+| `status` | string | Trạng thái từ webhook Stripe (vd `ACTIVE`) |
+| `computedStatus` | string | Trạng thái tính lại tại thời điểm đọc (đối chiếu `expiresAt`) — **ưu tiên field này** |
+| `isCurrentlyActive` | boolean | Gói còn hiệu lực ngay lúc gọi API |
+| `autoRenew` | boolean | Còn gia hạn tự động không (`false` sau khi user cancel) |
+| `startAt` / `expiresAt` | string (ISO) | Hạn của chu kỳ hiện tại |
+| `cancelledAt` | string \| null | Thời điểm user hủy (gói vẫn chạy đến `expiresAt`) |
+
+**Failure cases**
+
+| HTTP | errorCode | message | Khi nào |
+|---|---|---|---|
+| 401 | `ERR15` | `Unauthorized` | Thiếu/sai token |
+
+**Lưu ý tích hợp**
+
+- Gói vừa mua trên funnel có thể mất **vài giây** mới xuất hiện (webhook → mirror) — nếu chưa thấy, gọi lại sau ([§13.5](#135-lưu-ý-cho-client)).
+- Khối `apple` gắn theo thiết bị, khối `stripe` gắn theo tài khoản — đổi thiết bị thì `apple` reset nhưng `stripe` vẫn theo email đã định danh.
+- `timestamp` của envelope endpoint này có định dạng `DD/MM/YYYY HH:mm:ss` (khác ISO ở các endpoint learning).
+
+---
+
+## 16. Text-to-Speech — `POST /api/v1/tts`
+
+```
+POST /api/v1/tts
+```
+
+Auth required. Chuyển văn bản thành giọng nói, trả URL audio. **Voice luôn là giọng mặc định** của hệ thống (cùng giọng với mọi luồng lesson/conversation) — không nhận tham số voice.
+
+**Request**
+
+```json
+{
+  "text": "Hello! Can you introduce yourself?"
+}
+```
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `text` | string | ✅ | Văn bản cần đọc |
+
+**Response (HTTP 201)**
+
+```json
+{
+  "statusCode": 201,
+  "message": "Success",
+  "data": {
+    "audioUrl": "https://static.apero.vn/ai-core-tts/20260606/output/abc123_0.mp3"
+  },
+  "timestamp": "2026-06-06T10:00:00.000Z",
+  "path": "/api/v1/tts",
+  "traceId": "f4d1..."
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `audioUrl` | string | URL HTTPS đầy đủ của file audio — dùng trực tiếp, không cần ghép CDN |
+
+**Failure cases**
+
+| HTTP | errorCode | message | Khi nào |
+|---|---|---|---|
+| 400 | `ERR16` | `text should not be empty` | `text` rỗng hoặc thiếu |
+| 401 | `ERR15` | `Unauthorized` | Thiếu/sai token |
+| 500 | `ERR19` | `TTS synthesis failed` | Workflow TTS lỗi / timeout / không trả được audio |
+
+**Lưu ý tích hợp**
+
+- Xử lý **đồng bộ** — văn bản dài có thể mất tới **60s**. Client đặt timeout ≥ 65s và hiển thị loading.
+- Audio trong luồng lesson (SSE `tts_ready`, [§7](#7-sse-event-reference)) vẫn được server tự sinh như cũ — endpoint này dành cho nhu cầu đọc văn bản **ngoài** luồng session (vd đọc lại vocab/phrase tùy ý).
 
 ---

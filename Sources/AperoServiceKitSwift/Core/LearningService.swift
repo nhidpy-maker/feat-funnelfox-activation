@@ -116,6 +116,69 @@ public final class LearningService: @unchecked Sendable {
     }
     #endif
 
+    // MARK: - Talk timer (pause/resume — §5.4b)
+
+    /// `POST /learning/session/:convId/talk/start` — **resume** phần thời gian talk còn lại
+    /// sau khi pause (`pending` → `running`).
+    ///
+    /// **Không dùng để bắt đầu lần đầu**: timer thật sự start khi user gửi message đầu tiên qua
+    /// `streamSession` (§5.4). Gọi lúc `notStarted` là **no-op** (trả `notStarted`); lúc `expired`
+    /// cũng no-op (trả `expired` → FE chuyển sang phase quiz). Idempotent theo trạng thái.
+    ///
+    /// Nên gọi khi quay lại màn talk để đồng bộ `elapsedSec`/`remainingSec` cho đồng hồ đếm.
+    ///
+    /// Throws:
+    /// - `.api(400, "ERR100", ...)` — conversation đã kết thúc, hoặc lesson không có `timeTalk`.
+    /// - `.api(404, "ERR24", ...)` — conversation không tồn tại / không thuộc user.
+    public func talkStart(conversationId: String) async throws -> TalkTimerState {
+        let endpoint = Endpoint(
+            path: "learning/session/\(conversationId)/talk/start",
+            method: .post
+        )
+        return try await http.sendUnwrapped(endpoint, decode: TalkTimerState.self)
+    }
+
+    /// `POST /learning/session/:convId/talk/end` — **pause** timer: chốt sổ số giây đã talk của
+    /// lượt hiện tại vào `elapsedSec` và dừng đếm (`running` → `pending`).
+    ///
+    /// **FE phải gọi mỗi khi user rời màn hình talk** (background app, chuyển màn). Không gọi thì
+    /// timer vẫn chạy — thời gian treo app bị tính vào giờ talk và conversation timeout đúng hạn.
+    /// Idempotent theo trạng thái (gọi khi `notStarted`/`pending`/`expired` là no-op).
+    ///
+    /// Throws: như `talkStart` (`400 ERR100` / `404 ERR24`).
+    public func talkEnd(conversationId: String) async throws -> TalkTimerState {
+        let endpoint = Endpoint(
+            path: "learning/session/\(conversationId)/talk/end",
+            method: .post
+        )
+        return try await http.sendUnwrapped(endpoint, decode: TalkTimerState.self)
+    }
+
+    // MARK: - Text-to-Speech (§16)
+
+    /// `POST /tts` — chuyển văn bản thành giọng nói, trả URL audio (§16).
+    ///
+    /// Voice **luôn là giọng mặc định** hệ thống — không nhận tham số voice. Dành cho nhu cầu đọc
+    /// văn bản **ngoài** luồng session (vd nút loa nghe lại vocab/phrase); audio trong lesson vẫn
+    /// tự sinh qua SSE `tts_ready` như cũ.
+    ///
+    /// Xử lý **đồng bộ** — văn bản dài có thể mất tới ~60s, nên request dùng timeout 65s (override
+    /// mặc định 60s của config). Caller nên hiển thị loading.
+    ///
+    /// Throws:
+    /// - `.api(400, "ERR16", ...)` — `text` rỗng / thiếu.
+    /// - `.api(500, "ERR19", ...)` — workflow TTS lỗi / timeout / không trả được audio.
+    public func textToSpeech(text: String) async throws -> TTSResponse {
+        let body = try encodeBody(TTSRequest(text: text))
+        let endpoint = Endpoint(
+            path: "tts",
+            method: .post,
+            body: body,
+            timeoutOverride: 65
+        )
+        return try await http.sendUnwrapped(endpoint, decode: TTSResponse.self)
+    }
+
     // MARK: - Onboarding + lessons
 
     /// `POST /learning/onboarding` (API v2).

@@ -34,6 +34,7 @@ struct AppCoordinatorView: View {
         )) { ctx in
             let vm = Container.shared.activationViewModel(ctx.prefillEmail)
             vm.onSuccess = { coordinator.handleActivationSuccess() }
+            vm.onSkip = { coordinator.dismissActivation() }
             return ActivationView(viewModel: vm)
         }
         // Observe live deeplink intent (app đang chạy)

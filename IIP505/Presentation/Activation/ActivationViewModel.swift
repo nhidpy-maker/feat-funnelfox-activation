@@ -13,6 +13,7 @@ final class ActivationViewModel: BaseViewModel {
     private let activateUseCase: ActivateFunnelFoxUseCase
     private let getCurrentUserUseCase: GetCurrentUserUseCase
     var onSuccess: (() -> Void)?
+    var onSkip: (() -> Void)?
 
     init(
         prefillEmail: String?,

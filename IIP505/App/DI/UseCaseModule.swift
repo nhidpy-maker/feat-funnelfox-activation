@@ -76,6 +76,10 @@ extension Container {
     var resetExploreScenarioUseCase: Factory<ResetExploreScenarioUseCase> {
         self { ResetExploreScenarioUseCase(repository: self.exploreRepository()) }
     }
+
+    var activateFunnelFoxUseCase: Factory<ActivateFunnelFoxUseCase> {
+        self { ActivateFunnelFoxUseCase(repository: self.activationRepository()) }
+    }
 }
 
 @MainActor

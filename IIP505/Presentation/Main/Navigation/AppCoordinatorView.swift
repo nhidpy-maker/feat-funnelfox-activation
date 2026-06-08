@@ -20,12 +20,29 @@ struct AppCoordinatorView: View {
             }
         }
         .environment(coordinator)
-        // Global paywall presentation, hiển thị trên tất cả các route
+        // Global paywall presentation
         .fullScreenCover(item: Binding(
             get: { paywall.presentedPlacement },
             set: { if $0 == nil { paywall.dismiss() } }
         )) { placement in
             PaywallPresenter(placement: placement) { paywall.dismiss() }
+        }
+        // FunnelFox activation
+        .fullScreenCover(item: Binding(
+            get: { coordinator.activationModal },
+            set: { if $0 == nil { coordinator.dismissActivation() } }
+        )) { ctx in
+            let vm = Container.shared.activationViewModel(ctx.prefillEmail)
+            vm.onSuccess = { coordinator.handleActivationSuccess() }
+            return ActivationView(viewModel: vm)
+        }
+        // Observe live deeplink intent (app đang chạy)
+        .onChange(of: DeeplinkHandler.shared.pendingIntent) { _, intent in
+            guard let intent else { return }
+            if case .funnelfoxActivation(let email) = intent {
+                coordinator.presentActivation(email: email)
+                DeeplinkHandler.shared.clearIntent()
+            }
         }
         .task { await coordinator.start() }
     }

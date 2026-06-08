@@ -92,4 +92,14 @@ extension Container {
             )
         }
     }
+
+    var activationViewModel: ParameterFactory<String?, ActivationViewModel> {
+        self { prefillEmail in
+            ActivationViewModel(
+                prefillEmail: prefillEmail,
+                activateUseCase: self.activateFunnelFoxUseCase(),
+                getCurrentUserUseCase: self.getCurrentUserUseCase()
+            )
+        }
+    }
 }

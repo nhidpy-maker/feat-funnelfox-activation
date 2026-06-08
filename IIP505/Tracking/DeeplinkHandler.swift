@@ -2,6 +2,10 @@ import Foundation
 import AdjustSdk
 import Combine
 
+enum AppIntent {
+    case funnelfoxActivation(email: String?)
+}
+
 /// Single funnel for all deeplink sources:
 /// 1. Custom URL scheme via `application(_:open url:)`
 /// 2. Universal Link via `application(_:continue userActivity:)`
@@ -12,18 +16,42 @@ final class DeeplinkHandler: ObservableObject {
     static let shared = DeeplinkHandler()
 
     @Published private(set) var current: TrackingParams = TrackingParams()
+    @Published private(set) var pendingIntent: AppIntent? = nil
 
+    private static let pendingActivationEmailKey = "deeplink.pendingActivationEmail"
     private var hasLoggedInstall = false
 
     private init() {}
+
+    /// Đọc intent được lưu khi app chưa cài (deferred deeplink).
+    func consumeDeferredIntent() -> AppIntent? {
+        guard let email = UserDefaults.standard.string(forKey: Self.pendingActivationEmailKey) else {
+            return nil
+        }
+        UserDefaults.standard.removeObject(forKey: Self.pendingActivationEmailKey)
+        return .funnelfoxActivation(email: email.isEmpty ? nil : email)
+    }
+
+    func clearIntent() {
+        pendingIntent = nil
+    }
 
     // MARK: - Entry points
 
     @discardableResult
     func handleOpenURL(_ url: URL) -> Bool {
-        guard let comps = URLComponents(url: url, resolvingAgainstBaseURL: false),
-              let items = comps.queryItems else { return false }
-        merge(TrackingParams.parse(queryItems: items))
+        guard let comps = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return false }
+
+        // Detect activation intent
+        if isActivationURL(comps) {
+            let email = comps.queryItems?.first(where: { $0.name == "email" })?.value
+            pendingIntent = .funnelfoxActivation(email: email)
+        }
+
+        // Always merge tracking params regardless
+        if let items = comps.queryItems {
+            merge(TrackingParams.parse(queryItems: items))
+        }
         if let deeplink = ADJDeeplink(deeplink: url) {
             Adjust.processAndResolve(deeplink) { _ in }
         }
@@ -40,9 +68,17 @@ final class DeeplinkHandler: ObservableObject {
 
     func ingestDeferred(_ url: URL?) {
         guard let url,
-              let comps = URLComponents(url: url, resolvingAgainstBaseURL: false),
-              let items = comps.queryItems else { return }
-        merge(TrackingParams.parse(queryItems: items))
+              let comps = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return }
+
+        // Lưu activation intent vào UserDefaults — app có thể chưa ready lúc này
+        if isActivationURL(comps) {
+            let email = comps.queryItems?.first(where: { $0.name == "email" })?.value ?? ""
+            UserDefaults.standard.set(email, forKey: Self.pendingActivationEmailKey)
+        }
+
+        if let items = comps.queryItems {
+            merge(TrackingParams.parse(queryItems: items))
+        }
         logInstallIfNeeded()
     }
 
@@ -72,6 +108,10 @@ final class DeeplinkHandler: ObservableObject {
     }
 
     // MARK: - Internal
+
+    private func isActivationURL(_ comps: URLComponents) -> Bool {
+        comps.path.contains("activate") || comps.host == "activate"
+    }
 
     private func merge(_ incoming: TrackingParams) {
         var next = current

@@ -44,6 +44,10 @@ extension Container {
     var exploreRepository: Factory<any ExploreRepository> {
         self { ExploreRepositoryImpl(sdk: self.apeClient()) }
     }
+
+    var activationRepository: Factory<any ActivationRepository> {
+        self { ActivationRepositoryImpl(tokenStore: self.tokenStore()) }
+    }
 }
 
 @MainActor

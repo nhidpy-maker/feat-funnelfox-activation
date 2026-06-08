@@ -14,8 +14,32 @@ final class AppCoordinator: BaseViewModel {
     }
 
     private(set) var stage: Stage = .splash
+    private(set) var activationModal: ActivationContext? = nil
+
+    struct ActivationContext: Identifiable {
+        let id = UUID()
+        let prefillEmail: String?
+    }
 
     let onboardingProfile = UserProfile.shared
+
+    func presentActivation(email: String?) {
+        activationModal = ActivationContext(prefillEmail: email)
+    }
+
+    func dismissActivation() {
+        activationModal = nil
+    }
+
+    func handleActivationSuccess() {
+        dismissActivation()
+        if onboardingProfile.onboarded {
+            // Đã OB: ở lại main, pro status đã refresh trong ActivationViewModel
+        } else {
+            // Chưa OB: vào onboarding (paywall tự skip vì isPro = true)
+            stage = .onboarding
+        }
+    }
 
     func start() async {
         async let minDelay: Void =
@@ -27,6 +51,13 @@ final class AppCoordinator: BaseViewModel {
         await silentLogin()
         _ = await minDelay
         stage = onboardingProfile.onboarded ? .main : .onboarding
+
+        // Deferred deeplink: present activation sau khi app đã ở stage ổn định
+        if let deferred = DeeplinkHandler.shared.consumeDeferredIntent() {
+            if case .funnelfoxActivation(let email) = deferred {
+                presentActivation(email: email)
+            }
+        }
     }
 
     func finishOnboarding() {

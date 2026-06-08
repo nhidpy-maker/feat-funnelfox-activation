@@ -10,6 +10,13 @@
 
 | Date | Section | Change |
 |------|---------|--------|
+| 2026-06-08 | [§5.4 Session (SSE)](#54-session-sse-streaming), [§7 SSE Event Reference](#7-sse-event-reference) | **`lesson_turn` bổ sung mission-moment data từ AI Core**: event `lesson_turn` giờ trả thêm `flags.missionMomentTitle` (string tiêu đề mission moment, `null` khi không phải mission moment) và `flags.justCompleted` đổi từ `boolean` → **mảng mission IDs vừa hoàn thành turn này** (e.g. `["mission.001"]`, rỗng `[]` nếu không có). Đồng thời cập nhật doc cho đúng shape thực tế: `npcLines` là **mảng object** (`{emotion, action, pace, emphasis[]}`) chứ không phải string, `displayMissions` là **mảng string** (set ở turn đầu) chứ không phải boolean. BE passthrough nguyên payload AI Core — FE đọc thẳng các field mới này. |
+| 2026-06-06 | [§15 Current Subscription](#15-current-subscription--get-apiv1subscriptionscurrent) | **Apple sub chuyển sang trust Midas 100% — ⚠️ BREAKING khối `apple`**: khối `apple` của `GET /subscriptions/current` (và guard 409 thiết-bị-đã-có-sub ở [§13.4](#134-step-3--vào-app-đăng-nhập--nhận-diện)) giờ **passthrough nguyên response Midas** (`externalUserId = deviceId`) — **CÙNG SHAPE với khối `stripe`** (`customer/allSubscriptions/byProvider/currentSubscriptions/hasMultipleActiveWarning`). Shape cũ `{hasActiveSub, isFrozen, subscription}` **bị bỏ**; FE check active = `apple.currentSubscriptions.length > 0`. Điều kiện: mobile **phải gắn `appAccountToken = deviceId`** lúc mua IAP; sau mua, sub hiện khi webhook Apple→Midas ngấm (vài giây). `POST /subscriptions/apple/register` → **DEPRECATED** (không còn cần để /current thấy sub). Side-fix bên Midas: bỏ filter `autoRenew: true` — user **tắt auto-renew nhưng gói còn hạn** giờ vẫn được tính là có sub (trước đây bị báo nhầm là hết, ảnh hưởng cả khối `stripe`). |
+| 2026-06-06 | [§5.5 Quiz List](#55-quiz-list-for-conversation) | **Fix quiz list phình quá 5 câu**: `GET /session/:convId/quizzes` (và `questions[]` trong lesson detail) có thể trả 6-7 câu khi user học lại lesson (vd sau khi regen learning path) — set quiz mới của AI Core bị **cộng dồn** vào set cũ thay vì thay thế. Giờ set quiz của lần talk hoàn tất gần nhất **thay thế** set cũ → list luôn ≤ 5 câu, khớp `selectedQuizIds`. Câu đã trả lời ở conversation cũ không bị ảnh hưởng. |
+| 2026-06-06 | [§13.4 Stripe Register](#134-step-3--vào-app-đăng-nhập--nhận-diện) | **Fix: chặn device đổi email khi gói còn active**: device đã định danh với một email mà gói Stripe của nó **còn active** giờ gọi `stripe/register` với **email khác** sẽ bị `409 ERR111` (`"Device already identified with another email that has an active subscription"`) — trước đây đổi được tự do, làm email cũ bị nhả ra dù gói vẫn gắn với device. Chỉ đổi email được khi gói của email cũ **hết hạn**; gọi lại với chính email đang giữ vẫn ok (idempotent). |
+| 2026-06-06 | [§13.4 Stripe Register](#134-step-3--vào-app-đăng-nhập--nhận-diện) | **Định danh 1-device nới theo trạng thái gói**: `409 ERR111` (`"Email already identified on another device"`) giờ chỉ trả khi device đang giữ email **còn gói Stripe active**. Gói **hết hạn** → device mới định danh được, email **chuyển sang device mới** (device cũ mất email) — đồng bộ với luồng mua lại ở [§13.2](#132-step-1--funnelfox-onboarding-no-auth): hết hạn → re-onboard funnel → mua gói mới → định danh tài khoản mới. |
+| 2026-06-06 | [§13.2 FunnelFox Onboarding](#132-step-1--funnelfox-onboarding-no-auth) | **Fix 500 khi gọi lại funnelfox sau khi email đã định danh trên device**: trước đây gọi `POST /onboarding/funnelfox` với email đã qua `stripe/register` bị `500 ERR19` (unique constraint trên `email`). Giờ guard active-sub check cả device account giữ email: gói **đang active** → `409 ERR111`; gói **hết hạn / chưa mua** → re-onboard bình thường (phục vụ luồng mua lại trên funnel), email vẫn thuộc device account (không bị giật lại). |
+| 2026-06-06 | [§5.1b FunnelFox Onboarding](#51b-funnelfox-onboarding-no-auth), [§13.2](#132-step-1--funnelfox-onboarding-no-auth) | **Miễn API Signature cho `POST /api/v1/learning/onboarding/funnelfox`**: endpoint này được loại khỏi danh sách route bị check signature ([§9](#9-api-signature)) — caller (web funnel/FunnelFox) **không cần** gửi `x-api-signature`/`x-api-timestamp`. Các API `/api/v1/learning/*` khác vẫn yêu cầu signature như cũ. |
 | 2026-06-06 | [§16 Text-to-Speech](#16-text-to-speech--post-apiv1tts) | **New endpoint `POST /api/v1/tts`**: chuyển văn bản  thành giọng nói, trả `{audioUrl}` (URL HTTPS đầy đủ). Voice luôn là giọng mặc định hệ thống — không nhận tham số voice. Xử lý đồng bộ, có thể tới 60s — client đặt timeout ≥ 65s. Dành cho nhu cầu đọc văn bản ngoài luồng session (audio trong lesson vẫn tự sinh qua SSE `tts_ready` như cũ). |
 | 2026-06-06 | [§5.4 Session (SSE)](#54-session-sse-streaming) | **Fix replay mất `selectedQuizIds`**: call lại `POST /session/:convId` sau khi conversation đã kết thúc (timeout hoặc completed) trước đây trả `selectedQuizIds: []` — giờ replay **đọc lại danh sách quiz đã lưu bền** và trả đúng list như event kết thúc đầu tiên (khớp `GET /session/:convId/quizzes`). `[]` chỉ khi lesson thực sự không có quiz. |
 | 2026-06-06 | [§15 Current Subscription](#15-current-subscription--get-apiv1subscriptionscurrent) | **New section**: tài liệu hóa `GET /api/v1/subscriptions/current` với response thực tế — 2 khối `apple` (gắn theo thiết bị) + `stripe` (mirror từ Midas, gắn theo tài khoản sau khi định danh email). Example đầy đủ cho cả 2 case: **có gói Stripe active** và **không có gì**. FE check "đang có gói" = `apple.hasActiveSub` hoặc `stripe.currentSubscriptions.length > 0`; giá Stripe tính bằng cent; ưu tiên `computedStatus`/`isCurrentlyActive` thay vì `status`. Swagger cũng được bổ sung tương ứng. |
@@ -608,6 +615,8 @@ POST /api/v1/learning/onboarding/funnelfox
 ```
 
 Body giống [§5.1 Onboarding](#51-onboarding) **+ `email` bắt buộc**. Phản hồi là `pathData` như §5.1, không trả token. Email đã có gói đang hoạt động → `409 ERR111`.
+
+> **Không cần API Signature**: endpoint này được miễn check signature ([§9](#9-api-signature)) — không cần gửi `x-api-signature` / `x-api-timestamp` (dành cho web funnel gọi trực tiếp). Đây là ngoại lệ duy nhất trong nhóm `/api/v1/learning/*`.
 
 > **Toàn bộ luồng (onboarding trên funnel → mua gói → định danh trong app) xem [§13](#13-onboarding-qua-funnel--funnelfoxstripe-no-auth--sync).** Lưu ý: bước đồng bộ onboarding về app hiện đang **tắt** (xem [§13.4](#134-step-3--vào-app-đăng-nhập--nhận-diện)).
 
@@ -1268,7 +1277,7 @@ data: {"type":"stream_chunk","stepIndex":1,"operationId":"a1b2c3d4-0001","timest
 
 id: 1748000000002-0
 event: lesson_turn
-data: {"type":"lesson_turn","stepIndex":2,"operationId":"a1b2c3d4-0001","timestamp":1748000000002,"data":{"botText":"Welcome! Can you introduce yourself and tell me about your experience?","situation":"The interviewer greets the candidate and opens with a standard introduction question.","npcLines":["Welcome! Please have a seat.","Can you introduce yourself?"],"correction":null,"hint":"Try to mention your name, current role, and years of experience.","displayMissions":true,"flags":{"isFinished":false,"missionMoment":false,"justCompleted":false},"progress":{"completed":0,"total":3},"selectedQuizIds":[],"phase":"lesson"}}
+data: {"type":"lesson_turn","stepIndex":2,"operationId":"a1b2c3d4-0001","timestamp":1748000000002,"data":{"botText":"Welcome! Can you introduce yourself and tell me about your experience?","situation":"The interviewer greets the candidate and opens with a standard introduction question.","npcLines":[{"emotion":"friendly_warm","action":"wave_greeting","pace":"slow","emphasis":["Welcome"]}],"correction":null,"hint":"Try to mention your name, current role, and years of experience.","displayMissions":[],"flags":{"isFinished":false,"missionMoment":false,"missionMomentTitle":null,"justCompleted":[]},"progress":{"completed":0,"total":3},"selectedQuizIds":[],"phase":"lesson"}}
 
 id: 1748000000003-0
 event: tts_ready
@@ -1306,19 +1315,30 @@ data: {"type":"stream_end","stepIndex":4,"operationId":"a1b2c3d4-0001","timestam
   "type": "lesson_turn",
   "stepIndex": 5,
   "data": {
-    "botText": "Nice to meet you! Can you introduce yourself and tell me about your experience?",
+    "botText": "Nice to meet you, Nauy. To start our conversation, could you briefly describe your most recent role and what your main responsibilities were?",
     "situation": "The interviewer greets the candidate and opens with a standard introduction question.",
     "npcLines": [
-      "Welcome! Please have a seat.",
-      "Nice to meet you! Can you introduce yourself?"
+      {
+        "emotion": "friendly_warm",
+        "action": "wave_greeting",
+        "pace": "slow",
+        "emphasis": ["Nice to meet you"]
+      },
+      {
+        "emotion": "attentive_listening",
+        "action": "lean_in_attention",
+        "pace": "slow",
+        "emphasis": ["role", "responsibilities"]
+      }
     ],
-    "correction": "Your previous sentence was grammatically correct. Well done!",
-    "hint": "Try to mention your name, current role, and years of experience.",
-    "displayMissions": true,
+    "correction": null,
+    "hint": "In my last job, I answered emails and helped customers every day. I am good at talking to people.",
+    "displayMissions": [],
     "flags": {
       "isFinished": false,
-      "missionMoment": false,
-      "justCompleted": false
+      "missionMoment": true,
+      "missionMomentTitle": "Tell the interviewer what your last job was",
+      "justCompleted": ["mission.001"]
     },
     "progress": {
       "completed": 1,
@@ -1339,14 +1359,22 @@ When the lesson conversation phase ends (`flags.isFinished: true`):
   "data": {
     "botText": "Great job! You've completed all the missions. Let's test what you've learned.",
     "situation": "The interview is wrapping up.",
-    "npcLines": ["Great job today! Let's move on to a short quiz."],
+    "npcLines": [
+      {
+        "emotion": "happy",
+        "action": "clapping",
+        "pace": "normal",
+        "emphasis": ["Great job"]
+      }
+    ],
     "correction": null,
     "hint": null,
-    "displayMissions": false,
+    "displayMissions": [],
     "flags": {
       "isFinished": true,
       "missionMoment": false,
-      "justCompleted": true
+      "missionMomentTitle": null,
+      "justCompleted": ["mission.003"]
     },
     "progress": {
       "completed": 3,
@@ -1360,19 +1388,20 @@ When the lesson conversation phase ends (`flags.isFinished: true`):
 
 | Field                 | Description                                                           |
 | --------------------- | --------------------------------------------------------------------- |
-| `botText`             | The AI's response text (always present)                               |
-| `situation`           | Narrative context for the current turn                                |
-| `npcLines`            | Individual NPC dialogue lines to display sequentially                 |
-| `correction`          | Feedback on the user's previous message (null on first turn)          |
-| `hint`                | Suggestion to guide the user's next response (null if not applicable) |
-| `displayMissions`     | Whether to show the missions panel                                    |
-| `flags.isFinished`    | `true` when conversation phase ends and quiz should start             |
-| `flags.missionMoment` | `true` when a mission was just triggered                              |
-| `flags.justCompleted` | `true` when all missions were just completed                          |
-| `progress.completed`  | Number of missions completed so far                                   |
-| `progress.total`      | Total number of missions in this lesson                               |
-| `selectedQuizIds`     | List of quiz refs to present — populated when `isFinished: true`      |
-| `phase`               | Current phase (`"lesson"`)                                            |
+| `botText`                  | The AI's response text (always present)                                      |
+| `situation`                | Narrative context for the current turn                                       |
+| `npcLines`                 | Per-sentence NPC expression/animation data — array of `{ emotion, action, pace, emphasis[] }` |
+| `correction`               | Feedback on the user's previous message (null on first turn)                 |
+| `hint`                     | Suggestion to guide the user's next response (null if not applicable)        |
+| `displayMissions`          | User-friendly mission descriptions (array; populated on the first turn)      |
+| `flags.isFinished`         | `true` when conversation phase ends and quiz should start                    |
+| `flags.missionMoment`      | `true` when the turn is a moment where the user can complete a mission       |
+| `flags.missionMomentTitle` | Title of the mission moment (string when `missionMoment: true`, else `null`) |
+| `flags.justCompleted`      | Mission IDs completed this turn, e.g. `["mission.001"]` (empty `[]` if none) |
+| `progress.completed`       | Number of missions completed so far                                          |
+| `progress.total`           | Total number of missions in this lesson                                      |
+| `selectedQuizIds`          | List of quiz refs to present — populated when `isFinished: true`             |
+| `phase`                    | Current phase (`"lesson"`)                                                   |
 
 ---
 
@@ -1508,11 +1537,11 @@ POST /api/v1/learning/session/3b1e7d22   body: {}
     "data": {
       "botText": "Welcome! Can you introduce yourself and tell me about your experience?",
       "situation": "The interviewer greets the candidate and opens with a standard introduction question.",
-      "npcLines": ["Welcome! Please have a seat.", "Can you introduce yourself?"],
+      "npcLines": [{ "emotion": "friendly_warm", "action": "wave_greeting", "pace": "slow", "emphasis": ["Welcome"] }],
       "correction": null,
       "hint": "Try to mention your name, current role, and years of experience.",
-      "displayMissions": true,
-      "flags": { "isFinished": false, "missionMoment": false, "justCompleted": false },
+      "displayMissions": ["Introduce yourself.", "Describe your experience.", "Ask about the role."],
+      "flags": { "isFinished": false, "missionMoment": false, "missionMomentTitle": null, "justCompleted": [] },
       "progress": { "completed": 0, "total": 3 },
       "selectedQuizIds": [],
       "phase": "lesson"
@@ -1531,11 +1560,11 @@ POST /api/v1/learning/session/3b1e7d22   body: {"message":"Hi, I'm Minh. I've wo
     "data": {
       "botText": "Great introduction, Minh! Why do you think you're the right fit for this role?",
       "situation": "The interviewer follows up on the self-introduction.",
-      "npcLines": ["Impressive background!", "Why do you think you're the right fit?"],
+      "npcLines": [{ "emotion": "attentive_listening", "action": "lean_in_attention", "pace": "normal", "emphasis": ["right fit"] }],
       "correction": "Small tip: say 'I have worked' instead of 'I've worked' for a more formal tone.",
       "hint": "Focus on your specific HR skills and how they match the job requirements.",
-      "displayMissions": true,
-      "flags": { "isFinished": false, "missionMoment": true, "justCompleted": false },
+      "displayMissions": [],
+      "flags": { "isFinished": false, "missionMoment": true, "missionMomentTitle": "Tell the interviewer what your last job was", "justCompleted": ["mission.001"] },
       "progress": { "completed": 1, "total": 3 },
       "selectedQuizIds": [],
       "phase": "lesson"
@@ -1554,11 +1583,11 @@ POST /api/v1/learning/session/3b1e7d22   body: {"message":"Thank you so much for
     "data": {
       "botText": "Fantastic work today! You've completed all the missions. Let's test what you've learned.",
       "situation": "The interview wraps up successfully.",
-      "npcLines": ["Well done!", "Let's move on to a short quiz."],
+      "npcLines": [{ "emotion": "happy", "action": "clapping", "pace": "normal", "emphasis": ["Well done"] }],
       "correction": null,
       "hint": null,
-      "displayMissions": false,
-      "flags": { "isFinished": true, "missionMoment": false, "justCompleted": true },
+      "displayMissions": [],
+      "flags": { "isFinished": true, "missionMoment": false, "missionMomentTitle": null, "justCompleted": ["mission.003"] },
       "progress": { "completed": 3, "total": 3 },
       "selectedQuizIds": ["quiz.001", "quiz.002", "quiz.003"],
       "phase": "lesson"
@@ -1681,6 +1710,8 @@ eventSource.onEvent { event in
 > **Đây là cặp API PHỤ, chỉ phục vụ việc dừng giữa chừng.** Timer **bắt đầu thực sự vẫn theo luồng cũ**: user gửi message đầu tiên qua `POST /session/:convId` ([§5.4](#54-session-sse-streaming)). `talk/end` để pause khi user rời màn hình giữa chừng, `talk/start` để resume phần thời gian còn lại — `talk/start` khi chưa từng bắt đầu là **no-op**.
 
 Talk timer đo **tổng thời gian talk thực tế** của conversation, cộng dồn qua các lượt pause/resume. Ví dụ `timeTalk` 300s: user talk 200s rồi pause → resume chỉ đếm tiếp 100s còn lại.
+
+> ⚠️ **Bot độc thoại KHÔNG đốt giờ (by design, xác nhận lại 2026-06-06):** chừng nào user **chưa gửi message đầu tiên**, đồng hồ đứng yên — kể cả khi bot đã nói nhiều lượt (opening turn + các lượt re-prompt khi user im lặng đều là turn body rỗng, không start timer). Vì vậy chuỗi *"vào lesson → bot nói vài phút → user vẫn im lặng → `talk/end` → `talk/start`"* sẽ trả `status: "notStarted"`, `remainingSec` = nguyên `timeTalkSec` — **đây không phải bug**. FE cần tự xử lý timeout-im-lặng phía client trong giai đoạn user chưa nói (đếm số lần re-prompt / hiển thị countdown riêng nếu muốn). Đồng hồ backend chỉ bắt đầu từ message user đầu tiên; từ đó trở đi im lặng MỚI bị tính giờ (timer chạy liên tục tới khi `talk/end`/hết giờ).
 
 Cả hai endpoint **idempotent theo trạng thái** — gọi ở trạng thái không phù hợp sẽ no-op và trả trạng thái hiện tại (không lỗi):
 
@@ -1864,7 +1895,7 @@ Vì vậy `talk/start` **không bắt buộc** phải gọi trước khi nhắn 
 
 ### 5.5 Quiz List (for conversation)
 
-After receiving `stream_end` with `isFinished: true`, call this to get the quiz list for the current conversation. Returns only the quizzes the LLM selected (`selectedQuizIds`) — not all quizzes in the lesson.
+After receiving `stream_end` with `isFinished: true`, call this to get the quiz list for the current conversation. Returns only the quizzes the LLM selected (`selectedQuizIds`) — not all quizzes in the lesson. **Tối đa 5 câu** (AI Core chọn ≤ 5 quiz/session); list luôn là **set của lần talk hoàn tất gần nhất** — học lại lesson (vd sau khi regen learning path) thì set mới **thay thế** set cũ, không trộn dồn.
 
 ```
 GET /api/v1/learning/session/:conversationId/quizzes
@@ -2806,13 +2837,14 @@ Every field across all event types — `—` means the field is absent for that 
 | `data.content`             | string           | —                | —                       | —              | —               | —                               | —         |
 | `data.botText`             | —                | string           | —                       | —              | —               | —                               | —         |
 | `data.situation`           | —                | string \| null   | —                       | —              | —               | —                               | —         |
-| `data.npcLines`            | —                | string[]         | —                       | —              | —               | —                               | —         |
+| `data.npcLines`            | —                | object[]         | —                       | —              | —               | —                               | —         |
 | `data.correction`          | —                | string \| null   | —                       | —              | —               | —                               | —         |
 | `data.hint`                | —                | string \| null   | —                       | —              | —               | —                               | —         |
-| `data.displayMissions`     | —                | boolean          | —                       | —              | —               | —                               | —         |
+| `data.displayMissions`     | —                | string[]         | —                       | —              | —               | —                               | —         |
 | `data.flags.isFinished`    | —                | boolean          | —                       | —              | —               | —                               | —         |
 | `data.flags.missionMoment` | —                | boolean          | —                       | —              | —               | —                               | —         |
-| `data.flags.justCompleted` | —                | boolean          | —                       | —              | —               | —                               | —         |
+| `data.flags.missionMomentTitle` | —           | string \| null   | —                       | —              | —               | —                               | —         |
+| `data.flags.justCompleted` | —                | string[]         | —                       | —              | —               | —                               | —         |
 | `data.progress.completed`  | —                | int              | —                       | —              | —               | —                               | —         |
 | `data.progress.total`      | —                | int              | —                       | —              | —               | —                               | —         |
 | `data.selectedQuizIds`     | —                | string[]         | —                       | —              | —               | string[]                        | —         |
@@ -3388,7 +3420,7 @@ Returns the full user profile including learning path and weekly progress stats 
 
 | Field | Type | Description |
 | ----- | ---- | ----------- |
-| `data.weeklyLessonsCompleted` | `number` | Lessons completed since Monday 00:00:00 UTC of the current week |
+| `data.weeklyLessonsCompleted` | `number` | Lessons completed since Monday 00:00:00 UTC of the current week, counted on the **current learning path version only** — re-onboarding (path regeneration) resets this to `0` because old-path completions are excluded |
 | `data.learningPath.lwRequired` | `number` | Weekly lesson target — lessons/week needed to hit the goal on time |
 | `data.learningPath.target` | `string` | User's learning goal text |
 | `data.learningPath.lessons` | `array` | Ordered list of lessons in this user's path |
@@ -3747,7 +3779,7 @@ Cho phép người dùng hoàn tất onboarding và mua gói trên web (funnel) 
 POST /api/v1/learning/onboarding/funnelfox
 ```
 
-Không có header `Authorization`. Body giống [§5.1 Onboarding](#51-onboarding) **+ `email` bắt buộc**.
+Không có header `Authorization`, và **không cần API Signature** (endpoint được miễn check signature [§9](#9-api-signature) — bỏ qua `x-api-signature`/`x-api-timestamp`). Body giống [§5.1 Onboarding](#51-onboarding) **+ `email` bắt buộc**.
 
 ```json
 {
@@ -3766,13 +3798,14 @@ Không có header `Authorization`. Body giống [§5.1 Onboarding](#51-onboardin
 
 **Hành vi**
 - Tạo (hoặc dùng lại) tài khoản gắn với email, rồi chạy **đúng onboarding như §5.1** (sinh learning path, mở lessons 1–3). Phản hồi là `pathData` giống §5.1. Không trả token.
-- **Gọi lại cùng email**: nếu email **chưa mua gói** → onboarding chạy lại và cập nhật learning path mới (giống re-onboarding ở §5.1). Nếu email **đã có gói đang hoạt động** → trả `409 ERR111`.
+- **Gọi lại cùng email**: nếu email **không có gói đang hoạt động** (chưa mua, hoặc gói **đã hết hạn**) → onboarding chạy lại và cập nhật learning path mới (giống re-onboarding ở §5.1) — phục vụ luồng **mua lại**: hết hạn → quay lại funnel re-onboard → mua gói mới → định danh lại. Nếu email **đang có gói active** → `409 ERR111`.
+- Guard active-sub check trên **cả** account OnB lẫn device account đã định danh email (sau [§13.4 stripe/register](#134-step-3--vào-app-đăng-nhập--nhận-diện)). Khi re-onboard sau định danh, email **vẫn thuộc device account** (không bị giật về account OnB) — learning path trên máy người dùng không bị ảnh hưởng.
 
 **Failure cases**
 
 | Condition | HTTP | errorCode | Message |
 | --------- | ---- | --------- | ------- |
-| Email đã có **gói đang hoạt động** | 409 | `ERR111` | `"Email X already has an active subscription"` |
+| Email đang có **gói active** (trên account OnB hoặc device account đã định danh) | 409 | `ERR111` | `"Email X already has an active subscription"` |
 | Body không hợp lệ (như §5.1) | 400 | `ERR16` | thông báo theo field |
 
 ### 13.3 Step 2 — Thanh toán trên funnel
@@ -3795,7 +3828,8 @@ Authorization: Bearer <accessToken>
 Kết quả (quan sát được từ client):
 
 - Gói đã mua trên funnel được **gắn vào tài khoản hiện tại** → sau đó `GET /api/v1/subscriptions/current` trả về gói đang hoạt động.
-- Email được **set vào tài khoản trên máy** — **mỗi email chỉ định danh được 1 device**: device đầu tiên gọi thành công sẽ giữ email; device thứ hai gọi cùng email → `409 ERR111`. Gọi lại từ chính device đã định danh vẫn ok (idempotent).
+- Email được **set vào tài khoản trên máy** — **mỗi email chỉ định danh được 1 device tại một thời điểm**: device thứ hai gọi cùng email chỉ bị `409 ERR111` khi device đang giữ email **còn gói Stripe active**; gói **hết hạn** → định danh được trên device mới, email **chuyển sang device mới** (device cũ mất email — phục vụ luồng mua lại: hết hạn → re-onboard funnel → mua gói mới → định danh lại). Gọi lại từ chính device đã định danh vẫn ok (idempotent).
+- Chiều ngược lại cũng bị khoá — **mỗi device chỉ giữ 1 danh tính tại một thời điểm**: device đã định danh với một email mà gói Stripe của nó **còn active** thì gọi register với **email khác** bị `409 ERR111` (`"Device already identified with another email that has an active subscription"`). Chỉ đổi được email khi gói của email cũ **hết hạn**.
 - ~~Dữ liệu onboarding + learning path đã làm ở funnel được đồng bộ về tài khoản~~ — **merge đang TẮT (2026-06-05)**: endpoint chỉ định danh + gắn gói; người dùng onboarding trong app như bình thường.
 - **Token không đổi** — tiếp tục dùng token đã có sau khi đăng nhập.
 
@@ -3858,7 +3892,8 @@ Các field trong `data`:
 | Condition | HTTP | errorCode | Message |
 | --------- | ---- | --------- | ------- |
 | Thiết bị đã có subscription đang hoạt động (vd Apple sub) | 409 | `ERR111` | `"Device already has an active subscription; register the funnel purchase on a new device"` |
-| Email đã được định danh cho **một thiết bị khác** (mỗi email chỉ định danh 1 device — device đầu tiên giữ email) | 409 | `ERR111` | `"Email already identified on another device"` |
+| Thiết bị **đã định danh với một email khác** và gói Stripe của email đó **còn active** (chỉ đổi email được khi gói hết hạn; gọi lại với chính email đang giữ vẫn ok) | 409 | `ERR111` | `"Device already identified with another email that has an active subscription"` |
+| Email đã được định danh cho **một thiết bị khác** và thiết bị đó **còn gói Stripe active** (gói hết hạn → không chặn, email chuyển sang device mới) | 409 | `ERR111` | `"Email already identified on another device"` |
 | `email` sai định dạng / thiếu | 400 | `ERR16` | `"email must be an email"` |
 
 ### 13.5 Lưu ý cho client
@@ -3909,14 +3944,18 @@ GET /api/v1/subscriptions/current
 
 Auth required. Trả về trạng thái subscription hiện tại của **tất cả provider**, gồm 2 khối:
 
-| Khối | Gắn theo | Nguồn dữ liệu |
+Cả 2 khối đều **passthrough nguyên response Midas — CÙNG SHAPE** (`customer` / `allSubscriptions` / `byProvider` / `currentSubscriptions` / `hasMultipleActiveWarning`):
+
+| Khối | Gắn theo | Midas query |
 |---|---|---|
-| `apple` | **Thiết bị** (`deviceId` lấy từ token) | DB nội bộ (đăng ký qua `POST /subscriptions/apple/register`) |
-| `stripe` | **Tài khoản** | Mirror từ Midas — chỉ có dữ liệu sau khi định danh email qua `POST /subscriptions/stripe/register` ([§13.4](#134-step-3--vào-app-đăng-nhập--nhận-diện)) |
+| `apple` | **Thiết bị** | `GET /subscriptions?externalUserId={deviceId}` — Midas biết sub qua webhook Apple, định danh bằng `appAccountToken = deviceId` mobile gắn lúc mua |
+| `stripe` | **Tài khoản** | `GET /subscriptions?externalUserId={userId}` — có dữ liệu sau khi định danh email qua `POST /subscriptions/stripe/register` ([§13.4](#134-step-3--vào-app-đăng-nhập--nhận-diện)) |
 
-> **FE check "đang có gói":** `apple.hasActiveSub === true` **HOẶC** `stripe.currentSubscriptions.length > 0`.
+> ⚠️ **Điều kiện bắt buộc cho khối `apple` (từ 2026-06-06):** mobile **phải gắn `appAccountToken = deviceId`** (UUID) khi mua IAP qua StoreKit. Thiếu token này thì Midas không định danh được sub thuộc device nào → khối `apple` mãi rỗng dù đã mua. Sau khi mua, sub xuất hiện khi webhook Apple→Midas ngấm (thường vài giây) — nếu `/current` chưa thấy ngay, retry sau ít giây.
 
-**Response — có gói Stripe đang hoạt động (HTTP 200)**
+> **FE check "đang có gói":** `apple.currentSubscriptions.length > 0` **HOẶC** `stripe.currentSubscriptions.length > 0`.
+
+**Response — có gói Stripe đang hoạt động (HTTP 200)** — thiết bị không có Apple sub (khối `apple` rỗng):
 
 ```json
 {
@@ -3924,9 +3963,11 @@ Auth required. Trả về trạng thái subscription hiện tại của **tất 
   "message": "Success",
   "data": {
     "apple": {
-      "hasActiveSub": false,
-      "isFrozen": false,
-      "subscription": null
+      "customer": null,
+      "allSubscriptions": [],
+      "byProvider": [],
+      "currentSubscriptions": [],
+      "hasMultipleActiveWarning": false
     },
     "stripe": {
       "customer": {
@@ -4069,7 +4110,7 @@ Auth required. Trả về trạng thái subscription hiện tại của **tất 
 
 > Object subscription **lặp lại nguyên vẹn** ở 4 chỗ: `allSubscriptions[]`, `byProvider[].subscriptions[]`, `byProvider[].currentSubscription`, `currentSubscriptions[]` — FE chỉ cần đọc **`currentSubscriptions`** (các gói đang hoạt động) cho UI; các khối còn lại phục vụ debug/lịch sử.
 
-**Response — không có gói nào (HTTP 200)**
+**Response — có gói Apple đang hoạt động (HTTP 200)** — thiết bị có IAP sub còn hạn, chưa định danh email (khối `stripe` rỗng). Khối `apple` **cùng shape** với `stripe`, item nằm trong `currentSubscriptions`:
 
 ```json
 {
@@ -4077,9 +4118,81 @@ Auth required. Trả về trạng thái subscription hiện tại của **tất 
   "message": "Success",
   "data": {
     "apple": {
-      "hasActiveSub": false,
-      "isFrozen": false,
-      "subscription": null
+      "customer": {
+        "id": "cmostoxxw004dch01n1g83x7n",
+        "email": null,
+        "externalPSPUserId": null
+      },
+      "allSubscriptions": [
+        {
+          "id": "cmostoxyg004fch01bpg7iduz",
+          "userId": "cmostoxxw004dch01n1g83x7n",
+          "appName": null,
+          "bundleId": "stripe.bundle",
+          "productId": "iip505.weekly.9.99",
+          "stripe_priceId": null,
+          "stripe_invoiceId": null,
+          "stripe_price": 0,
+          "stripe_originalPrice": 0,
+          "stripe_discount": 0,
+          "paid": 0,
+          "status": "ACTIVE",
+          "autoRenew": true,
+          "provider": "apple-store",
+          "currency": null,
+          "externalId": "2000001162246591",
+          "metadata": null,
+          "startAt": "2026-06-05T16:08:29.868Z",
+          "expiresAt": "2026-06-12T16:09:28.000Z",
+          "cancelledAt": null,
+          "createdAt": "2026-06-05T16:08:31.720Z",
+          "updatedAt": "2026-06-06T16:08:41.664Z",
+          "computedStatus": "ACTIVE",
+          "isCurrentlyActive": true
+        }
+      ],
+      "byProvider": [
+        {
+          "provider": "apple-store",
+          "subscriptions": [{ "...": "item như trên, lặp lại nguyên vẹn" }],
+          "currentSubscription": { "...": "item như trên" },
+          "hasMultipleActive": false
+        }
+      ],
+      "currentSubscriptions": [{ "...": "item như trên" }],
+      "hasMultipleActiveWarning": false
+    },
+    "stripe": {
+      "customer": null,
+      "allSubscriptions": [],
+      "byProvider": [],
+      "currentSubscriptions": [],
+      "hasMultipleActiveWarning": false
+    }
+  },
+  "timestamp": "06/06/2026 14:25:01",
+  "path": "/api/v1/subscriptions/current",
+  "traceId": "585e8979-a67a-4e4a-97a7-bb93408195f1"
+}
+```
+
+> **Apple sub HẾT HẠN:** item **vẫn nằm trong `allSubscriptions`** với `computedStatus: "EXPIRED"`, `isCurrentlyActive: false` (Midas tính theo `expiresAt` thời gian thực — `status` trong DB có thể vẫn là `"ACTIVE"` nếu webhook EXPIRED bị miss, **đừng tin field `status`**), nhưng `currentSubscriptions` **rỗng** và `byProvider[].currentSubscription = null`. FE chỉ cần nhìn `currentSubscriptions`.
+>
+> Item Apple khác item Stripe: `stripe_*` = `null`/`0`, `currency: null`, không có `lastEventAt`/`lastEventId`; `externalId` = `originalTransactionId` của Apple, `productId` = Apple product id.
+
+**Response — không có gói nào (HTTP 200)** — cả 2 khối cùng dạng rỗng:
+
+```json
+{
+  "statusCode": 200,
+  "message": "Success",
+  "data": {
+    "apple": {
+      "customer": null,
+      "allSubscriptions": [],
+      "byProvider": [],
+      "currentSubscriptions": [],
+      "hasMultipleActiveWarning": false
     },
     "stripe": {
       "customer": null,
@@ -4095,20 +4208,14 @@ Auth required. Trả về trạng thái subscription hiện tại của **tất 
 }
 ```
 
-**Khối `apple`**
+> Khối `apple` trả dạng rỗng (`customer: null` + mảng rỗng) trong 2 trường hợp: **chưa từng có sub** trên thiết bị, hoặc mobile **quên gắn `appAccountToken`** lúc mua (Midas không định danh được). Sub **hết hạn** thì KHÔNG rỗng — xem note ở example trên.
+
+**Khối `apple` và `stripe` — cùng cấu trúc**
 
 | Field | Type | Description |
 |---|---|---|
-| `hasActiveSub` | boolean | `true` khi thiết bị có Apple sub còn hạn (`isActive` + `expiresAt` > now) |
-| `isFrozen` | boolean | Nghịch đảo của `hasActiveSub` — `true` = không có gói hoạt động trên thiết bị |
-| `subscription` | object \| null | `null` khi thiết bị chưa đăng ký. Khi có: `{originalTransactionId, appleProductId, isActive, expiresAt, autoRenew}` |
-
-**Khối `stripe`**
-
-| Field | Type | Description |
-|---|---|---|
-| `customer` | object \| null | `null` khi chưa định danh email ([§13.4](#134-step-3--vào-app-đăng-nhập--nhận-diện)). Khi có: `{id, email, externalPSPUserId}` (`externalPSPUserId` = Stripe customer id) |
-| `allSubscriptions` | array | Toàn bộ subscription của tài khoản (kể cả đã hết hạn/hủy) |
+| `customer` | object \| null | User phía Midas, `{id, email, externalPSPUserId}`. `null` khi Midas chưa biết: khối `stripe` = chưa định danh email ([§13.4](#134-step-3--vào-app-đăng-nhập--nhận-diện)); khối `apple` = thiết bị chưa từng có sub. Với `apple`: `email`/`externalPSPUserId` thường `null` |
+| `allSubscriptions` | array | Toàn bộ subscription (kể cả đã hết hạn/hủy — history) |
 | `byProvider` | array | Nhóm theo provider: `{provider, subscriptions[], currentSubscription, hasMultipleActive}` |
 | `currentSubscriptions` | array | **Chỉ các gói đang hoạt động** — FE đọc khối này |
 | `hasMultipleActiveWarning` | boolean | `true` khi user có nhiều hơn 1 gói đang hoạt động (bất thường) |
@@ -4117,11 +4224,14 @@ Auth required. Trả về trạng thái subscription hiện tại của **tất 
 
 | Field | Type | Description |
 |---|---|---|
-| `productId` / `stripe_priceId` | string | Product/Price trên Stripe |
-| `stripe_price`, `stripe_originalPrice`, `paid` | number | Giá tính bằng **cent** (999 = $9.99); `paid` = số tiền thực trả sau discount |
-| `stripe_discount` | number | Số cent được giảm |
-| `currency` | string | Mã tiền tệ (vd `usd`) |
-| `status` | string | Trạng thái từ webhook Stripe (vd `ACTIVE`) |
+| `provider` | string | `"apple-store"` \| `"stripe"` \| ... |
+| `productId` | string | Apple product id (vd `iip505.weekly.9.99`) hoặc Stripe product (`prod_...`) |
+| `externalId` | string | Apple = `originalTransactionId`; Stripe = `subscription_id` (`sub_...`) |
+| `stripe_priceId` | string \| null | Price trên Stripe — item Apple: `null` |
+| `stripe_price`, `stripe_originalPrice`, `paid` | number | Giá tính bằng **cent** (999 = $9.99); `paid` = số tiền thực trả sau discount — item Apple: `0` |
+| `stripe_discount` | number | Số cent được giảm — item Apple: `0` |
+| `currency` | string \| null | Mã tiền tệ (vd `usd`) — item Apple: `null` |
+| `status` | string | Trạng thái từ webhook provider (vd `ACTIVE`) — có thể stale nếu webhook miss, **đừng dùng để check active** |
 | `computedStatus` | string | Trạng thái tính lại tại thời điểm đọc (đối chiếu `expiresAt`) — **ưu tiên field này** |
 | `isCurrentlyActive` | boolean | Gói còn hiệu lực ngay lúc gọi API |
 | `autoRenew` | boolean | Còn gia hạn tự động không (`false` sau khi user cancel) |
@@ -4136,8 +4246,9 @@ Auth required. Trả về trạng thái subscription hiện tại của **tất 
 
 **Lưu ý tích hợp**
 
-- Gói vừa mua trên funnel có thể mất **vài giây** mới xuất hiện (webhook → mirror) — nếu chưa thấy, gọi lại sau ([§13.5](#135-lưu-ý-cho-client)).
+- Gói vừa mua (funnel **hoặc** IAP Apple) có thể mất **vài giây** mới xuất hiện (webhook → Midas) — nếu chưa thấy, gọi lại sau ([§13.5](#135-lưu-ý-cho-client)).
 - Khối `apple` gắn theo thiết bị, khối `stripe` gắn theo tài khoản — đổi thiết bị thì `apple` reset nhưng `stripe` vẫn theo email đã định danh.
+- Cả 2 khối giờ đều hỏi **Midas trực tiếp** mỗi lần gọi — `POST /subscriptions/register` (Apple) **không còn bắt buộc** để `/current` thấy sub: chỉ cần mobile gắn `appAccountToken = deviceId` lúc mua là webhook tự định danh.
 - `timestamp` của envelope endpoint này có định dạng `DD/MM/YYYY HH:mm:ss` (khác ISO ở các endpoint learning).
 
 ---

@@ -24,9 +24,12 @@ Tên module SPM: `AperoServiceKitSwift` — `import AperoServiceKitSwift`
 6. [Learning flow — stream session (SSE)](#6-learning-stream-session)
 7. [Explore flow](#7-explore-flow)
 8. [Upload qua presigned URL](#8-upload-qua-presigned-url)
-9. [Error model + retry](#9-error-model--retry)
-10. [Test với `URLProtocol` mock](#10-test)
-11. [Mở rộng](#11-mở-rộng)
+9. [Subscriptions (Apple + Stripe)](#9-subscriptions)
+10. [Error model + retry](#10-error-model--retry)
+11. [Test với `URLProtocol` mock](#11-test)
+12. [Mở rộng](#12-mở-rộng)
+
+> **Có gì mới ở phiên bản này (2026-06)?** Xem [docs/SDK_CHANGES_2026-06.md](docs/SDK_CHANGES_2026-06.md) — hướng dẫn migrate các phần đã đổi: `flags.missionMomentTitle` trong SSE, khối `apple`/`stripe` của `/subscriptions/current` về cùng shape (**breaking**), `appleRegister` deprecated.
 
 ---
 
@@ -34,9 +37,9 @@ Tên module SPM: `AperoServiceKitSwift` — `import AperoServiceKitSwift`
 
 ```
 Sources/AperoServiceKitSwift/
-├── Core/         Public API: ApeClient, ApeConfig, ApeError, TokenStore,
-│                              AuthService, LearningService, UploadService
-├── Models/       Public DTOs: Auth/, Learning/, Upload/
+├── Core/         Public API: ApeClient, ApeConfig, ApeError, TokenStore, AuthService,
+│                              LearningService, ExploreService, SubscriptionService, UploadService
+├── Models/       Public DTOs: Auth/, Learning/, Explore/, Subscription/, Upload/
 ├── Networking/   Internal: HTTPClient, Endpoint, ApeEnvelope,
 │                            *Uploader, MultipartFormData, RetryPolicy, TimestampManager
 └── Streaming/    Internal: LearningSSEParser; Public: LearningStreamEvent
@@ -46,13 +49,14 @@ Single source of truth:
 
 ```
 ApeClient
-  ├── auth     ──┐
-  ├── learning ──┼─► HTTPClient ─► Endpoint.makeRequest ─► ApeConfig.buildHeaders
-  └── upload   ──┘                       │                        │
-                                         ▼                        ▼
-                                   URLSession        TokenStore (snapshot accessToken)
-                                                     + TimestampManager
-                                                     + signatureProvider closure
+  ├── auth          ──┐
+  ├── learning      ──┤
+  ├── explore       ──┼─► HTTPClient ─► Endpoint.makeRequest ─► ApeConfig.buildHeaders
+  ├── subscriptions ──┤            │                        │
+  └── upload        ──┘            ▼                        ▼
+                             URLSession        TokenStore (snapshot accessToken)
+                                               + TimestampManager
+                                               + signatureProvider closure
 ```
 
 Toàn bộ request đi qua `HTTPClient` → `Endpoint.makeRequest` → `ApeConfig.buildHeaders`.
@@ -204,6 +208,12 @@ for try await event in client.learning.streamSession(conversationId: convId) {
         textBuffer.append(content)
     case .lessonTurn(let payload):
         showCorrection(payload.correction)
+        renderNPC(payload.npcLines)            // [NpcLine]: emotion/action/pace/emphasis
+        // Mission moment: hiển thị tiêu đề mission đang tới + đánh dấu mission vừa xong
+        if payload.flags.missionMoment {
+            showMissionMoment(title: payload.flags.missionMomentTitle)
+        }
+        markCompleted(payload.flags.justCompleted)   // [String] mission IDs vừa hoàn thành turn này
         if payload.flags.isFinished {
             prepareQuiz(payload.selectedQuizIds)
         }
@@ -238,6 +248,23 @@ let cancellable = client.learning
 ```
 
 7 event types: `streamChunk`, `lessonTurn`, `ttsReady`, `ttsError`, `ttsTimeout`, `streamEnd`, `error`. Event type không nhận biết bị **skip** (forward-compat khi server thêm event mới).
+
+> **`lesson_turn` fields** (`LessonTurnPayload`): `npcLines: [NpcLine]` (diễn xuất NPC), `displayMissions: [String]`, `flags.justCompleted: [String]` (mission IDs vừa xong), `flags.missionMomentTitle: String?` (tiêu đề mission moment — `nil` khi `missionMoment == false`).
+
+### Talk timer (pause/resume)
+
+Timer talk **bắt đầu thật sự khi user gửi message đầu tiên** qua `streamSession`. Dùng `talkEnd`/`talkStart` để pause/resume khi user rời/quay lại màn talk:
+
+```swift
+// User rời màn talk (background, chuyển màn) → PHẢI gọi để chốt giờ, tránh tính nhầm thời gian treo app
+let paused = try await client.learning.talkEnd(conversationId: convId)   // running → pending
+
+// Quay lại màn talk → resume + đồng bộ remainingSec cho đồng hồ
+let resumed = try await client.learning.talkStart(conversationId: convId) // pending → running
+// state: notStarted | running | pending | expired  (+ timeTalkSec / elapsedSec / remainingSec)
+```
+
+> ⚠️ **Bot độc thoại KHÔNG đốt giờ.** Chừng nào user chưa nhắn câu đầu, đồng hồ đứng yên dù bot nói nhiều lượt — chuỗi "vào lesson → bot nói → user im lặng → `talkEnd` → `talkStart`" sẽ trả `notStarted`, `remainingSec == timeTalkSec` (không phải bug). FE tự xử lý timeout-im-lặng phía client trong giai đoạn này.
 
 ---
 
@@ -306,7 +333,48 @@ Flow internal:
 
 ---
 
-## 9. Error model + retry
+## 9. Subscriptions
+
+`client.subscriptions` đọc trạng thái gói và định danh email mua qua funnel (FunnelFox/Stripe).
+
+```swift
+// Trạng thái gói hiện tại — bật/tắt UI Pro
+let sub = try await client.subscriptions.current()
+if sub.isActive {
+    showPro()
+}
+
+// Định danh email đã mua gói trên funnel (gắn gói vào tài khoản + set email cho máy)
+let reg = try await client.subscriptions.stripeRegister(email: "user@example.com")
+```
+
+**`CurrentSubscription`** có 2 khối, **giờ cùng shape** (`ProviderSubscriptionBlock` — passthrough Midas):
+
+| Khối | Gắn theo | Khi nào có dữ liệu |
+|---|---|---|
+| `apple` | **thiết bị** | mua IAP qua StoreKit có gắn `appAccountToken = deviceId` |
+| `stripe` | **tài khoản** | sau khi `stripeRegister(email:)` định danh email |
+
+Check "đang có gói" — đọc `currentSubscriptions` của cả 2 khối (đã gói sẵn trong `isActive`):
+
+```swift
+var hasActive: Bool {
+    !(sub.apple?.currentSubscriptions ?? []).isEmpty
+        || !(sub.stripe?.currentSubscriptions ?? []).isEmpty
+}
+// Mỗi item: ưu tiên computedStatus / isCurrentlyActive (KHÔNG dùng status — có thể stale).
+// Giá Stripe tính bằng cent (999 = $9.99). Item Apple: stripe_* = null/0, currency = null.
+```
+
+> ⚠️ **Khối `apple` yêu cầu `appAccountToken = deviceId` (UUID) khi mua IAP** qua StoreKit. Thiếu token này thì Midas không biết sub thuộc thiết bị nào → khối `apple` mãi rỗng. Sau khi mua, sub hiện khi webhook Apple→Midas ngấm (vài giây) — nếu `current()` chưa thấy ngay, retry sau ít giây.
+
+> ⚠️ **`appleRegister(originalTransactionId:)` đã DEPRECATED** — không còn cần để `current()` thấy Apple sub; chỉ cần gắn `appAccountToken` lúc mua. Method vẫn còn để tương thích ngược.
+
+Breaking từ phiên bản này: khối `apple` đổi từ shape cũ `{hasActiveSub, isFrozen, subscription}` sang cùng shape `stripe`. Chi tiết migrate xem [docs/SDK_CHANGES_2026-06.md](docs/SDK_CHANGES_2026-06.md).
+
+---
+
+## 10. Error model + retry
 
 `ApeError` cases caller có thể catch:
 
@@ -330,7 +398,7 @@ Auto retry-on-401: SDK detect `ERR108` (access expired) → gọi `tokenRefreshe
 
 ---
 
-## 10. Test
+## 11. Test
 
 Mock URLSession qua `URLProtocol` — tham khảo `Tests/AperoServiceKitSwiftTests/MockURLProtocol.swift`:
 
@@ -351,7 +419,7 @@ Background upload **không** mock được qua `URLProtocol` — phải test tr�
 
 ---
 
-## 11. Mở rộng
+## 12. Mở rộng
 
 Thêm endpoint mới — bắt buộc qua `HTTPClient` (đừng build `URLRequest` tự do):
 
@@ -370,4 +438,10 @@ Thêm endpoint mới — bắt buộc qua `HTTPClient` (đừng build `URLReques
 
 Streaming endpoint mới → reuse `LearningSSEParser` pattern hoặc viết parser riêng dùng `http.bytes(for:)`.
 
-Xem `docs/MODULE_FLOW.md` cho chi tiết luồng internal, `docs/APERO_USAGE.md` cho ví dụ end-to-end.
+## Tài liệu liên quan
+
+- [docs/MOBILE_API_INTEGRATION_v2.md](docs/MOBILE_API_INTEGRATION_v2.md) — spec API đầy đủ (nguồn sự thật cho mọi endpoint).
+- [docs/SDK_CHANGES_2026-06.md](docs/SDK_CHANGES_2026-06.md) — migrate các thay đổi của phiên bản này.
+- [docs/SDK_GUARD_EMPTY_QUIZ_NO_TALK.md](docs/SDK_GUARD_EMPTY_QUIZ_NO_TALK.md) — xử lý lesson không có quiz / user không nói.
+- [docs/SDK_REPLAY_SELECTED_QUIZ_IDS.md](docs/SDK_REPLAY_SELECTED_QUIZ_IDS.md) — replay conversation đã kết thúc.
+- [docs/Settings-FunnelFox-Email-Activation.md](docs/Settings-FunnelFox-Email-Activation.md) — luồng định danh email FunnelFox.

@@ -144,16 +144,27 @@ public struct CreateConversationResponse: Codable, Sendable, Equatable {
 /// `justCompleted` là **array các mission ID vừa hoàn thành ở turn này** (rỗng `[]` khi
 /// chưa có mission nào complete). Trước đây docs ghi là `Bool` nhưng server thực tế trả array.
 ///
+/// `missionMomentTitle` là tiêu đề của mission moment — `String` khi `missionMoment == true`,
+/// ngược lại `nil` (turn không phải mission moment). Bổ sung từ AI Core (changelog 2026-06-08).
+///
 /// Ở terminal `lesson_turn` (session-end variant), server chỉ gửi `isFinished` — các field
-/// còn lại default `false`/`[]` để client không phải nil-check.
+/// còn lại default `false`/`[]`/`nil` để client không phải nil-check.
 public struct LessonTurnFlags: Codable, Sendable, Equatable {
     public let isFinished: Bool
     public let missionMoment: Bool
+    /// Tiêu đề mission moment (`String` khi `missionMoment == true`, ngược lại `nil`).
+    public let missionMomentTitle: String?
     public let justCompleted: [String]
 
-    public init(isFinished: Bool, missionMoment: Bool = false, justCompleted: [String] = []) {
+    public init(
+        isFinished: Bool,
+        missionMoment: Bool = false,
+        missionMomentTitle: String? = nil,
+        justCompleted: [String] = []
+    ) {
         self.isFinished = isFinished
         self.missionMoment = missionMoment
+        self.missionMomentTitle = missionMomentTitle
         self.justCompleted = justCompleted
     }
 
@@ -161,6 +172,7 @@ public struct LessonTurnFlags: Codable, Sendable, Equatable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         isFinished = try c.decode(Bool.self, forKey: .isFinished)
         missionMoment = try c.decodeIfPresent(Bool.self, forKey: .missionMoment) ?? false
+        missionMomentTitle = try c.decodeIfPresent(String.self, forKey: .missionMomentTitle)
         justCompleted = try c.decodeIfPresent([String].self, forKey: .justCompleted) ?? []
     }
 }

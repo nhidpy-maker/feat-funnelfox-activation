@@ -245,7 +245,7 @@ final class DTOTests: XCTestCase {
           "botText":"Hi","situation":"intro",
           "npcLines":[{"emotion":"friendly_warm","action":"gesture_open_palm","pace":"slow","emphasis":["job"]}],
           "correction":null,"hint":"go on","displayMissions":["mission.001"],
-          "flags":{"isFinished":false,"missionMoment":true,"justCompleted":["mission.001"]},
+          "flags":{"isFinished":false,"missionMoment":true,"missionMomentTitle":"Tell the interviewer what your last job was","justCompleted":["mission.001"]},
           "progress":{"completed":1,"total":3},
           "selectedQuizIds":[],"phase":"lesson"
         }
@@ -253,6 +253,7 @@ final class DTOTests: XCTestCase {
         let p = try JSONDecoder().decode(LessonTurnPayload.self, from: Data(json.utf8))
         XCTAssertEqual(p.botText, "Hi")
         XCTAssertEqual(p.flags.missionMoment, true)
+        XCTAssertEqual(p.flags.missionMomentTitle, "Tell the interviewer what your last job was")
         XCTAssertEqual(p.flags.isFinished, false)
         XCTAssertEqual(p.flags.justCompleted, ["mission.001"])
         XCTAssertEqual(p.progress?.completed, 1)
@@ -279,6 +280,7 @@ final class DTOTests: XCTestCase {
         XCTAssertNil(p.phase)
         XCTAssertEqual(p.displayMissions, [])
         XCTAssertEqual(p.flags.justCompleted, [])
+        XCTAssertNil(p.flags.missionMomentTitle)
     }
 
     // MARK: - Lesson list item (status UPCOMING + missions.introAudioUrl)

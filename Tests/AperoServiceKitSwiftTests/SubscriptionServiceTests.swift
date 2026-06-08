@@ -190,7 +190,7 @@ final class SubscriptionServiceTests: XCTestCase {
             XCTAssertEqual(req.httpMethod, "GET")
             let body = #"""
             {"statusCode":200,"message":"Success","data":{
-              "apple":{"hasActiveSub":false,"isFrozen":false,"subscription":null},
+              "apple":{"customer":null,"allSubscriptions":[],"byProvider":[],"currentSubscriptions":[],"hasMultipleActiveWarning":false},
               "stripe":{
                 "customer":{"id":"cmq1qqgyl0011mbtyvsppp3ou","email":"checkstatsus@gmail.com","externalPSPUserId":"cus_UeSzNfacD6ZeeE"},
                 "allSubscriptions":[],
@@ -218,7 +218,7 @@ final class SubscriptionServiceTests: XCTestCase {
         let sub = try await service.current()
 
         XCTAssertTrue(sub.isActive)
-        XCTAssertEqual(sub.apple?.hasActiveSub, false)
+        XCTAssertEqual(sub.apple?.currentSubscriptions?.isEmpty, true)
         XCTAssertEqual(sub.stripe?.customer?.email, "checkstatsus@gmail.com")
         XCTAssertEqual(sub.stripe?.currentSubscriptions?.count, 1)
         let item = try XCTUnwrap(sub.stripe?.currentSubscriptions?.first)
@@ -233,7 +233,7 @@ final class SubscriptionServiceTests: XCTestCase {
         MockURLProtocol.responder = { req in
             let body = #"""
             {"statusCode":200,"message":"Success","data":{
-              "apple":{"hasActiveSub":false,"isFrozen":false,"subscription":null},
+              "apple":{"customer":null,"allSubscriptions":[],"byProvider":[],"currentSubscriptions":[],"hasMultipleActiveWarning":false},
               "stripe":{"customer":null,"allSubscriptions":[],"byProvider":[],
                         "currentSubscriptions":[],"hasMultipleActiveWarning":false}
             }}
@@ -245,8 +245,60 @@ final class SubscriptionServiceTests: XCTestCase {
         let sub = try await service.current()
 
         XCTAssertFalse(sub.isActive)
-        XCTAssertEqual(sub.apple?.hasActiveSub, false)
+        XCTAssertNil(sub.apple?.customer)
+        XCTAssertEqual(sub.apple?.currentSubscriptions?.isEmpty, true)
         XCTAssertNil(sub.stripe?.customer)
         XCTAssertEqual(sub.stripe?.currentSubscriptions?.isEmpty, true)
+    }
+
+    func testCurrentWithActiveAppleSubscription() async throws {
+        MockURLProtocol.responder = { req in
+            let body = #"""
+            {"statusCode":200,"message":"Success","data":{
+              "apple":{
+                "customer":{"id":"cmostoxxw004dch01n1g83x7n","email":null,"externalPSPUserId":null},
+                "allSubscriptions":[
+                  {"id":"cmostoxyg004fch01bpg7iduz","userId":"cmostoxxw004dch01n1g83x7n",
+                   "appName":null,"bundleId":"stripe.bundle","productId":"iip505.weekly.9.99",
+                   "stripe_priceId":null,"stripe_invoiceId":null,"stripe_price":0,"stripe_originalPrice":0,
+                   "stripe_discount":0,"paid":0,"status":"ACTIVE","autoRenew":true,"provider":"apple-store",
+                   "currency":null,"externalId":"2000001162246591","metadata":null,
+                   "startAt":"2026-06-05T16:08:29.868Z","expiresAt":"2026-06-12T16:09:28.000Z",
+                   "cancelledAt":null,"createdAt":"2026-06-05T16:08:31.720Z","updatedAt":"2026-06-06T16:08:41.664Z",
+                   "computedStatus":"ACTIVE","isCurrentlyActive":true}
+                ],
+                "byProvider":[],
+                "currentSubscriptions":[
+                  {"id":"cmostoxyg004fch01bpg7iduz","userId":"cmostoxxw004dch01n1g83x7n",
+                   "appName":null,"bundleId":"stripe.bundle","productId":"iip505.weekly.9.99",
+                   "stripe_priceId":null,"stripe_invoiceId":null,"stripe_price":0,"stripe_originalPrice":0,
+                   "stripe_discount":0,"paid":0,"status":"ACTIVE","autoRenew":true,"provider":"apple-store",
+                   "currency":null,"externalId":"2000001162246591","metadata":null,
+                   "startAt":"2026-06-05T16:08:29.868Z","expiresAt":"2026-06-12T16:09:28.000Z",
+                   "cancelledAt":null,"createdAt":"2026-06-05T16:08:31.720Z","updatedAt":"2026-06-06T16:08:41.664Z",
+                   "computedStatus":"ACTIVE","isCurrentlyActive":true}
+                ],
+                "hasMultipleActiveWarning":false
+              },
+              "stripe":{"customer":null,"allSubscriptions":[],"byProvider":[],
+                        "currentSubscriptions":[],"hasMultipleActiveWarning":false}
+            }}
+            """#
+            let resp = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (resp, Data(body.utf8))
+        }
+        let service = SubscriptionService(http: makeHTTP())
+        let sub = try await service.current()
+
+        XCTAssertTrue(sub.isActive)
+        XCTAssertEqual(sub.apple?.currentSubscriptions?.count, 1)
+        let item = try XCTUnwrap(sub.apple?.currentSubscriptions?.first)
+        XCTAssertEqual(item.provider, "apple-store")
+        XCTAssertEqual(item.productId, "iip505.weekly.9.99")
+        XCTAssertEqual(item.externalId, "2000001162246591")
+        XCTAssertNil(item.stripePriceId)
+        XCTAssertNil(item.currency)
+        XCTAssertEqual(item.isCurrentlyActive, true)
+        XCTAssertTrue(sub.stripe?.currentSubscriptions?.isEmpty == true)
     }
 }

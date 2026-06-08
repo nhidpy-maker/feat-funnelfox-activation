@@ -35,16 +35,17 @@ public actor SubscriptionService {
 
     /// `POST /subscriptions/apple/register` — đăng ký giao dịch StoreKit cho thiết bị hiện tại (§15).
     ///
-    /// Gọi sau khi user mua/restore gói qua StoreKit, truyền `originalTransactionId`
-    /// (StoreKit 2: `Transaction.originalID`). Backend gắn giao dịch vào thiết bị
-    /// (deviceId lấy từ token) và verify với Apple — sau đó khối `apple` trong
-    /// `current()` mới bật `hasActiveSub`.
+    /// ⚠️ **DEPRECATED (changelog 2026-06-06):** không còn cần để `current()` thấy Apple sub.
+    /// Thay vào đó mobile **phải gắn `appAccountToken = deviceId`** khi mua IAP qua StoreKit —
+    /// webhook Apple→Midas tự định danh sub thuộc thiết bị nào, rồi khối `apple` trong
+    /// `current()` tự có dữ liệu (kiểm tra `currentSubscriptions` không rỗng).
     ///
     /// - `response.registered == true` ⇔ server đã ghi nhận giao dịch. Gọi `current()`
     ///   để biết gói có thực sự active không.
     ///
     /// Throws:
     /// - `.api(400, "ERR16", ...)` — thiếu/không hợp lệ `originalTransactionId`.
+    @available(*, deprecated, message: "Không còn cần để /current thấy Apple sub. Gắn appAccountToken = deviceId khi mua IAP qua StoreKit; webhook Apple→Midas tự định danh. Xem changelog 2026-06-06.")
     @discardableResult
     public func appleRegister(
         originalTransactionId: String,

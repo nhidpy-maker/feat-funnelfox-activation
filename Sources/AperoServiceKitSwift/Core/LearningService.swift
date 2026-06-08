@@ -125,6 +125,11 @@ public final class LearningService: @unchecked Sendable {
     /// `streamSession` (§5.4). Gọi lúc `notStarted` là **no-op** (trả `notStarted`); lúc `expired`
     /// cũng no-op (trả `expired` → FE chuyển sang phase quiz). Idempotent theo trạng thái.
     ///
+    /// ⚠️ **Bot độc thoại KHÔNG đốt giờ:** chừng nào user chưa gửi message đầu tiên, đồng hồ đứng
+    /// yên kể cả khi bot đã nói nhiều lượt — chuỗi "vào lesson → bot nói → user im lặng →
+    /// `talkEnd` → `talkStart`" sẽ trả `notStarted` với `remainingSec == timeTalkSec` (không phải
+    /// bug). FE tự xử lý timeout-im-lặng phía client trong giai đoạn này.
+    ///
     /// Nên gọi khi quay lại màn talk để đồng bộ `elapsedSec`/`remainingSec` cho đồng hồ đếm.
     ///
     /// Throws:
@@ -316,6 +321,10 @@ public final class LearningService: @unchecked Sendable {
     ///
     /// Trả list quiz LLM đã chọn cho conversation (= `selectedQuizIds` từ SSE).
     /// Item shape khớp với `LessonDetail.questions[]`.
+    ///
+    /// **Tối đa 5 câu** (AI Core chọn ≤ 5 quiz/session); luôn là set của **lần talk hoàn tất
+    /// gần nhất** — học lại lesson (vd sau khi regen learning path) thì set mới thay thế set cũ,
+    /// không trộn dồn (changelog 2026-06-06).
     public func quizList(conversationId: String) async throws -> [Question] {
         let endpoint = Endpoint(
             path: "learning/session/\(conversationId)/quizzes",

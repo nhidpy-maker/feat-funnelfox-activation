@@ -7,66 +7,37 @@ import Foundation
 /// Xem [§15] trong `docs/MOBILE_API_INTEGRATION_v2.md`. `apple` gắn theo **thiết bị**,
 /// `stripe` gắn theo **tài khoản** (chỉ có dữ liệu sau khi định danh email qua
 /// `POST /subscriptions/stripe/register`).
+///
+/// ⚠️ **Breaking (changelog 2026-06-06):** khối `apple` giờ passthrough nguyên response Midas —
+/// **cùng shape** với khối `stripe` (`ProviderSubscriptionBlock`). Shape cũ
+/// `{hasActiveSub, isFrozen, subscription}` đã bị bỏ. Điều kiện để khối `apple` có dữ liệu:
+/// mobile **phải gắn `appAccountToken = deviceId`** khi mua IAP qua StoreKit; sau khi mua,
+/// sub hiện khi webhook Apple→Midas ngấm (vài giây).
 public struct CurrentSubscription: Codable, Sendable, Equatable {
-    public let apple: AppleSubscriptionBlock?
-    public let stripe: StripeSubscriptionBlock?
+    public let apple: ProviderSubscriptionBlock?
+    public let stripe: ProviderSubscriptionBlock?
 
-    /// FE check "đang có gói" (§15): `apple.hasActiveSub == true`
-    /// **HOẶC** `stripe.currentSubscriptions` không rỗng.
+    /// FE check "đang có gói" (§15): `apple.currentSubscriptions` **HOẶC**
+    /// `stripe.currentSubscriptions` không rỗng.
     public var isActive: Bool {
-        (apple?.hasActiveSub == true) || !(stripe?.currentSubscriptions ?? []).isEmpty
+        !(apple?.currentSubscriptions ?? []).isEmpty
+            || !(stripe?.currentSubscriptions ?? []).isEmpty
     }
 
-    public init(apple: AppleSubscriptionBlock?, stripe: StripeSubscriptionBlock?) {
+    public init(apple: ProviderSubscriptionBlock?, stripe: ProviderSubscriptionBlock?) {
         self.apple = apple
         self.stripe = stripe
     }
 }
 
-/// Khối `apple` — gắn theo thiết bị (`deviceId` lấy từ token).
-public struct AppleSubscriptionBlock: Codable, Sendable, Equatable {
-    /// `true` khi thiết bị có Apple sub còn hạn (`isActive` + `expiresAt` > now).
-    public let hasActiveSub: Bool?
-    /// Nghịch đảo của `hasActiveSub` — `true` = không có gói hoạt động trên thiết bị.
-    public let isFrozen: Bool?
-    /// `nil` khi thiết bị chưa đăng ký.
-    public let subscription: AppleSubscription?
-
-    public init(hasActiveSub: Bool?, isFrozen: Bool?, subscription: AppleSubscription?) {
-        self.hasActiveSub = hasActiveSub
-        self.isFrozen = isFrozen
-        self.subscription = subscription
-    }
-}
-
-/// Chi tiết Apple subscription (khi `AppleSubscriptionBlock.subscription != nil`).
-public struct AppleSubscription: Codable, Sendable, Equatable {
-    public let originalTransactionId: String?
-    public let appleProductId: String?
-    public let isActive: Bool?
-    public let expiresAt: String?
-    public let autoRenew: Bool?
-
-    public init(
-        originalTransactionId: String? = nil,
-        appleProductId: String? = nil,
-        isActive: Bool? = nil,
-        expiresAt: String? = nil,
-        autoRenew: Bool? = nil
-    ) {
-        self.originalTransactionId = originalTransactionId
-        self.appleProductId = appleProductId
-        self.isActive = isActive
-        self.expiresAt = expiresAt
-        self.autoRenew = autoRenew
-    }
-}
-
-/// Khối `stripe` — gắn theo tài khoản, mirror từ Midas.
-public struct StripeSubscriptionBlock: Codable, Sendable, Equatable {
-    /// `nil` khi chưa định danh email. Khi có: `{id, email, externalPSPUserId}`.
+/// Khối subscription passthrough từ Midas — dùng chung cho cả `apple` và `stripe`
+/// (cùng shape kể từ changelog 2026-06-06).
+public struct ProviderSubscriptionBlock: Codable, Sendable, Equatable {
+    /// User phía Midas: `{id, email, externalPSPUserId}`. `nil` khi Midas chưa biết —
+    /// khối `stripe`: chưa định danh email; khối `apple`: thiết bị chưa từng có sub
+    /// (với `apple`, `email`/`externalPSPUserId` thường `null`).
     public let customer: StripeCustomer?
-    /// Toàn bộ subscription của tài khoản (kể cả đã hết hạn/hủy).
+    /// Toàn bộ subscription (kể cả đã hết hạn/hủy — history).
     public let allSubscriptions: [SubscriptionItem]?
     /// Nhóm theo provider.
     public let byProvider: [SubscriptionProviderGroup]?
@@ -90,7 +61,12 @@ public struct StripeSubscriptionBlock: Codable, Sendable, Equatable {
     }
 }
 
-/// Khách hàng Stripe đã định danh.
+/// Back-compat: khối `stripe` và `apple` giờ dùng chung `ProviderSubscriptionBlock`.
+public typealias StripeSubscriptionBlock = ProviderSubscriptionBlock
+/// Back-compat: khối `apple` giờ cùng shape với `stripe` (passthrough Midas).
+public typealias AppleSubscriptionBlock = ProviderSubscriptionBlock
+
+/// Khách hàng phía Midas đã định danh.
 public struct StripeCustomer: Codable, Sendable, Equatable {
     public let id: String?
     public let email: String?
@@ -104,7 +80,7 @@ public struct StripeCustomer: Codable, Sendable, Equatable {
     }
 }
 
-/// Một nhóm subscription theo provider trong `StripeSubscriptionBlock.byProvider`.
+/// Một nhóm subscription theo provider trong `ProviderSubscriptionBlock.byProvider`.
 public struct SubscriptionProviderGroup: Codable, Sendable, Equatable {
     public let provider: String?
     public let subscriptions: [SubscriptionItem]?

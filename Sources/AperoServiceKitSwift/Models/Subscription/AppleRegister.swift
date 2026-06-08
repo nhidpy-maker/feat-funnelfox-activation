@@ -4,10 +4,10 @@ import Foundation
 
 /// Body của `POST /subscriptions/apple/register`.
 ///
-/// Gửi `originalTransactionId` lấy từ StoreKit (StoreKit 2: `Transaction.originalID`,
-/// StoreKit 1: `transaction.original?.transactionIdentifier`) để backend gắn giao dịch
-/// Apple vào **thiết bị hiện tại** (deviceId lấy từ token). Sau khi Apple verify được
-/// giao dịch, khối `apple` trong `GET /subscriptions/current` mới bật `hasActiveSub: true`.
+/// ⚠️ **DEPRECATED (changelog 2026-06-06):** không còn cần để `GET /subscriptions/current`
+/// thấy Apple sub. Thay vào đó mobile **phải gắn `appAccountToken = deviceId`** khi mua IAP
+/// qua StoreKit — webhook Apple→Midas tự định danh sub thuộc thiết bị nào. Type được giữ lại
+/// để tương thích ngược.
 public struct AppleRegisterRequest: Codable, Sendable, Equatable {
     /// Mã giao dịch gốc của Apple — giữ nguyên qua mọi lần auto-renew/restore. Bắt buộc.
     public let originalTransactionId: String
@@ -24,7 +24,7 @@ public struct AppleRegisterRequest: Codable, Sendable, Equatable {
 ///
 /// Server trả `201` với `registered: true` khi đã nhận đăng ký. Lưu ý: `registered` chỉ
 /// xác nhận server **ghi nhận** giao dịch — gói có active hay không phải đọc từ
-/// `GET /subscriptions/current` (`apple.hasActiveSub` / `apple.subscription`).
+/// `GET /subscriptions/current` (kiểm tra `apple.currentSubscriptions` không rỗng).
 public struct AppleRegisterResponse: Codable, Sendable, Equatable {
     /// `true` ⇔ server đã ghi nhận giao dịch cho thiết bị.
     public let registered: Bool

@@ -739,3 +739,7 @@ gh release create "$VERSION" --generate-notes   # 4. changelog (tuỳ chọn)
 - [docs/SDK_GUARD_EMPTY_QUIZ_NO_TALK.md](docs/SDK_GUARD_EMPTY_QUIZ_NO_TALK.md) — xử lý lesson không có quiz / user không nói.
 - [docs/SDK_REPLAY_SELECTED_QUIZ_IDS.md](docs/SDK_REPLAY_SELECTED_QUIZ_IDS.md) — replay conversation đã kết thúc.
 - [docs/Settings-FunnelFox-Email-Activation.md](docs/Settings-FunnelFox-Email-Activation.md) — luồng định danh email FunnelFox.
+
+## License
+
+Proprietary — Copyright © 2026 Apero. All rights reserved. Đây là phần mềm độc quyền nội bộ của Apero, **không** phải mã nguồn mở. Xem [LICENSE](LICENSE).

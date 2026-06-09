@@ -1,0 +1,49 @@
+AperoServiceKitSwift — Proprietary License
+Copyright (c) 2026 Apero. All rights reserved.
+
+This software and its associated source code, binaries (including any
+distributed XCFramework), and documentation (collectively, the "Software")
+are the proprietary and confidential property of Apero and its affiliates
+("Apero"). The Software is licensed, not sold.
+
+1. Grant of license
+   Apero grants authorized employees, contractors, and applications of Apero
+   a non-exclusive, non-transferable, revocable right to use the Software
+   solely for building and operating Apero's own products. No other use is
+   permitted without prior written authorization from Apero.
+
+2. Restrictions
+   Except as expressly authorized in writing by Apero, you may NOT:
+   (a) copy, distribute, sublicense, sell, rent, or lease the Software, in
+       source or binary form, to any third party;
+   (b) publish the Software or make it publicly available;
+   (c) modify, adapt, or create derivative works for distribution outside
+       Apero;
+   (d) reverse engineer, decompile, or disassemble any binary distribution
+       except to the extent such restriction is prohibited by applicable law;
+   (e) remove or alter any copyright, trademark, or other proprietary notices.
+
+3. Ownership
+   All title, ownership rights, and intellectual property rights in and to
+   the Software remain with Apero. This license does not grant you any rights
+   to trademarks or service marks of Apero.
+
+4. Confidentiality
+   The Software, including its API surface, design, and documentation, is
+   confidential information of Apero and must be protected accordingly.
+
+5. No warranty
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT.
+
+6. Limitation of liability
+   IN NO EVENT SHALL APERO BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER
+   LIABILITY ARISING FROM, OUT OF, OR IN CONNECTION WITH THE SOFTWARE OR THE
+   USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+7. Termination
+   This license terminates automatically if you breach any of its terms. Upon
+   termination you must cease all use and destroy all copies of the Software.
+
+For licensing inquiries, contact Apero.

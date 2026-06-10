@@ -475,7 +475,7 @@ components:
         scenario: { type: object, description: "id, title, description?, backgroundImg?" }
         context: { type: object, description: "id, name" }
         topic: { type: object, description: "id, name" }
-        checkpoint: { type: object, description: "type (pathProgress|quality|perDim), message" }
+        checkpoint: { type: object, description: "type (pathProgress|quality|perDim), message, no (Int, hiển 'CHECKPOINT 0X'), justAchieved (Bool — engine LP set true ĐÚNG 1 LẦN cho overlay ăn mừng Home v2; client không dedup/mark-seen)" }
 
     LessonDetail:
       type: object

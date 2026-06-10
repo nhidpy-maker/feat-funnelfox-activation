@@ -76,7 +76,9 @@
 --
 -- LessonStatus (enum:String)      available="AVAILABLE" | locked="LOCKED" | completed="COMPLETED" | upcoming="UPCOMING"
 -- LessonCheckpointType (enum:String) quality | perDim | pathProgress
--- LessonCheckpoint (struct)       type: LessonCheckpointType; message: String
+-- LessonCheckpoint (struct)       type: LessonCheckpointType; message: String; no?: Int; justAchieved: Bool
+--                                   (no → hiển "CHECKPOINT 0X"; justAchieved → engine LP set true ĐÚNG 1 LẦN
+--                                    cho overlay ăn mừng Home v2, client KHÔNG dedup/mark-seen — xem user_checkpoint §D.2)
 -- LessonMission (struct)          id, title: String; intro?, introAudioUrl?: String; order: Int
 -- LessonScenario (struct)         id, title: String; description?, backgroundImageUrl?: String  (SDK backgroundImg → đổi tên thành backgroundImageUrl)
 -- LessonContext (struct)          id, name: String

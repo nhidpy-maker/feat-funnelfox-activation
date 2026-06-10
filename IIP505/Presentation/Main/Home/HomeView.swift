@@ -174,6 +174,17 @@ struct HomeView: View {
                     }
             }
         }
+        .overlay {
+            if let celebration = viewModel.currentCelebration {
+                CheckpointCelebrationOverlay(celebration: celebration) {
+                    viewModel.dismissCurrentCelebration()
+                }
+                .id(celebration.id)
+                .transition(.opacity)
+                .zIndex(10)
+            }
+        }
+        .animation(.easeInOut(duration: 0.3), value: viewModel.currentCelebration)
         .onChange(of: router.path.isEmpty) { _, isEmpty in
             // Quay về Home từ Speaking/Quiz/Summary (stack rỗng) → refresh
             // Learning Path + Personal Target để reflect lesson vừa hoàn thành.

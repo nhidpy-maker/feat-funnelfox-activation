@@ -27,6 +27,10 @@ nonisolated enum LessonMapper {
 
     private static func checkpointToDomain(_ dto: AperoServiceKitSwift.LessonCheckpoint) -> LessonCheckpoint? {
         guard let type = LessonCheckpointType(rawValue: dto.type) else { return nil }
+        // TODO(Home v2): SDK published hiện tại chưa có 2 field checkpoint `no`/`justAchieved`
+        // (đang ở PR contract AperoServiceKitSwift). Tạm map default → app build xanh & ship-dark
+        // (overlay ăn mừng chưa trigger). Khi SDK ship, đổi 1 dòng:
+        //   return LessonCheckpoint(type: type, message: dto.message, no: dto.no, justAchieved: dto.justAchieved)
         return LessonCheckpoint(type: type, message: dto.message)
     }
 

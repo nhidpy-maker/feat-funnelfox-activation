@@ -63,10 +63,17 @@ public enum LessonCheckpointType: String, Sendable, Hashable {
 public nonisolated struct LessonCheckpoint: Sendable, Hashable {
     public let type: LessonCheckpointType
     public let message: String
+    /// Số thứ tự cột mốc → hiển "CHECKPOINT 0X" trên overlay ăn mừng (Home v2). `nil` nếu BE chưa gửi.
+    public let no: Int?
+    /// Cờ "mới đạt" do engine learning-path (BE) set đúng 1 lần. Client đọc để bật
+    /// overlay ăn mừng, KHÔNG tự dedup / mark-seen. Mặc định `false`.
+    public let justAchieved: Bool
 
-    public init(type: LessonCheckpointType, message: String) {
+    public init(type: LessonCheckpointType, message: String, no: Int? = nil, justAchieved: Bool = false) {
         self.type = type
         self.message = message
+        self.no = no
+        self.justAchieved = justAchieved
     }
 }
 

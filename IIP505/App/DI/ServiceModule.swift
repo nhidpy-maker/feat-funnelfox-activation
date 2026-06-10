@@ -22,4 +22,8 @@ extension Container {
     var finalizeConfigStore: Factory<any FinalizeConfigStore> {
         self { RemoteFinalizeConfigStore() }
     }
+
+    var featureFlags: Factory<any FeatureFlagProviding> {
+        self { FirebaseFeatureFlagProvider() }.singleton
+    }
 }

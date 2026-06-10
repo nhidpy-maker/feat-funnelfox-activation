@@ -27,6 +27,18 @@ struct LearningPathItem: Identifiable {
     let checkpoint: LessonCheckpoint?
 }
 
+/// Một lượt ăn mừng checkpoint vừa đạt (Home v2). Bắt nguồn từ `LessonCheckpoint`
+/// có `justAchieved == true`. `id` = lesson id để định danh trong hàng đợi.
+struct CheckpointCelebration: Identifiable, Equatable {
+    let id: String
+    let number: Int
+    let message: String
+    let type: LessonCheckpointType
+
+    /// Nhãn "CHECKPOINT 0X" (số có đệm 0 khi < 10).
+    var formattedNumber: String { String(format: "%02d", number) }
+}
+
 enum AssessmentLevel {
     case good
     case medium
@@ -91,6 +103,11 @@ class HomeViewModel: BaseViewModel {
     private(set) var isResolvingLesson = false
     private(set) var resolveError: String?
 
+    /// Overlay ăn mừng đang hiển thị (Home v2). `nil` = không có gì để ăn mừng.
+    private(set) var currentCelebration: CheckpointCelebration?
+    /// Hàng đợi các checkpoint còn lại khi đạt nhiều mốc cùng lúc — hiện lần lượt theo thứ tự path.
+    private var celebrationQueue: [CheckpointCelebration] = []
+
     @ObservationIgnored
     @Injected(\.getLessonsUseCase) private var getLessonsUseCase
 
@@ -99,6 +116,9 @@ class HomeViewModel: BaseViewModel {
 
     @ObservationIgnored
     @Injected(\.getLessonDetailUseCase) private var getLessonDetailUseCase
+
+    @ObservationIgnored
+    @Injected(\.featureFlags) private var featureFlags
 
     init() {
         Task { await loadLessons() }
@@ -137,10 +157,49 @@ class HomeViewModel: BaseViewModel {
         state = .loading
         do {
             let lessons = try await getLessonsUseCase.execute()
-            state = .loaded(lessons.map { $0.toLearningPathItem() })
+            let items = lessons.map { $0.toLearningPathItem() }
+            state = .loaded(items)
+            presentCelebrationsIfNeeded(for: items)
         } catch {
             state = .error(error.localizedDescription)
         }
+    }
+
+    // MARK: - Checkpoint celebration (Home v2)
+
+    /// Sau khi reload path: nếu có ≥1 checkpoint `justAchieved` (cờ "mới đạt" từ engine BE)
+    /// và flag bật → xếp hàng overlay ăn mừng theo thứ tự trên path.
+    ///
+    /// Client KHÔNG tự lưu "đã xem" / mark-seen — engine BE đảm bảo mỗi checkpoint chỉ phát
+    /// tín hiệu "mới đạt" đúng 1 lần (spec §Flow). Không clobber một chuỗi đang chạy dở.
+    private func presentCelebrationsIfNeeded(for items: [LearningPathItem]) {
+        guard featureFlags.isEnabled(.homeCheckpointCelebration) else { return }
+        guard currentCelebration == nil, celebrationQueue.isEmpty else { return }
+
+        let pending: [CheckpointCelebration] = items.compactMap { item in
+            guard let checkpoint = item.checkpoint, checkpoint.justAchieved else { return nil }
+            return CheckpointCelebration(
+                id: item.id,
+                number: checkpoint.no ?? 0,
+                message: checkpoint.message,
+                type: checkpoint.type
+            )
+        }
+        guard !pending.isEmpty else { return }
+
+        // 🔴 TBD PM (AC1 scenario 3): có cap số lần hiện liên tiếp (vd max 3) không?
+        // Hiện theo quyết định đã chốt: hiện lần lượt TẤT CẢ theo thứ tự path.
+        celebrationQueue = pending
+        advanceCelebration()
+    }
+
+    /// Đóng overlay hiện tại (tap X hoặc nền dim) → mở mốc kế tiếp nếu còn.
+    func dismissCurrentCelebration() {
+        advanceCelebration()
+    }
+
+    private func advanceCelebration() {
+        currentCelebration = celebrationQueue.isEmpty ? nil : celebrationQueue.removeFirst()
     }
 
     func loadWeeklyTarget() async {

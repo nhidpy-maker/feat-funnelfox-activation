@@ -104,10 +104,31 @@ public struct LessonCheckpoint: Codable, Sendable, Equatable {
     /// khi backend thêm loại mới — đồng nhất với `OnboardingCheckpoint.type`).
     public let type: String
     public let message: String
+    /// Số thứ tự cột mốc (hiển "CHECKPOINT 0X" trên overlay ăn mừng §Home v2). `nil` nếu backend chưa gửi.
+    public let no: Int?
+    /// Cờ "mới đạt" do **engine learning-path (BE) set đúng 1 lần** cho mỗi checkpoint.
+    /// Client đọc để bật overlay ăn mừng; KHÔNG tự dedup / mark-seen. Mặc định `false` khi vắng field.
+    public let justAchieved: Bool
 
-    public init(type: String, message: String) {
+    public init(type: String, message: String, no: Int? = nil, justAchieved: Bool = false) {
         self.type = type
         self.message = message
+        self.no = no
+        self.justAchieved = justAchieved
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case type, message, no, justAchieved
+    }
+
+    /// Decode thủ công để `no`/`justAchieved` vắng trong payload cũ không làm fail toàn bộ
+    /// danh sách lesson (forward-compatible khi BE chưa ship 2 field này).
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        type = try c.decode(String.self, forKey: .type)
+        message = try c.decode(String.self, forKey: .message)
+        no = try c.decodeIfPresent(Int.self, forKey: .no)
+        justAchieved = try c.decodeIfPresent(Bool.self, forKey: .justAchieved) ?? false
     }
 }
 
